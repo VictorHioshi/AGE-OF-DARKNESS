@@ -50,10 +50,10 @@ func _ready() -> void:
 func _build_world() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.02, 0.018, 0.035)
+	environment.background_color = Color("#151829")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.55, 0.52, 0.68)
-	environment.ambient_light_energy = 1.0
+	environment.ambient_light_color = Color("#a6a7d5")
+	environment.ambient_light_energy = 0.68
 	environment.fog_enabled = not OS.has_feature("web")
 	environment.fog_light_color = Color(0.12, 0.08, 0.18)
 	environment.fog_density = 0.012
@@ -66,16 +66,16 @@ func _build_world() -> void:
 
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, 35, 0)
-	sun.light_color = Color(1.0, 0.94, 0.88)
-	sun.light_energy = 1.35
+	sun.light_color = Color("#dce6ff")
+	sun.light_energy = 1.0
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 40.0
 	add_child(sun)
 
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-30, -140, 0)
-	fill.light_color = Color(0.45, 0.4, 0.7)
-	fill.light_energy = 0.5
+	fill.light_color = Color("#b3a0f1")
+	fill.light_energy = 0.45
 	add_child(fill)
 
 	board_view = AoDBoardView.new()

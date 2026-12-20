@@ -2,14 +2,14 @@ class_name AoDTheme
 ## Tema visual de la interfaz: paneles de obsidiana, bordes de latón y acentos
 ## carmesí. Construido en código para que sea fácil de ajustar desde GitHub.
 
-const INK := Color(0.055, 0.05, 0.09, 0.94)
-const INK_LIGHT := Color(0.10, 0.09, 0.15, 0.96)
+const INK := Color("#11182aee")
+const INK_LIGHT := Color("#22283bee")
 const BRASS := Color(0.72, 0.56, 0.28)
-const BRASS_DIM := Color(0.45, 0.35, 0.18)
+const BRASS_DIM := Color("#756344")
 const CRIMSON := Color(0.70, 0.16, 0.24)
 const PORCELAIN := Color(0.93, 0.91, 0.96)
 const TEXT := Color(0.92, 0.90, 0.95)
-const TEXT_DIM := Color(0.65, 0.63, 0.72)
+const TEXT_DIM := Color("#b1b9cb")
 const ALLY := Color(0.25, 0.65, 0.95)
 const ENEMY := Color(0.85, 0.25, 0.35)
 const GOLD := Color(0.95, 0.80, 0.35)
@@ -17,13 +17,16 @@ const GOLD := Color(0.95, 0.80, 0.35)
 
 static func build() -> Theme:
 	var theme := Theme.new()
-	theme.default_font_size = 17
+	theme.default_font = preload("res://assets/fonts/AtriumSans.ttf")
+	theme.default_font_size = 19
 
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = INK
 	panel.border_color = BRASS_DIM
 	panel.set_border_width_all(1)
-	panel.set_corner_radius_all(6)
+	panel.set_corner_radius_all(4)
+	panel.shadow_color = Color(0, 0, 0, 0.45)
+	panel.shadow_size = 4
 	panel.content_margin_left = 12
 	panel.content_margin_right = 12
 	panel.content_margin_top = 10
@@ -31,14 +34,14 @@ static func build() -> Theme:
 	theme.set_stylebox("panel", "PanelContainer", panel)
 
 	var button := StyleBoxFlat.new()
-	button.bg_color = Color(0.10, 0.09, 0.15, 0.95)
+	button.bg_color = Color("#20273bea")
 	button.border_color = BRASS_DIM
 	button.set_border_width_all(1)
-	button.set_corner_radius_all(5)
+	button.set_corner_radius_all(4)
 	button.content_margin_left = 14
 	button.content_margin_right = 14
-	button.content_margin_top = 8
-	button.content_margin_bottom = 8
+	button.content_margin_top = 5
+	button.content_margin_bottom = 5
 	theme.set_stylebox("normal", "Button", button)
 
 	var hover := button.duplicate()

@@ -51,4 +51,11 @@ python3 "$ROOT/scripts/pack_pages.py" "$STAGE/build/web"
 mkdir -p "$ROOT/build"
 rm -rf "$ROOT/build/web"
 mv "$STAGE/build/web" "$ROOT/build/web"
+python3 - "$ROOT" <<'PYVERSION'
+import json, re, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+version = re.search(r'config/version="([^"]+)"', (root / "project.godot").read_text()).group(1)
+(root / "build/web/version.json").write_text(json.dumps({"version": version, "arena": "Atrio de la Luna Rota"}) + "\n")
+PYVERSION
 echo "Cloudflare Pages: build/web/index.html"

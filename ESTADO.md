@@ -155,3 +155,9 @@ prueba desde una instalación limpia de Godot 4.3. Los cuatro hitos están cubie
 - Pruebas: `tests/test_runner.gd` y `tests/cases/*.gd`, más `tests/capture.gd` y
   `tests/flow_capture.gd` para verificación visual.
 - Documentación: `README.md`, `ESTADO.md`, `LICENCIAS.md`, `.gitignore`, `export_presets.cfg`.
+
+## 0.5.0 — Atrio de la Luna Rota
+- Terraza 3D de obsidiana, arcos apuntados, contrafuertes, luminarias, luna fracturada y senderos exteriores; decoración sin colisiones.
+- Cámara ortográfica inclinada en tres cuartos, reserva física y HUD de ocho espacios por encima de la tienda compacta.
+- Tipografía DejaVu Sans (subconjunto con estrellas y caracteres españoles; licencia en assets/fonts); retratos originales y coste/facción visibles.
+- El dominio de combate, economía y formación no cambia. Godot 4.3 Mobile nativo, Compatibility en la copia web; encuadre 16:9 conservado en pantallas panorámicas.

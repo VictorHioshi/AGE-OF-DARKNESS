@@ -49,7 +49,7 @@ func _ready() -> void:
 
 func _build_background() -> void:
 	var gradient := Gradient.new()
-	gradient.colors = PackedColorArray([Color(0.03, 0.03, 0.06, 0.97), Color(0.10, 0.05, 0.12, 0.12)])
+	gradient.colors = PackedColorArray([Color(0.03, 0.04, 0.08, 0.97), Color(0.10, 0.05, 0.12, 0.06)])
 	gradient.offsets = PackedFloat32Array([0.0, 1.0])
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
@@ -86,13 +86,13 @@ func _build_title() -> void:
 	var subtitle := Label.new()
 	subtitle.text = "AUTO CHESS"
 	subtitle.add_theme_font_size_override("font_size", 30)
-	subtitle.add_theme_color_override("font_color", AoDTheme.CRIMSON)
+	subtitle.add_theme_color_override("font_color", AoDTheme.GOLD)
 	subtitle.add_theme_constant_override("outline_size", 6)
 	subtitle.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.08))
 	title_box.add_child(subtitle)
 
 	var tagline := Label.new()
-	tagline.text = "Duelo del Eclipse · 8×8 · 12 héroes · un pacto"
+	tagline.text = "Atrio de la Luna Rota · Versión 0.5.0"
 	tagline.add_theme_font_size_override("font_size", 18)
 	tagline.add_theme_color_override("font_color", AoDTheme.TEXT_DIM)
 	title_box.add_child(tagline)

@@ -6,23 +6,19 @@ var camera: Camera3D
 var _shake := 0.0
 var _shake_time := 0.0
 var _zoom_tween: Tween
-var _base_size := 10.8
-var _base_vertical_offset := 0.0
+var _base_size := 13.7
+var _base_vertical_offset := -0.85
 
 
 func _ready() -> void:
-	if OS.has_feature("web"):
-		# Mantener visibles las ocho filas por encima de la tienda.
-		_base_size = 13.2
-		_base_vertical_offset = -0.75
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = _base_size
 	camera.near = 0.1
 	camera.far = 100.0
 	add_child(camera)
-	position = Vector3(3.5, 10.6, 11.2)
-	rotation.x = -0.98
+	position = Vector3(6.0, 10.0, 13.0)
+	look_at(Vector3(3.5, 0.0, 4.0), Vector3.UP)
 	camera.v_offset = _base_vertical_offset
 	camera.current = true
 
@@ -47,7 +43,7 @@ func focus_awaken(world_pos: Vector3) -> void:
 	if _zoom_tween != null and _zoom_tween.is_valid():
 		_zoom_tween.kill()
 	_zoom_tween = create_tween()
-	_zoom_tween.tween_property(camera, "size", 7.4, 0.28).set_trans(Tween.TRANS_SINE)
+	_zoom_tween.tween_property(camera, "size", 10.8, 0.28).set_trans(Tween.TRANS_SINE)
 	_zoom_tween.tween_interval(0.55)
 	_zoom_tween.tween_property(camera, "size", _base_size, 0.4).set_trans(Tween.TRANS_SINE)
 
