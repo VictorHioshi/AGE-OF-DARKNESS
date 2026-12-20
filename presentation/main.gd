@@ -308,6 +308,8 @@ func _finish_prep() -> void:
 	drag_started = false
 	selected_uid = -1
 	hud.set_combat(true)
+	hud.update_top(game_match)
+	hud.set_timer(float(AoDDefs.MAX_COMBAT_STEPS) * PREP_STEP)
 	hud.hide_unit_panel()
 	board_view.set_combat(true)
 	board_view.clear_highlights()
@@ -362,6 +364,7 @@ func _process_combat(delta: float) -> void:
 		if battle.finished:
 			break
 	_update_battle_views(delta)
+	hud.set_timer(float(AoDDefs.MAX_COMBAT_STEPS - battle.step) * PREP_STEP)
 	hud.set_combat_stats("Ronda %d · Combate %d/%d · Vivos %d vs %d · Carga del pacto %d%%" % [
 		game_match.round_number, battle.step, AoDDefs.MAX_COMBAT_STEPS,
 		battle._living_count(0), battle._living_count(1),
@@ -496,6 +499,9 @@ func _on_battle_finished() -> void:
 	board_view.set_combat(false)
 	board_view.hide_link()
 	hud.set_combat(false)
+	hud.update_top(game_match)
+	hud.phase_label.text = "RESOLUCIÓN"
+	hud.timer_label.text = "—"
 	var title := "EMPATE"
 	if int(battle_result["winner"]) == 0:
 		title = "VICTORIA"
