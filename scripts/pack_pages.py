@@ -32,6 +32,10 @@ loader.write_text(f"""// Load the original Godot engine, compressed for Cloudfla
 }})();
 """, encoding="utf-8")
 data = html.read_text(encoding="utf-8")
+# Use the whole display on cutout-capable mobile browsers. The OS may
+# still reserve a physical cutout on devices which disallow edge-to-edge.
+data = data.replace("initial-scale=1.0", "initial-scale=1.0, viewport-fit=cover")
+data = data.replace("</style>", "html,body{width:100%;height:100%;background:#171421;overflow:hidden}\n#canvas{position:fixed;inset:0;display:block;width:100%;height:100%;margin:0}\n</style>", 1)
 marker = '<script src="index.js">'
 assert marker in data, "Godot cambió la plantilla HTML"
 data = data.replace(marker, '<script src="wasm-loader.js"></script>\n\t' + marker, 1)

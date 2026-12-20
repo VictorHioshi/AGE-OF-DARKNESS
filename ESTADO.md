@@ -1,7 +1,7 @@
 # ESTADO del proyecto
 
 Última actualización: 2026-12-20
-Versión de reglas: 1 · Versión del prototipo: 0.6.2 · Motor: Godot 4.3 stable
+Versión de reglas: 1 · Versión del prototipo: 0.6.3 · Motor: Godot 4.3 stable
 
 ## Último hito que funciona
 
@@ -181,3 +181,7 @@ prueba desde una instalación limpia de Godot 4.3. Los cuatro hitos están cubie
 ## 0.6.2 — Interfaz del comandante
 - HUD propio con XP restante, oro, capacidad, vida y rival real; tienda, reserva y estadísticas táctiles legibles.
 - Héroes reducidos al 75 % de 0.6.1; barras de maná de la simulación. Equipamiento identificado como pendiente, sin economía de objetos ficticia.
+
+## 0.6.3 — Campo táctico libre
+- Tienda central desplegable con cinco ilustraciones de cuerpo completo, barra de economía inferior y reserva compacta.
+- Ficha temporal al mantener pulsado; selección simple sin ventanas, cierre al mover y captura global de liberación del arrastre. Sinergias plegadas, tipografía reforzada y viewport web con soporte de pantalla y recortes. Conserva reglas y arte.

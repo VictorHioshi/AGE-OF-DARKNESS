@@ -7,8 +7,8 @@ const INK_LIGHT := Color("#282039ee")
 const BRASS := Color(0.72, 0.56, 0.28)
 const BRASS_DIM := Color("#ae8951")
 const CRIMSON := Color(0.70, 0.16, 0.24)
-const PORCELAIN := Color(0.93, 0.91, 0.96)
-const TEXT := Color(0.92, 0.90, 0.95)
+const PORCELAIN := Color(0.99, 0.98, 1.0)
+const TEXT := Color(0.98, 0.97, 0.99)
 const TEXT_DIM := Color("#b1b9cb")
 const ALLY := Color(0.25, 0.65, 0.95)
 const ENEMY := Color(0.85, 0.25, 0.35)
@@ -17,8 +17,14 @@ const GOLD := Color(0.95, 0.80, 0.35)
 
 static func build() -> Theme:
 	var theme := Theme.new()
-	theme.default_font = preload("res://assets/fonts/AtriumSans.ttf")
-	theme.default_font_size = 26
+	var heavy := FontVariation.new()
+	heavy.base_font = preload("res://assets/fonts/AtriumSans.ttf")
+	heavy.variation_embolden = 0.65
+	theme.default_font = heavy
+	theme.default_font_size = 30
+	for type in ["Label", "Button"]:
+		theme.set_constant("outline_size", type, 2)
+		theme.set_color("font_outline_color", type, Color("#100b19"))
 
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = INK

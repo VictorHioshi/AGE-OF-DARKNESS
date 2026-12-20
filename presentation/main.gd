@@ -28,6 +28,9 @@ var training := false
 var hints: Array = []
 var selected_uid := -1
 var drag_uid := -1
+var _hold_elapsed := 0.0
+var _hold_candidate := false
+var _hold_fired := false
 var drag_origin := Vector2i(-1, -1)
 var drag_started := false
 var press_screen := Vector2.ZERO
@@ -132,6 +135,7 @@ func _connect_hud() -> void:
 		range_visible = enabled
 		_refresh_range())
 	hud.unit_selected.connect(func(uid): _select_unit(uid))
+	hud.unit_inspect_requested.connect(_inspect_unit)
 	hud.continue_requested.connect(func(): _continue_after_result())
 	hud.restart_requested.connect(func(): start_game(_random_seed(), AoDDefs.Mode.NORMAL if not training else AoDDefs.Mode.TRAINING))
 	hud.menu_requested.connect(func(): _go_to_menu())
@@ -212,6 +216,7 @@ func _start_training_scenario(diagonal: bool) -> void:
 	camera_rig.set_combat_zoom(false)
 	prep_time = 0.0
 	hud.hide_result()
+	hud.set_combat(false)
 	hud.update_all(game_match)
 	_refresh_prep_views()
 	_refresh_link_preview()
@@ -226,6 +231,7 @@ func _repeat_training() -> void:
 	camera_rig.set_combat_zoom(false)
 	prep_time = 0.0
 	hud.hide_result()
+	hud.set_combat(false)
 	_reset_views_after_combat()
 	_refresh_prep_views()
 	_finish_prep()
@@ -254,6 +260,7 @@ func _after_command(type: String) -> void:
 			audio.play("buy")
 			_dismiss_hint(0)
 		"place":
+			hud.close_for_board()
 			audio.play("place")
 			_dismiss_hint(1)
 		"seal":
@@ -269,7 +276,8 @@ func _after_command(type: String) -> void:
 	if selected_uid != -1:
 		var unit := game_match.get_unit_by_uid(selected_uid)
 		if unit != null:
-			hud.show_unit_panel(unit, game_match)
+			if type != "place" and hud.unit_panel.visible:
+				hud.show_unit_panel(unit, game_match)
 		else:
 			hud.hide_unit_panel()
 			selected_uid = -1
@@ -277,6 +285,7 @@ func _after_command(type: String) -> void:
 
 
 func _on_place_requested(uid: int, target: String, x: int, y: int, bench_index: int) -> void:
+	hud.close_for_board()
 	var cmd := {"type": "place", "uid": uid, "target": target}
 	if target == "board":
 		cmd["x"] = x
@@ -351,6 +360,11 @@ func _refresh_battle_views_start() -> void:
 func _process(delta: float) -> void:
 	match phase_state:
 		"prep":
+			if _hold_candidate and not _hold_fired and not drag_started and drag_uid != -1:
+				_hold_elapsed += delta
+				if _hold_elapsed >= 0.45:
+					_hold_fired = true
+					_inspect_unit(drag_uid)
 			if not training and prep_time > 0.0:
 				prep_time -= delta
 				hud.set_timer(prep_time)
@@ -515,7 +529,7 @@ func _on_battle_finished() -> void:
 	var summary := AoDPhases.resolve_round(game_match, battle_result)
 	board_view.set_combat(false)
 	board_view.hide_link()
-	hud.set_combat(false)
+	hud.set_combat(true)
 	hud.update_top(game_match)
 	hud.phase_label.text = "RESOLUCIÓN"
 	hud.timer_label.text = "—"
@@ -575,6 +589,7 @@ func _continue_after_result() -> void:
 		return
 	awaiting_continue = false
 	hud.hide_result()
+	hud.set_combat(false)
 	_reset_views_after_combat()
 	AoDPhases.open_next_round(game_match)
 	phase_state = "prep"
@@ -582,6 +597,7 @@ func _continue_after_result() -> void:
 	prep_time = 0.0 if training else AoDDefs.PREP_TIME
 	hud.set_timer(prep_time)
 	hud.update_all(game_match)
+	hud.set_shop_open(not training)
 	_refresh_prep_views()
 	_refresh_link_preview()
 	audio.play("round_start")
@@ -678,6 +694,19 @@ func _notification(what: int) -> void:
 		if is_instance_valid(board_view):
 			board_view.clear_highlights()
 
+# Capture a drag release even when it ends over a HUD button. Initial
+# presses still use unhandled_input so normal shop/buttons keep priority.
+func _input(event: InputEvent) -> void:
+	if phase_state != "prep" or drag_uid == -1:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+		_release_at(event.position)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
+		_drag_motion(event.position)
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if phase_state != "prep" or game_match == null:
 		return
@@ -695,6 +724,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _press_at(screen: Vector2) -> void:
+	hud.close_for_board()
+	_hold_candidate = false
+	_hold_fired = false
+	_hold_elapsed = 0.0
 	drag_uid = -1
 	drag_started = false
 	press_screen = screen
@@ -712,6 +745,7 @@ func _press_at(screen: Vector2) -> void:
 	if unit != null:
 		drag_uid = unit.uid
 		drag_started = false
+		_hold_candidate = true
 		_select_unit(unit.uid)
 		_refresh_range()
 	elif selected_uid != -1 and game_match.get_unit_by_uid(selected_uid) != null:
@@ -723,6 +757,21 @@ func _release_at(screen: Vector2) -> void:
 	if drag_uid == -1:
 		return
 	var moved := screen.distance_to(press_screen) > 10.0
+	_hold_candidate = false
+	if _hold_fired and not moved:
+		drag_uid = -1
+		drag_started = false
+		_hold_fired = false
+		board_view.clear_highlights()
+		return
+	_hold_fired = false
+	var ui_bench := hud.bench_index_at(screen)
+	if ui_bench >= 0 and moved:
+		_on_place_requested(drag_uid, "bench", -1, -1, ui_bench)
+		drag_uid = -1
+		drag_started = false
+		board_view.clear_highlights()
+		return
 	var world = _screen_to_world(screen)
 	var unit := game_match.get_unit_by_uid(drag_uid)
 	if world != null and unit != null:
@@ -741,7 +790,10 @@ func _release_at(screen: Vector2) -> void:
 
 func _drag_motion(screen: Vector2) -> void:
 	if screen.distance_to(press_screen) > 10.0:
+		if not drag_started:
+			hud.close_for_board()
 		drag_started = true
+		_hold_candidate = false
 	var world = _screen_to_world(screen)
 	board_view.clear_highlights()
 	if world == null:
@@ -774,16 +826,21 @@ func _right_click_at(screen: Vector2) -> void:
 	elif bench_index != -1 and bench_index < player.bench.size():
 		unit = player.bench[bench_index]
 	if unit != null:
-		_select_unit(unit.uid)
+		_inspect_unit(unit.uid)
 
 
 func _select_unit(uid: int) -> void:
 	selected_uid = uid
 	hud.set_selected(uid)
+	_refresh_range()
+
+
+func _inspect_unit(uid: int) -> void:
+	hud.close_for_board()
+	_select_unit(uid)
 	var unit := game_match.get_unit_by_uid(uid)
 	if unit != null:
 		hud.show_unit_panel(unit, game_match)
-	_refresh_range()
 
 
 func _screen_to_world(screen: Vector2):

@@ -32,13 +32,42 @@ func _run() -> void:
 			hud.shop_cards.size() == 5,
 			hud.bench_slots.size() == 8,
 		]
-		for control in [hud.top_bar, hud.shop_panel, hud.bench_panel, hud.synergy_panel]:
+		for control in [hud.top_bar, hud.shop_panel, hud.bench_panel, hud.synergy_panel, hud.dock]:
 			var rect: Rect2 = control.get_global_rect()
 			var fits: bool = rect.position.x >= -0.1 and rect.position.y >= -0.1 and rect.end.x <= dims.x + 0.1 and rect.end.y <= dims.y + 0.1
 			if not fits:
 				print("FAIL bounds ", dims, " ", control.name, " ", rect)
 			checks.append(fits)
 		checks.append(not hud.shop_panel.get_global_rect().intersects(hud.bench_panel.get_global_rect()))
+		checks.append(hud.shop_panel.visible and hud.synergy_collapsed and not hud.synergy_list.visible)
+		checks.append(hud.shop_panel.position.x > 0 and absf(hud.shop_panel.get_rect().get_center().x - dims.x / 2.0) < 1.0)
+		# Every offer uses a full-body texture, not a small portrait.
+		for card in hud.shop_cards:
+			var art = card.get_child(0).get_child(1)
+			checks.append(art is TextureRect and art.texture != null and art.custom_minimum_size.y >= 272)
+		hud.close_for_board()
+		checks.append(not hud.shop_panel.visible and not hud.unit_panel.visible and not hud.side_panel.visible and not hud.synergy_list.visible)
+		checks.append(hud.bench_panel.visible and hud.dock.visible and hud.bench_index_at(hud.bench_slots[0].get_global_rect().get_center()) == 0)
+		var unit := AoDUnit.new(901, "yura")
+		unit.bench_index = 0
+		p.bench[0] = unit
+		hud.update_bench(m)
+		var inspected := [false]
+		hud.unit_inspect_requested.connect(func(uid): inspected[0] = uid == unit.uid; hud.show_unit_panel(unit, m))
+		hud._bench_down(0)
+		hud._process(0.46)
+		checks.append(inspected[0] and hud.unit_panel.visible and not hud.shop_panel.visible)
+		hud._bench_hold_index = -1
+		hud._process(8.0)
+		checks.append(not hud.unit_panel.visible)
+		hud.show_unit_panel(unit, m)
+		hud.close_for_board()
+		checks.append(not hud.unit_panel.visible)
+		hud.set_combat(true)
+		checks.append(not hud.shop_panel.visible and not hud.bench_panel.visible and not hud.dock.visible)
+		hud.set_combat(false)
+		hud.set_shop_open(true)
+		checks.append(hud.shop_panel.visible and hud.dock.visible)
 		p.gold = 0
 		hud.update_top(m)
 		checks.append(hud.button_xp.disabled)
