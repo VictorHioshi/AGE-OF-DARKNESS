@@ -58,6 +58,7 @@ var toast_label: Label
 var combat_bar: PanelContainer
 var combat_stats: Label
 var unit_panel: PanelContainer
+var unit_portrait: TextureRect
 var unit_title: Label
 var unit_info: Label
 var unit_actions: HBoxContainer
@@ -111,20 +112,33 @@ func _build_top_bar() -> void:
 	top_bar.offset_left = 8
 	top_bar.offset_right = -8
 	top_bar.offset_top = 6
-	top_bar.offset_bottom = 66
+	top_bar.offset_bottom = 90
 	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	root.add_child(top_bar)
 
 	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 18)
+	hbox.add_theme_constant_override("separation", 10)
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_bar.add_child(hbox)
 
 	# Vida del jugador.
 	var left := VBoxContainer.new()
 	left.custom_minimum_size = Vector2(405, 0)
-	hbox.add_child(left)
+	var left_panel := PanelContainer.new()
+	left_panel.add_theme_stylebox_override("panel", AoDTheme.panel_style(Color("#171321ed"), AoDTheme.BRASS, 16))
+	left_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	hbox.add_child(left_panel)
+	left_panel.add_child(left)
 	var left_top := HBoxContainer.new()
 	left.add_child(left_top)
+	var profile := TextureRect.new()
+	profile.texture = preload("res://assets/portraits/yura.webp")
+	profile.custom_minimum_size = Vector2(66, 66)
+	profile.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	profile.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	left_top.add_child(profile)
 	var name_p := Label.new()
 	name_p.text = "TÚ"
 	name_p.add_theme_color_override("font_color", AoDTheme.ALLY)
@@ -147,26 +161,42 @@ func _build_top_bar() -> void:
 	# Centro: ronda, fase y reloj.
 	var center := VBoxContainer.new()
 	center.custom_minimum_size = Vector2(330, 0)
-	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
-	hbox.add_child(center)
+	var gap_left := Control.new()
+	gap_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(gap_left)
+	var center_panel := PanelContainer.new()
+	center_panel.add_theme_stylebox_override("panel", AoDTheme.panel_style(Color("#171321ed"), AoDTheme.BRASS, 16))
+	center_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(center_panel)
+	center_panel.add_child(center)
+	var gap_right := Control.new()
+	gap_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hbox.add_child(gap_right)
 	round_label = Label.new()
 	round_label.text = "RONDA 1"
 	round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	round_label.add_theme_font_size_override("font_size", 20)
+	round_label.add_theme_font_size_override("font_size", 23)
 	round_label.add_theme_color_override("font_color", AoDTheme.PORCELAIN)
 	center.add_child(round_label)
 	phase_label = Label.new()
 	phase_label.text = "PREPARACIÓN"
 	phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	phase_label.add_theme_font_size_override("font_size", 15)
+	phase_label.add_theme_font_size_override("font_size", 20)
 	phase_label.add_theme_color_override("font_color", AoDTheme.GOLD)
 	center.add_child(phase_label)
 
 	# Derecha: oro, nivel y vida del rival.
 	var right := VBoxContainer.new()
 	right.custom_minimum_size = Vector2(475, 0)
-	hbox.add_child(right)
+	var right_panel := PanelContainer.new()
+	right_panel.add_theme_stylebox_override("panel", AoDTheme.panel_style(Color("#171321ed"), AoDTheme.BRASS, 16))
+	right_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	hbox.add_child(right_panel)
+	right_panel.add_child(right)
 	var right_top := HBoxContainer.new()
 	right.add_child(right_top)
 	var gold_icon := Label.new()
@@ -226,7 +256,7 @@ func _build_top_bar() -> void:
 
 	timer_label = Label.new()
 	timer_label.text = "0:35"
-	timer_label.add_theme_font_size_override("font_size", 23)
+	timer_label.add_theme_font_size_override("font_size", 30)
 	timer_label.add_theme_color_override("font_color", AoDTheme.PORCELAIN)
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	center.add_child(timer_label)
@@ -236,7 +266,7 @@ func _build_synergy_panel() -> void:
 	synergy_panel = PanelContainer.new()
 	synergy_panel.name = "Sinergias"
 	synergy_panel.position = Vector2(14, 120)
-	synergy_panel.custom_minimum_size = Vector2(290, 0)
+	synergy_panel.custom_minimum_size = Vector2(252, 0)
 	root.add_child(synergy_panel)
 	var vbox := VBoxContainer.new()
 	synergy_panel.add_child(vbox)
@@ -266,7 +296,7 @@ func _build_synergy_panel() -> void:
 func _build_shop() -> void:
 	shop_panel = PanelContainer.new()
 	shop_panel.name = "Tienda"
-	shop_panel.position = Vector2(12, 921)
+	shop_panel.position = Vector2(12, 899)
 	shop_panel.custom_minimum_size = Vector2(1896, 0)
 	root.add_child(shop_panel)
 	var vbox := VBoxContainer.new()
@@ -293,9 +323,10 @@ func _build_shop() -> void:
 	button_lock.pressed.connect(func(): lock_requested.emit())
 	header.add_child(button_lock)
 	button_ready = Button.new()
-	button_ready.add_theme_stylebox_override("normal", AoDTheme.panel_style(Color("#473842"), AoDTheme.GOLD, 4))
+	button_ready.add_theme_stylebox_override("normal", AoDTheme.panel_style(Color("#79501c"), AoDTheme.GOLD, 18))
 	button_ready.pressed.connect(func(): ready_requested.emit())
-	header.add_child(button_ready)
+	button_ready.custom_minimum_size = Vector2(164, 112)
+	button_ready.add_theme_font_size_override("font_size", 34)
 
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 10)
@@ -303,11 +334,12 @@ func _build_shop() -> void:
 	vbox.add_child(cards)
 	for i in AoDDefs.SHOP_SIZE:
 		var card := Button.new()
-		card.custom_minimum_size = Vector2(340, 90)
+		card.custom_minimum_size = Vector2(290, 112)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.pressed.connect(_on_shop_card_pressed.bind(i))
 		cards.add_child(card)
 		shop_cards.append(card)
+	cards.add_child(button_ready)
 
 
 func _on_shop_card_pressed(index: int) -> void:
@@ -325,8 +357,8 @@ func _on_shop_card_pressed(index: int) -> void:
 func _build_bench() -> void:
 	bench_panel = PanelContainer.new()
 	bench_panel.name = "Reserva"
-	bench_panel.position = Vector2(370, 816)
-	bench_panel.custom_minimum_size = Vector2(1180, 0)
+	bench_panel.position = Vector2(482, 777)
+	bench_panel.custom_minimum_size = Vector2(956, 0)
 	root.add_child(bench_panel)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 2)
@@ -341,7 +373,7 @@ func _build_bench() -> void:
 	vbox.add_child(row)
 	for i in AoDDefs.BENCH_SIZE:
 		var slot := Button.new()
-		slot.custom_minimum_size = Vector2(132, 52)
+		slot.custom_minimum_size = Vector2(106, 58)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_on_bench_pressed.bind(i))
 		row.add_child(slot)
@@ -390,8 +422,8 @@ func _build_combat_bar() -> void:
 func _build_unit_panel() -> void:
 	unit_panel = PanelContainer.new()
 	unit_panel.name = "FichaUnidad"
-	unit_panel.position = Vector2(1500, 122)
-	unit_panel.custom_minimum_size = Vector2(410, 0)
+	unit_panel.position = Vector2(1518, 145)
+	unit_panel.custom_minimum_size = Vector2(390, 0)
 	root.add_child(unit_panel)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 6)
@@ -399,7 +431,14 @@ func _build_unit_panel() -> void:
 	unit_title = Label.new()
 	unit_title.add_theme_font_size_override("font_size", 19)
 	unit_title.add_theme_color_override("font_color", AoDTheme.GOLD)
-	vbox.add_child(unit_title)
+	var heading := HBoxContainer.new()
+	vbox.add_child(heading)
+	unit_portrait = TextureRect.new()
+	unit_portrait.custom_minimum_size = Vector2(82, 82)
+	unit_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	unit_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	heading.add_child(unit_portrait)
+	heading.add_child(unit_title)
 	unit_info = Label.new()
 	unit_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	unit_info.add_theme_font_size_override("font_size", 17)
@@ -598,47 +637,52 @@ func _phase_name(phase: int) -> String:
 
 func update_synergies(match: AoDMatch) -> void:
 	for child in synergy_list.get_children():
+		synergy_list.remove_child(child)
 		child.queue_free()
 	var player: AoDPlayerState = match.players[0]
 	var syn := AoDSynergy.compute(player.deployed_units())
 	for fac in AoDHeroData.FACTIONS:
-		var entry: Dictionary = syn["factions"][fac]
-		var count := int(entry["count"])
-		var tier := int(entry["tier"])
-		if count == 0 and tier == 0:
-			continue
 		var data: Dictionary = AoDHeroData.FACTIONS[fac]
-		var color: Color = data["color"]
-		var text := "%s %d%s" % [data["nombre"], count, _tier_marks(tier)]
-		var label := Label.new()
-		label.text = text
-		label.add_theme_font_size_override("font_size", 14)
-		label.add_theme_color_override("font_color", color if tier > 0 else AoDTheme.TEXT_DIM)
-		synergy_list.add_child(label)
-		var desc := Label.new()
-		desc.text = "  " + str(data["bono"]) + " " + AoDSynergy.describe(fac, count, AoDHeroData.FACTION_THRESHOLDS)
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.custom_minimum_size.x = 260
-		desc.add_theme_font_size_override("font_size", 13)
-		desc.add_theme_color_override("font_color", AoDTheme.TEXT_DIM)
-		synergy_list.add_child(desc)
+		_add_synergy_row(data["nombre"], syn["factions"][fac], AoDHeroData.FACTION_THRESHOLDS, data["color"], data["bono"])
 	for cls in AoDHeroData.CLASSES:
-		var entry: Dictionary = syn["classes"][cls]
-		var count := int(entry["count"])
-		var tier := int(entry["tier"])
-		if count == 0:
-			continue
 		var data: Dictionary = AoDHeroData.CLASS_SYNERGY[cls]
-		var label := Label.new()
-		label.text = "%s %d%s" % [data["nombre"], count, _tier_marks(tier)]
-		label.add_theme_font_size_override("font_size", 14)
-		label.add_theme_color_override("font_color", AoDTheme.PORCELAIN if tier > 0 else AoDTheme.TEXT_DIM)
-		synergy_list.add_child(label)
+		var colors := {"guardian": Color("#a9b5ca"), "duelista": Color("#ef9ea6"), "tirador": Color("#b4d98e"), "mistico": Color("#c6a0f3")}
+		_add_synergy_row(data["nombre"], syn["classes"][cls], AoDHeroData.CLASS_THRESHOLDS, colors[cls], data["desc"])
+
+
+func _add_synergy_row(label_text: String, entry: Dictionary, thresholds: Array, tint: Color, description: String) -> void:
+	var count := int(entry["count"])
+	var tier := int(entry["tier"])
+	var target := int(thresholds[mini(tier, thresholds.size() - 1)])
+	var row := PanelContainer.new()
+	row.add_theme_stylebox_override("panel", AoDTheme.panel_style(Color("#252036cc") if count > 0 else Color("#181522a8"), tint.darkened(0.4), 7))
+	row.tooltip_text = description
+	synergy_list.add_child(row)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 7)
+	row.add_child(line)
+	var marker := Label.new()
+	marker.text = "◆"
+	marker.add_theme_color_override("font_color", tint)
+	marker.add_theme_font_size_override("font_size", 18)
+	line.add_child(marker)
+	var name_label := Label.new()
+	name_label.text = label_text
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.add_theme_font_size_override("font_size", 19)
+	name_label.add_theme_color_override("font_color", AoDTheme.PORCELAIN if count > 0 else AoDTheme.TEXT_DIM)
+	line.add_child(name_label)
+	var value := Label.new()
+	value.text = "%d/%d%s" % [count, target, " ★" if tier > 0 else ""]
+	value.add_theme_font_size_override("font_size", 18)
+	value.add_theme_color_override("font_color", AoDTheme.GOLD if tier > 0 else AoDTheme.TEXT_DIM)
+	line.add_child(value)
+	if tier > 0:
 		var desc := Label.new()
-		desc.text = "  " + str(data["desc"]) + " " + AoDSynergy.describe(cls, count, AoDHeroData.CLASS_THRESHOLDS)
+		desc.text = description
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.custom_minimum_size.x = 260
-		desc.add_theme_font_size_override("font_size", 13)
+		desc.custom_minimum_size.x = 250
+		desc.add_theme_font_size_override("font_size", 17)
 		desc.add_theme_color_override("font_color", AoDTheme.TEXT_DIM)
 		synergy_list.add_child(desc)
 
@@ -700,8 +744,8 @@ func _fill_card(card: Button, hero_id: String, player: AoDPlayerState) -> void:
 	row.offset_bottom = -6
 	row.add_theme_constant_override("separation", 12)
 	var portrait := TextureRect.new()
-	portrait.texture = load("res://assets/portraits/%s.png" % hero_id)
-	portrait.custom_minimum_size = Vector2(76, 76)
+	portrait.texture = load("res://assets/portraits/%s.webp" % hero_id)
+	portrait.custom_minimum_size = Vector2(104, 104)
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(portrait)
@@ -714,13 +758,13 @@ func _fill_card(card: Button, hero_id: String, player: AoDPlayerState) -> void:
 	name_label.add_theme_font_size_override("font_size", 22)
 	details.add_child(name_label)
 	var class_label := AoDTheme.chip("%s · %s" % [cls["nombre"], fac["nombre"]], (fac["color"] as Color).lightened(0.36))
-	class_label.add_theme_font_size_override("font_size", 15)
+	class_label.add_theme_font_size_override("font_size", 16)
 	details.add_child(class_label)
 	var copies := 0
 	for u in player.all_units():
 		if u.hero_id == hero_id and u.star == 1:
 			copies += 1
-	var status := AoDTheme.chip("Fusión disponible" if copies == 2 else ("%d copia" % copies if copies == 1 else "Disponible"), Color("#8ce8b7") if copies == 2 else AoDTheme.TEXT_DIM)
+	var status := AoDTheme.chip("Fusión lista" if copies == 2 else ("%d copia" % copies if copies == 1 else ""), Color("#8ce8b7") if copies == 2 else AoDTheme.TEXT_DIM)
 	status.add_theme_font_size_override("font_size", 14)
 	details.add_child(status)
 	var cost := AoDTheme.chip("%d" % int(data["coste"]), AoDTheme.GOLD)
@@ -750,7 +794,7 @@ func update_bench(match: AoDMatch) -> void:
 		box.offset_left = 4
 		box.offset_right = -4
 		var portrait := TextureRect.new()
-		portrait.texture = load("res://assets/portraits/%s.png" % unit.hero_id)
+		portrait.texture = load("res://assets/portraits/%s.webp" % unit.hero_id)
 		portrait.custom_minimum_size = Vector2(48, 48)
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		box.add_child(portrait)
@@ -803,6 +847,7 @@ func show_unit_panel(unit: AoDUnit, match: AoDMatch) -> void:
 	var data: Dictionary = AoDHeroData.hero(unit.hero_id)
 	var cls: Dictionary = AoDHeroData.CLASSES[data["clase"]]
 	var fac: Dictionary = AoDHeroData.FACTIONS[data["faccion"]]
+	unit_portrait.texture = load("res://assets/portraits/%s.webp" % unit.hero_id)
 	unit_title.text = "%s %d★" % [data["nombre"], unit.star]
 	var location := "Tablero (%d,%d)" % [unit.board_pos.x, unit.board_pos.y] if unit.is_deployed() else "Reserva"
 	unit_info.text = "%s · %s\n%s\nVida %d · ATQ %d · Armadura %d · Alcance %d\n%s" % [

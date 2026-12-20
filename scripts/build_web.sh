@@ -43,10 +43,12 @@ s = s.replace('window/stretch/aspect="expand"', 'window/stretch/aspect="keep"')
 s += '\n[input_devices]\n\npointing/emulate_mouse_from_touch=true\n'
 p.write_text(s)
 PY
-"$GODOT" --headless --path "$STAGE" --import
+"$GODOT" --headless --path "$STAGE" --import 2>&1 | tee "$STAGE/import.log"
+if grep -E "SCRIPT ERROR:|Parse Error:|Shader compilation failed" "$STAGE/import.log"; then exit 1; fi
 "$GODOT" --headless --path "$STAGE" --script res://tests/test_runner.gd
 mkdir -p "$STAGE/build/web"
-"$GODOT" --headless --path "$STAGE" --export-release Web "$STAGE/build/web/index.html"
+"$GODOT" --headless --path "$STAGE" --export-release Web "$STAGE/build/web/index.html" 2>&1 | tee "$STAGE/export.log"
+if grep -E "SCRIPT ERROR:|Parse Error:|Shader compilation failed" "$STAGE/export.log"; then exit 1; fi
 python3 "$ROOT/scripts/pack_pages.py" "$STAGE/build/web"
 mkdir -p "$ROOT/build"
 rm -rf "$ROOT/build/web"
@@ -56,6 +58,6 @@ import json, re, sys
 from pathlib import Path
 root = Path(sys.argv[1])
 version = re.search(r'config/version="([^"]+)"', (root / "project.godot").read_text()).group(1)
-(root / "build/web/version.json").write_text(json.dumps({"version": version, "arena": "Atrio de la Luna Rota"}) + "\n")
+(root / "build/web/version.json").write_text(json.dumps({"version": version, "arena": "Fortaleza de la Luna Roja"}) + "\n")
 PYVERSION
 echo "Cloudflare Pages: build/web/index.html"

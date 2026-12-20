@@ -1,7 +1,7 @@
 # ESTADO del proyecto
 
 Última actualización: 2026-12-20
-Versión de reglas: 1 · Versión del prototipo: 0.4.0 · Motor: Godot 4.3 stable
+Versión de reglas: 1 · Versión del prototipo: 0.6.0 · Motor: Godot 4.3 stable
 
 ## Último hito que funciona
 
@@ -161,3 +161,14 @@ prueba desde una instalación limpia de Godot 4.3. Los cuatro hitos están cubie
 - Cámara ortográfica inclinada en tres cuartos, reserva física y HUD de ocho espacios por encima de la tienda compacta.
 - Tipografía DejaVu Sans (subconjunto con estrellas y caracteres españoles; licencia en assets/fonts); retratos originales y coste/facción visibles.
 - El dominio de combate, economía y formación no cambia. Godot 4.3 Mobile nativo, Compatibility en la copia web; encuadre 16:9 conservado en pantallas panorámicas.
+
+## 0.6.0 — Fortaleza de la Luna Roja
+
+- Escenario ilustrado original separado de la interfaz y proyectado con cámara fija calibrada.
+  El arte de siete cursos se remapea al tablero táctico de 8×8; la reserva conserva ocho plazas.
+- HUD real con retratos de los doce héroes, botones de economía y preparación, reserva e inspector.
+- Doce piezas anime 2.5D con transparencia. Yura conserva 4 fotogramas de reposo y 4 de ataque;
+  los demás tienen ilustración de cuerpo entero y movimiento/reacciones por eventos.
+- Partículas ambientales y efectos de combate existentes. Se evita crear geometría de personaje
+  oculta para reducir carga. El reset de ronda restaura visibilidad y barras.
+- Motor Godot 4.3, reglas intactas, Android horizontal y export web sin hilos.

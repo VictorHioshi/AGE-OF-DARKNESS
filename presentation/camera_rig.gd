@@ -1,54 +1,38 @@
 class_name AoDCameraRig extends Node3D
-## Cámara ortográfica elevada en tres cuartos. La fila propia queda abajo y las
-## cuatro esquinas del tablero permanecen visibles en 16:9 y 20:9.
-
+## Fixed perspective camera calibrated against the painted arena's four corners.
+## Camera motion would break plate alignment, so battle feedback stays in VFX.
 var camera: Camera3D
-var _shake := 0.0
-var _shake_time := 0.0
-var _zoom_tween: Tween
-var _base_size := 13.7
-var _base_vertical_offset := -0.85
-
 
 func _ready() -> void:
 	camera = Camera3D.new()
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = _base_size
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	camera.keep_aspect = Camera3D.KEEP_HEIGHT
+	camera.fov = 34.0
 	camera.near = 0.1
 	camera.far = 100.0
 	add_child(camera)
-	position = Vector3(6.0, 10.0, 13.0)
-	look_at(Vector3(3.5, 0.0, 4.0), Vector3.UP)
-	camera.v_offset = _base_vertical_offset
+	position = Vector3(3.43, 0.0, 0.0)
+	# Fit the 8 x 8 world plane to the reference's trapezoid in the 1920 x 1080 viewport.
+	var far_width := 512.0 * 1920.0 / 1672.0
+	var near_width := 744.0 * 1920.0 / 1672.0
+	var far_y := 259.0 * 1080.0 / 941.0
+	var near_y := 581.0 * 1080.0 / 941.0
+	var sine := (near_y - 540.0) / near_width - (far_y - 540.0) / far_width
+	var cosine := sqrt(1.0 - sine * sine)
+	var focal := cosine / (1.0 / far_width - 1.0 / near_width)
+	var depth := focal * 8.0 / near_width
+	var view_y := (540.0 - near_y) * 8.0 / near_width
+	position.y = -cosine * view_y + sine * depth
+	position.z = 7.5 + sine * view_y + cosine * depth
+	rotation.x = -asin(sine)
+	camera.fov = rad_to_deg(2.0 * atan(540.0 / focal))
 	camera.current = true
 
+func shake(_strength: float = 0.12) -> void:
+	pass
 
-func _process(delta: float) -> void:
-	if _shake_time > 0.0:
-		_shake_time -= delta
-		var amount := _shake * (_shake_time / 0.35)
-		camera.h_offset = sin(_shake_time * 90.0) * amount
-		camera.v_offset = _base_vertical_offset + cos(_shake_time * 70.0) * amount
-	else:
-		camera.h_offset = 0.0
-		camera.v_offset = _base_vertical_offset
-
-
-func shake(strength: float = 0.12) -> void:
-	_shake = strength
-	_shake_time = 0.35
-
-
-func focus_awaken(world_pos: Vector3) -> void:
-	if _zoom_tween != null and _zoom_tween.is_valid():
-		_zoom_tween.kill()
-	_zoom_tween = create_tween()
-	_zoom_tween.tween_property(camera, "size", 10.8, 0.28).set_trans(Tween.TRANS_SINE)
-	_zoom_tween.tween_interval(0.55)
-	_zoom_tween.tween_property(camera, "size", _base_size, 0.4).set_trans(Tween.TRANS_SINE)
-
+func focus_awaken(_world_pos: Vector3) -> void:
+	pass
 
 func reset_zoom() -> void:
-	if _zoom_tween != null and _zoom_tween.is_valid():
-		_zoom_tween.kill()
-	camera.size = _base_size
+	pass

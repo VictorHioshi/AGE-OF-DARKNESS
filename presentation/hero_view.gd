@@ -1,7 +1,6 @@
 class_name AoDHeroView extends Node3D
-## Vista articulada de una unidad: construcción del modelo, animación procedural
-## (reposo, desplazamiento, ataque, habilidad, daño, caída y despertar) y
-## evolución visual por estrellas. La vista nunca decide el daño.
+## Vista 2.5D: ilustraciones de los doce héroes, animaciones de Yura, movimiento
+## y reacciones por evento, aura y estrellas. La vista nunca decide el daño.
 
 const POS_X = 0.0
 const WALK_SPEED := 3.2
@@ -11,9 +10,8 @@ var star: int = 1
 var side: int = 0
 var awakened: bool = false
 
+var anime_sprite: AnimatedSprite3D
 var model_root: Node3D
-var visual: Node3D
-var joints: Dictionary = {}
 var aura: Node3D = null
 var orbit: Node3D = null
 
@@ -49,17 +47,60 @@ func setup(p_hero_id: String, p_star: int, p_side: int) -> void:
 
 
 func _rebuild_model() -> void:
-	if model_root != null:
+	if is_instance_valid(model_root):
+		remove_child(model_root)
 		model_root.queue_free()
-	var built := AoDHeroFactory.build(hero_id, star, awakened)
-	model_root = built["root"]
+	model_root = Node3D.new()
 	add_child(model_root)
-	visual = built["visual"]
-	joints = built
-	aura = built.get("aura")
-	orbit = built.get("orbit")
-	# La escala se mantiene constante entre poses y evoluciones.
 	model_root.scale = Vector3.ONE * _scale_for_star()
+	var config: Dictionary = AoDHeroData.hero(hero_id).get("visual", {})
+	var accent := Color(str(config.get("acento", "#b3283c")))
+	aura = AoDHeroFactory._build_aura(accent) if awakened else null
+	orbit = AoDHeroFactory._build_orbit(accent) if star >= 3 and hero_id == "yura" else null
+	if aura != null:
+		model_root.add_child(aura)
+	if orbit != null:
+		model_root.add_child(orbit)
+	_setup_anime_sprite()
+
+
+func _setup_anime_sprite() -> void:
+	anime_sprite = null
+	# Yura has eight dedicated frames; the other eleven heroes use original
+	# full-body illustrated cutouts with event-driven motion, not proxy meshes.
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	if hero_id == "yura":
+		var atlas := preload("res://assets/sprites/yura_atlas.webp")
+		for row in range(2):
+			var anim := "idle" if row == 0 else "attack"
+			frames.add_animation(anim)
+			frames.set_animation_loop(anim, row == 0)
+			frames.set_animation_speed(anim, 4.0 if row == 0 else 10.0)
+			for col in range(4):
+				var frame := AtlasTexture.new()
+				frame.atlas = atlas
+				frame.region = Rect2(col * 320, row * 320, 320, 320)
+				frame.filter_clip = true
+				frames.add_frame(anim, frame)
+	else:
+		var portrait := load("res://assets/sprites/%s.webp" % hero_id) as Texture2D
+		for anim in ["idle", "attack"]:
+			frames.add_animation(anim)
+			frames.set_animation_loop(anim, anim == "idle")
+			frames.add_frame(anim, portrait)
+	anime_sprite = AnimatedSprite3D.new()
+	anime_sprite.sprite_frames = frames
+	anime_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	anime_sprite.pixel_size = 0.0036
+	anime_sprite.position.y = 0.57
+	anime_sprite.shaded = false
+	anime_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	anime_sprite.alpha_scissor_threshold = 0.4
+	anime_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	model_root.add_child(anime_sprite)
+	anime_sprite.flip_h = side == 1
+	anime_sprite.play("idle")
 
 
 func _scale_for_star() -> float:
@@ -102,7 +143,7 @@ func _bar(color: Color, width: float, height: float) -> MeshInstance3D:
 	mesh.size = Vector2(width, height)
 	mi.mesh = mesh
 	mi.material_override = AoDMaterials.unshaded(color)
-	mi.position = Vector3(0, 1.28, 0)
+	mi.position = Vector3(0, 1.62, 0)
 	mi.rotation.x = -0.55
 	add_child(mi)
 	return mi
@@ -113,8 +154,8 @@ func _apply_bars() -> void:
 		return
 	hp_bar_fill.scale.x = 0.5
 	hp_bar_fill.position.x = -0.10
-	shield_bar.position = Vector3(0, 1.33, 0)
-	hp_bar_bg.position = Vector3(0, 1.28, 0)
+	shield_bar.position = Vector3(0, 1.67, 0)
+	hp_bar_bg.position = Vector3(0, 1.62, 0)
 
 
 func _build_base() -> void:
@@ -193,6 +234,14 @@ func set_hp_ratio(ratio: float, shield_ratio: float = 0.0) -> void:
 func play_state(p_state: String) -> void:
 	anim_state = p_state
 	state_time = 0.0
+	if is_instance_valid(anime_sprite):
+		if p_state == "attack" or p_state == "cast":
+			anime_sprite.play("attack")
+			anime_sprite.set_frame_and_progress(0, 0.0)
+		elif p_state == "death":
+			anime_sprite.stop()
+		else:
+			anime_sprite.play("idle")
 	match p_state:
 		"attack":
 			attack_side = (attack_side + 1) % 2
@@ -212,131 +261,57 @@ func _process(delta: float) -> void:
 	state_time += delta
 	if dead:
 		death_time += delta
-		_animate_death()
+		if is_instance_valid(anime_sprite):
+			anime_sprite.rotation.z = -0.65 * clampf(death_time / 0.7, 0.0, 1.0)
+			anime_sprite.position.y = lerpf(0.57, 0.14, clampf(death_time / 0.7, 0.0, 1.0))
+			if death_time >= 1.4:
+				anime_sprite.hide()
 		return
 	if moving:
 		bob_phase += delta * 9.0
 	# Girar suavemente hacia el objetivo.
 	facing_angle = lerp_angle(facing_angle, target_facing, minf(1.0, delta * 10.0))
-	if visual != null:
-		visual.rotation.y = facing_angle
-	match anim_state:
-		"idle": _animate_idle()
-		"walk": _animate_walk()
-		"attack": _animate_attack()
-		"cast": _animate_cast()
-		"hurt": _animate_hurt()
-		"awaken": _animate_awaken()
+	# Preserve the original visual event durations without allocating hidden proxy models.
+	var duration := {"attack": 0.42, "cast": 0.6, "hurt": 0.24, "awaken": 0.95}
+	if duration.has(anim_state) and state_time > float(duration[anim_state]):
+		anim_state = "idle"
+	if is_instance_valid(anime_sprite):
+		if anim_state == "idle" or anim_state == "walk":
+			if anime_sprite.animation != "idle":
+				anime_sprite.play("idle")
+		anime_sprite.position.y = 0.57 + (0.035 * sin(bob_phase) if moving else 0.012 * sin(time_alive * 2.3))
+		anime_sprite.modulate = Color(1.24, 1.24, 1.24) if anim_state == "hurt" else Color.WHITE
+		if hero_id != "yura":
+			var action := sin(clampf(state_time / 0.36, 0.0, 1.0) * PI) if anim_state in ["attack", "cast"] else 0.0
+			anime_sprite.offset.x = action * (18.0 if anime_sprite.flip_h else -18.0)
+			anime_sprite.rotation.z = action * (0.10 if anime_sprite.flip_h else -0.10)
+			anime_sprite.scale = Vector3.ONE * (1.0 + action * 0.05)
+		else:
+			anime_sprite.offset.x = 0.0
+		if absf(sin(facing_angle)) > 0.1:
+			anime_sprite.flip_h = sin(facing_angle) > 0.0
 	_animate_common(delta)
 
 
-func _animate_idle() -> void:
-	var breathe := sin(time_alive * 2.2) * 0.012
-	joints["torso"].position.y = 0.16 + breathe
-	joints["head"].rotation.x = sin(time_alive * 1.1) * 0.03
-	joints["arm_l"].rotation = Vector3(0.06, 0, 0.10)
-	joints["arm_r"].rotation = Vector3(0.06, 0, -0.10)
-	joints["elbow_l"].rotation.x = -0.15
-	joints["elbow_r"].rotation.x = -0.15
-	joints["leg_l"].rotation = Vector3.ZERO
-	joints["leg_r"].rotation = Vector3.ZERO
-	joints["knee_l"].rotation.x = 0.0
-	joints["knee_r"].rotation.x = 0.0
-	joints["hips"].position.y = 0.52
-	if awakened:
-		joints["arm_r"].rotation = Vector3(0.35, 0, -0.35)
-		joints["arm_l"].rotation = Vector3(0.35, 0, 0.35)
-		joints["torso"].rotation.y = sin(time_alive * 1.6) * 0.04
-
-
-func _animate_walk() -> void:
-	var swing := sin(bob_phase)
-	joints["leg_l"].rotation.x = swing * 0.5
-	joints["leg_r"].rotation.x = -swing * 0.5
-	joints["knee_l"].rotation.x = maxf(0.0, -swing) * 0.4
-	joints["knee_r"].rotation.x = maxf(0.0, swing) * 0.4
-	joints["arm_l"].rotation.x = -swing * 0.3
-	joints["arm_r"].rotation.x = swing * 0.3
-	joints["hips"].position.y = 0.52 + absf(sin(bob_phase)) * 0.02
-	joints["torso"].rotation.y = swing * 0.05
-
-
-func _animate_attack() -> void:
-	var t := clampf(state_time / 0.36, 0.0, 1.0)
-	var wind := sin(t * PI) * 1.0
-	var arm = joints["arm_r"] if attack_side == 0 else joints["arm_l"]
-	var other = joints["arm_l"] if attack_side == 0 else joints["arm_r"]
-	if t < 0.4:
-		arm.rotation = Vector3(-1.6 * wind, 0.0, -0.3)
-		joints["torso"].rotation.y = -0.4 * wind
-	else:
-		var strike := (t - 0.4) / 0.6
-		arm.rotation = Vector3(lerpf(-1.6, 1.1, strike), 0.0, -0.2)
-		joints["torso"].rotation.y = lerp(-0.4, 0.35, strike)
-	other.rotation = Vector3(0.4, 0, 0.2)
-	joints["leg_l"].rotation.x = -0.15
-	joints["leg_r"].rotation.x = 0.15
-	if state_time > 0.42:
-		anim_state = "idle"
-
-
-func _animate_cast() -> void:
-	var t := clampf(state_time / 0.55, 0.0, 1.0)
-	var raise := sin(minf(t * 1.4, 1.0) * PI * 0.5)
-	joints["arm_r"].rotation = Vector3(-2.4 * raise, 0, -0.4 * raise)
-	joints["arm_l"].rotation = Vector3(-1.2 * raise, 0, 0.5 * raise)
-	joints["head"].rotation.x = -0.15 * raise
-	joints["torso"].rotation.x = -0.08 * raise
-	if state_time > 0.6:
-		anim_state = "idle"
-
-
-func _animate_hurt() -> void:
-	var t := clampf(state_time / 0.22, 0.0, 1.0)
-	joints["torso"].rotation.x = 0.25 * (1.0 - t)
-	joints["head"].rotation.x = 0.3 * (1.0 - t)
-	if state_time > 0.24:
-		anim_state = "idle"
-
-
-func _animate_awaken() -> void:
-	var t := clampf(state_time / 0.9, 0.0, 1.0)
-	if t < 0.45:
-		var crouch := t / 0.45
-		joints["hips"].position.y = 0.52 - 0.10 * crouch
-		joints["torso"].rotation.x = 0.3 * crouch
-		joints["arm_l"].rotation = Vector3(0.6 * crouch, 0, 0.5 * crouch)
-		joints["arm_r"].rotation = Vector3(0.6 * crouch, 0, -0.5 * crouch)
-	else:
-		var rise := (t - 0.45) / 0.55
-		joints["hips"].position.y = 0.42 + 0.10 * rise
-		joints["torso"].rotation.x = 0.3 * (1.0 - rise)
-		joints["arm_l"].rotation = Vector3(lerpf(0.6, -0.6, rise), 0, lerp(0.5, 0.9, rise))
-		joints["arm_r"].rotation = Vector3(lerpf(0.6, -0.6, rise), 0, lerp(-0.5, -0.9, rise))
-	if state_time > 0.95:
-		anim_state = "idle"
-
-
-func _animate_death() -> void:
-	var t := clampf(death_time / 0.7, 0.0, 1.0)
-	joints["hips"].position.y = 0.52 - 0.38 * t
-	joints["torso"].rotation.x = 1.2 * t
-	joints["head"].rotation.x = 0.5 * t
-	joints["arm_l"].rotation = Vector3(0.8 * t, 0, 0.9 * t)
-	joints["arm_r"].rotation = Vector3(0.8 * t, 0, -0.9 * t)
-	joints["leg_l"].rotation.x = -0.4 * t
-	joints["leg_r"].rotation.x = 0.3 * t
-	visual.rotation.z = 0.5 * t
-	# Se hunde levemente y se desvanece al final.
-	if death_time > 1.1:
-		model_root.position.y = -0.25 * minf(1.0, (death_time - 1.1) / 0.5)
+func reset_for_preparation() -> void:
+	dead = false
+	death_time = 0.0
+	moving = false
+	set_awakened(false)
+	play_state("idle")
+	model_root.position.y = 0.0
+	if is_instance_valid(anime_sprite):
+		anime_sprite.show()
+		anime_sprite.rotation = Vector3.ZERO
+		anime_sprite.scale = Vector3.ONE
+		anime_sprite.offset = Vector2.ZERO
+		anime_sprite.modulate = Color.WHITE
+	hp_bar_bg.show()
+	hp_bar_fill.show()
+	set_hp_ratio(1.0, 0.0)
 
 
 func _animate_common(delta: float) -> void:
-	# Capa y fragmentos orbitales.
-	if joints.has("cape") and joints["cape"] != null:
-		var cape: Node3D = joints["cape"]
-		cape.rotation.x = 0.12 + sin(time_alive * 2.0) * 0.05 + (0.25 if moving else 0.0)
 	if orbit != null:
 		for i in orbit.get_child_count():
 			var shard := orbit.get_child(i) as Node3D

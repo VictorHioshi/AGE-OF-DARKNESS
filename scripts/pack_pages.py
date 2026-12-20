@@ -46,7 +46,7 @@ fullscreen.write_text("""(() => {
     button.setAttribute("aria-label", "Pantalla completa");
     Object.assign(button.style, {
       position: "fixed", right: "max(8px, env(safe-area-inset-right))",
-      bottom: "max(64px, calc(env(safe-area-inset-bottom) + 56px))",
+      bottom: "max(21vh, calc(env(safe-area-inset-bottom) + 56px))",
       zIndex: "10000", width: "44px", height: "44px",
       border: "1px solid #a98a55", borderRadius: "9px",
       background: "#141827dd", color: "#fff", fontSize: "24px",

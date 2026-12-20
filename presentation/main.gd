@@ -49,12 +49,17 @@ func _ready() -> void:
 
 func _build_world() -> void:
 	var environment := Environment.new()
-	environment.background_mode = Environment.BG_COLOR
+	environment.background_mode = Environment.BG_CANVAS
+	environment.background_canvas_max_layer = -1
+	var art_layer := CanvasLayer.new()
+	art_layer.layer = -1
+	add_child(art_layer)
+	art_layer.add_child(AoDArenaArt.new())
 	environment.background_color = Color("#151829")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#a6a7d5")
 	environment.ambient_light_energy = 0.68
-	environment.fog_enabled = not OS.has_feature("web")
+	environment.fog_enabled = false
 	environment.fog_light_color = Color(0.12, 0.08, 0.18)
 	environment.fog_density = 0.012
 	environment.glow_enabled = not OS.has_feature("web")
@@ -329,9 +334,7 @@ func _refresh_battle_views_start() -> void:
 				continue
 			var view: AoDHeroView = hero_views[u.uid]
 			view.visible = u.is_deployed()
-			view.set_hp_ratio(1.0, 0.0)
-			view.set_awakened(false)
-			view.dead = false
+			view.reset_for_preparation()
 			view.set_seal_marker(false)
 
 
@@ -551,13 +554,7 @@ func _reset_views_after_combat() -> void:
 			var view: AoDHeroView = hero_views.get(u.uid)
 			if view == null:
 				continue
-			view.dead = false
-			view.set_awakened(false)
-			view.anim_state = "idle"
-			view.state_time = 0.0
-			view.visual.rotation.z = 0.0
-			view.model_root.position.y = 0.0
-			view.set_hp_ratio(1.0, 0.0)
+			view.reset_for_preparation()
 			view.position = _unit_world(u)
 	_refresh_link_preview()
 

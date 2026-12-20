@@ -2,10 +2,10 @@ class_name AoDTheme
 ## Tema visual de la interfaz: paneles de obsidiana, bordes de latón y acentos
 ## carmesí. Construido en código para que sea fácil de ajustar desde GitHub.
 
-const INK := Color("#11182aee")
-const INK_LIGHT := Color("#22283bee")
+const INK := Color("#141222eb")
+const INK_LIGHT := Color("#282039ee")
 const BRASS := Color(0.72, 0.56, 0.28)
-const BRASS_DIM := Color("#756344")
+const BRASS_DIM := Color("#ae8951")
 const CRIMSON := Color(0.70, 0.16, 0.24)
 const PORCELAIN := Color(0.93, 0.91, 0.96)
 const TEXT := Color(0.92, 0.90, 0.95)
@@ -23,8 +23,8 @@ static func build() -> Theme:
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = INK
 	panel.border_color = BRASS_DIM
-	panel.set_border_width_all(1)
-	panel.set_corner_radius_all(4)
+	panel.set_border_width_all(2)
+	panel.set_corner_radius_all(8)
 	panel.shadow_color = Color(0, 0, 0, 0.45)
 	panel.shadow_size = 4
 	panel.content_margin_left = 12
@@ -36,8 +36,8 @@ static func build() -> Theme:
 	var button := StyleBoxFlat.new()
 	button.bg_color = Color("#20273bea")
 	button.border_color = BRASS_DIM
-	button.set_border_width_all(1)
-	button.set_corner_radius_all(4)
+	button.set_border_width_all(2)
+	button.set_corner_radius_all(8)
 	button.content_margin_left = 14
 	button.content_margin_right = 14
 	button.content_margin_top = 5
@@ -67,7 +67,7 @@ static func build() -> Theme:
 	var progress_bg := StyleBoxFlat.new()
 	progress_bg.bg_color = Color(0.06, 0.06, 0.10, 0.95)
 	progress_bg.border_color = BRASS_DIM
-	progress_bg.set_border_width_all(1)
+	progress_bg.set_border_width_all(2)
 	progress_bg.set_corner_radius_all(3)
 	theme.set_stylebox("background", "ProgressBar", progress_bg)
 
@@ -79,8 +79,8 @@ static func build() -> Theme:
 	var line_edit := StyleBoxFlat.new()
 	line_edit.bg_color = Color(0.07, 0.07, 0.11, 0.95)
 	line_edit.border_color = BRASS_DIM
-	line_edit.set_border_width_all(1)
-	line_edit.set_corner_radius_all(4)
+	line_edit.set_border_width_all(2)
+	line_edit.set_corner_radius_all(8)
 	line_edit.content_margin_left = 8
 	line_edit.content_margin_right = 8
 	line_edit.content_margin_top = 6
@@ -96,7 +96,7 @@ static func panel_style(bg: Color = INK, border: Color = BRASS_DIM, radius: int 
 	var style := StyleBoxFlat.new()
 	style.bg_color = bg
 	style.border_color = border
-	style.set_border_width_all(1)
+	style.set_border_width_all(2)
 	style.set_corner_radius_all(radius)
 	style.content_margin_left = 12
 	style.content_margin_right = 12

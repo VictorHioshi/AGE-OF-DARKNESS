@@ -18,7 +18,15 @@ Honkai: Star Rail y Teamfight Tactics).
 - Son piezas provisionales: silueta, peinado, postura y arma distinguen a cada héroe, pero están
   pensadas para sustituirse por modelos finales sin tocar las reglas.
 
-## Retratos
+## Arte original de 0.6.0
+
+- Ilustración de la Fortaleza Gótica Bajo la Luna Roja, editada desde el concepto original
+  aprobado para eliminar la interfaz, y retratos de los doce héroes generados para el proyecto.
+- Sprites 2.5D originales del proyecto, reutilizando el atlas piloto de Yura y nuevas ilustraciones
+  de cuerpo completo de los otros once personajes. Texturas optimizadas WebP.
+- Los recursos anteriores permanecen como referencia, no se renderizan como sustitutos del arte.
+
+## Retratos anteriores
 
 - Generados con `scripts/generate_portraits.py` (Pillow) a partir de formas y paletas propias.
 - Archivos: `assets/portraits/*.png`.
