@@ -1,7 +1,7 @@
 # ESTADO del proyecto
 
 Última actualización: 2026-12-20
-Versión de reglas: 2 · Versión del prototipo: 0.6.5 · Motor: Godot 4.3 stable
+Versión de reglas: 2 · Versión del prototipo: 0.6.6 · Motor: Godot 4.3 stable
 
 ## Último hito que funciona
 
@@ -199,3 +199,11 @@ prueba desde una instalación limpia de Godot 4.3. Los cuatro hitos están cubie
 - Sombras de contacto suaves, cámara recalibrada en paisaje 16:9, 20:9 y 21:9; reserva y HUD permanecen separados del campo.
 - No se modifican reglas, economía, IA, Pacto del Eclipse, Despertar ni Forja de 0.6.4.
 - Pruebas automatizadas: 196 reglas/recursos, 426 viewport, 105 HUD. Validación web táctil con Chromium, sin sustituir la prueba física Android.
+
+## 0.6.6 — Altar de invocación
+
+- Cinco pedestales interactivos singulares directamente sobre la arena, sin fondo rectangular ni tarjetas. Nombres, oro, facción/clase y copias siguen visibles; la tienda oculta temporalmente las vistas de la formación y las restaura al salir.
+- Reserva integrada sobre el frente de la fortaleza con el mismo arte de cuerpo completo, selección y pulsación prolongada. No duplica unidades ni altera la formación.
+- Animación de espera con fotogramas existentes de Yura y respiración suave para los demás; color y aura de plataforma según coste real. Pulsar un pedestal emite la misma compra validada.
+- Iconos originales de heráldica y componentes, controles con bordes redondeados y acabado de latón, críticos con anillo de impacto y evolución visual por estrellas (anillo dorado, violeta y órbita).
+- Se conservan arena, 64 casillas, datos, economía, Pacto, Despertar, Forja, IA y exportaciones. Prueba visual en Chromium táctil; no implica validación de rendimiento en móvil físico.

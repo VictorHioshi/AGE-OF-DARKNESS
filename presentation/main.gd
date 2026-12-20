@@ -121,6 +121,7 @@ func _build_world() -> void:
 
 
 func _connect_hud() -> void:
+	hud.shop_visibility_changed.connect(_on_shop_visibility)
 	hud.buy_requested.connect(func(offer_id): _command({"type": "buy", "offer_id": offer_id}))
 	hud.sell_requested.connect(func(uid, confirmed): _command({"type": "sell", "uid": uid, "confirm": confirmed}))
 	hud.place_requested.connect(_on_place_requested)
@@ -437,6 +438,8 @@ func _handle_battle_event(ev: Dictionary) -> void:
 			if target_view != null:
 				if str(ev.get("kind", "")) == "zone":
 					vfx.impact(target_view.global_position, Color(0.7, 0.45, 0.95))
+				elif bool(ev.get("critical", false)):
+					vfx.critical_impact(target_view.global_position)
 				else:
 					vfx.impact(target_view.global_position)
 				if int(ev.get("hp_removed", 0)) > 0:
@@ -633,6 +636,20 @@ func _clear_menu_views() -> void:
 	menu_views.clear()
 
 
+func _on_shop_visibility(open: bool) -> void:
+	if game_match == null or phase_state != "prep":
+		return
+	board_view.clear_highlights()
+	# Present shop stock on the arena; actual deployed units remain intact.
+	for side in 2:
+		for unit in game_match.players[side].deployed_units():
+			var view: AoDHeroView = hero_views.get(unit.uid)
+			if view != null:
+				view.visible = not open
+	if board_view.link_arc != null:
+		board_view.link_arc.visible = board_view.link_active and not open
+
+
 func _refresh_prep_views() -> void:
 	if game_match == null:
 		return
@@ -649,7 +666,7 @@ func _refresh_prep_views() -> void:
 			var view: AoDHeroView = hero_views[u.uid]
 			view.set_star(u.star)
 			view.position = _unit_world(u)
-			view.visible = u.is_deployed()
+			view.visible = u.is_deployed() and not hud.shop_panel.visible
 			view.set_seal_marker(u.uid == player.seal_uid)
 	for uid in hero_views.keys():
 		if not seen.has(uid):
@@ -686,6 +703,7 @@ func _refresh_link_preview() -> void:
 				partner_unit = u
 		if bearer_unit != null and partner_unit != null:
 			board_view.show_link(bearer_unit.board_pos, partner_unit.board_pos, 0.0)
+			board_view.link_arc.visible = not hud.shop_panel.visible
 			hud.toast("Vínculo del eclipse activo entre %s y %s." % [
 				str(AoDHeroData.hero(bearer_unit.hero_id)["nombre"]),
 				str(AoDHeroData.hero(partner_unit.hero_id)["nombre"]),

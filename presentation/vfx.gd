@@ -315,3 +315,25 @@ func hero_skill(hero: String, origin: Vector3, target: Vector3, tint: Color) -> 
 			skill_release(origin, target, Color("#8cbdff"))
 		_:
 			skill_release(origin, target, tint)
+
+
+func critical_impact(pos: Vector3) -> void:
+	impact(pos, Color("#ffd58a"))
+	if get_child_count() > 85:
+		return
+	# Brief lunar ring under the target, scaled by the existing combat speed.
+	var ring := MeshInstance3D.new()
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = 0.24
+	mesh.outer_radius = 0.29
+	mesh.rings = 16
+	mesh.ring_segments = 8
+	ring.mesh = mesh
+	ring.material_override = _effect_material(Color("#ffd58a"), 1.2)
+	ring.position = pos + Vector3(0, 0.075, 0)
+	ring.scale = Vector3(1, 0.25, 1)
+	add_child(ring)
+	var tween := create_tween().set_speed_scale(visual_speed)
+	tween.tween_property(ring, "scale", Vector3(2.4, 0.25, 2.4), 0.22)
+	tween.parallel().tween_property(ring, "transparency", 1.0, 0.22)
+	tween.tween_callback(ring.queue_free)

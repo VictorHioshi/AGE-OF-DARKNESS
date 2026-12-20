@@ -23,6 +23,7 @@ signal settings_requested
 signal speed_changed(multiplier: float)
 signal equip_requested(uid: int, part: String)
 signal unequip_requested(uid: int)
+signal shop_visibility_changed(open: bool)
 
 var root: Control
 var top_bar: PanelContainer
@@ -124,9 +125,9 @@ func _ready() -> void:
 
 func _fit_layout() -> void:
 	var extra := root.size - Vector2(1920, 1080)
-	# The shop is a modal row of full-body heroes, never a permanent wall.
-	shop_panel.size = Vector2(minf(root.size.x - 180, 1640), maxf(560, shop_panel.get_combined_minimum_size().y))
-	shop_panel.position = (root.size - shop_panel.size) * 0.5 + Vector2(0, -42)
+	# Five open-air display stands aligned to the central illustrated courtyard.
+	shop_panel.size = Vector2(1180, 474)
+	shop_panel.position = Vector2((root.size.x - shop_panel.size.x) * 0.5, root.size.y * 0.245)
 	dock.size = Vector2(minf(root.size.x - 24, 1510), dock.get_combined_minimum_size().y)
 	dock.position = Vector2((root.size.x - dock.size.x) * 0.5, root.size.y - dock.size.y - 10)
 	bench_panel.size = Vector2(1260, bench_panel.get_combined_minimum_size().y)
@@ -143,6 +144,7 @@ func _fit_layout() -> void:
 
 
 func set_shop_open(open: bool) -> void:
+	var was_open := shop_panel.visible
 	shop_panel.visible = open and _prep_controls
 	shop_toggle.text = "Cerrar tienda" if shop_panel.visible else "Tienda de héroes"
 	if shop_panel.visible:
@@ -151,6 +153,8 @@ func set_shop_open(open: bool) -> void:
 		training_panel.hide()
 		_fold_synergies()
 		_fit_layout()
+	if was_open != shop_panel.visible:
+		shop_visibility_changed.emit(shop_panel.visible)
 
 
 func _fold_synergies() -> void:
@@ -365,6 +369,9 @@ func _build_side_panel() -> void:
 	for key in AoDEquipment.PARTS:
 		var btn := Button.new()
 		btn.text = "%s · 2 oro\n%s" % [AoDEquipment.PARTS[key]["name"], AoDEquipment.PARTS[key]["desc"]]
+		btn.icon = AoDTheme.emblem(key)
+		btn.expand_icon = true
+		btn.add_theme_constant_override("icon_max_width", 54)
 		btn.custom_minimum_size.y = 72
 		btn.pressed.connect(func(): equip_requested.emit(_selected_uid, key))
 		equipment_actions.add_child(btn)
@@ -459,28 +466,17 @@ func _build_synergy_panel() -> void:
 
 func _build_shop() -> void:
 	shop_panel = PanelContainer.new()
-	shop_panel.name = "Tienda"
-	shop_panel.add_theme_stylebox_override("panel", AoDTheme.panel_style(Color("#140f1ef8"), Color("#bc965e"), 16))
+	shop_panel.name = "Tienda al aire libre"
+	shop_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shop_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	root.add_child(shop_panel)
-	var main := VBoxContainer.new()
-	main.add_theme_constant_override("separation", 12)
-	shop_panel.add_child(main)
-	var heading := HBoxContainer.new()
-	main.add_child(heading)
-	var title := _label("TIENDA DE HÉROES", 44, AoDTheme.GOLD)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	heading.add_child(title)
-	var close := Button.new()
-	close.text = "Cerrar ×"
-	close.custom_minimum_size = Vector2(190, 64)
-	close.pressed.connect(func(): set_shop_open(false))
-	heading.add_child(close)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	main.add_child(row)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 4)
+	shop_panel.add_child(row)
 	for i in AoDDefs.SHOP_SIZE:
-		var card := Button.new()
-		card.custom_minimum_size = Vector2(280, 440)
+		var card := AoDPedestal.new()
+		card.custom_minimum_size = Vector2(220, 474)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.pressed.connect(_on_shop_card_pressed.bind(i))
 		row.add_child(card)
@@ -489,6 +485,7 @@ func _build_shop() -> void:
 	# Persistent controls sit BELOW the reserve, outside the tactical plane.
 	dock = PanelContainer.new()
 	dock.name = "Acciones"
+	dock.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	root.add_child(dock)
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 10)
@@ -533,24 +530,18 @@ func _on_shop_card_pressed(index: int) -> void:
 func _build_bench() -> void:
 	bench_panel = PanelContainer.new()
 	bench_panel.name = "Reserva"
-	bench_panel.position = Vector2(482, 777)
 	bench_panel.custom_minimum_size = Vector2(1260, 0)
+	bench_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	bench_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(bench_panel)
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 2)
-	bench_panel.add_child(vbox)
-	var title := Label.new()
-	title.text = "RESERVA"
-	title.add_theme_font_size_override("font_size", 24)
-	title.add_theme_color_override("font_color", AoDTheme.TEXT_DIM)
-	vbox.add_child(title)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	vbox.add_child(row)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 10)
+	bench_panel.add_child(row)
 	for i in AoDDefs.BENCH_SIZE:
-		var slot := Button.new()
-		slot.custom_minimum_size = Vector2(142, 62)
-		slot.add_theme_font_size_override("font_size", 30)
+		var slot := AoDPedestal.new()
+		slot.compact = true
+		slot.custom_minimum_size = Vector2(142, 140)
 		slot.button_down.connect(_bench_down.bind(i))
 		slot.button_up.connect(func(): _bench_hold_index = -1)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -869,27 +860,29 @@ func update_synergies(match: AoDMatch) -> void:
 	var syn := AoDSynergy.compute(player.deployed_units())
 	for fac in AoDHeroData.FACTIONS:
 		var data: Dictionary = AoDHeroData.FACTIONS[fac]
-		_add_synergy_row(data["nombre"], syn["factions"][fac], AoDHeroData.FACTION_THRESHOLDS, data["color"], data["bono"])
+		_add_synergy_row(fac, data["nombre"], syn["factions"][fac], AoDHeroData.FACTION_THRESHOLDS, data["color"], data["bono"])
 	for cls in AoDHeroData.CLASSES:
 		var data: Dictionary = AoDHeroData.CLASS_SYNERGY[cls]
 		var colors := {"guardian": Color("#a9b5ca"), "duelista": Color("#ef9ea6"), "tirador": Color("#b4d98e"), "mistico": Color("#c6a0f3")}
-		_add_synergy_row(data["nombre"], syn["classes"][cls], AoDHeroData.CLASS_THRESHOLDS, colors[cls], data["desc"])
+		_add_synergy_row(cls, data["nombre"], syn["classes"][cls], AoDHeroData.CLASS_THRESHOLDS, colors[cls], data["desc"])
 
 
-func _add_synergy_row(label_text: String, entry: Dictionary, thresholds: Array, tint: Color, description: String) -> void:
+func _add_synergy_row(key: String, label_text: String, entry: Dictionary, thresholds: Array, tint: Color, description: String) -> void:
 	var count := int(entry["count"])
 	var tier := int(entry["tier"])
 	var target := int(thresholds[mini(tier, thresholds.size() - 1)])
 	var row := PanelContainer.new()
-	row.add_theme_stylebox_override("panel", AoDTheme.panel_style(Color("#252036cc") if count > 0 else Color("#181522a8"), tint.darkened(0.4), 7))
+	row.add_theme_stylebox_override("panel", AoDTheme.panel_style(Color("#252036cc") if count > 0 else Color("#18152280"), tint.darkened(0.4), 14))
 	row.tooltip_text = description
 	synergy_list.add_child(row)
 	var line := HBoxContainer.new()
 	line.add_theme_constant_override("separation", 7)
 	row.add_child(line)
-	var marker := ColorRect.new()
-	marker.color = tint
-	marker.custom_minimum_size = Vector2(8, 24)
+	var marker := TextureRect.new()
+	marker.texture = AoDTheme.emblem(key)
+	marker.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	marker.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	marker.custom_minimum_size = Vector2(42, 42)
 	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_child(marker)
 	var name_label := Label.new()
@@ -918,25 +911,12 @@ func _tier_marks(tier: int) -> String:
 func update_shop(match: AoDMatch) -> void:
 	var player: AoDPlayerState = match.players[0]
 	for i in shop_cards.size():
-		var card: Button = shop_cards[i]
-		for child in card.get_children():
-			card.remove_child(child)
-			child.queue_free()
-		if i >= player.shop.size():
+		var card: AoDPedestal = shop_cards[i]
+		if i >= player.shop.size() or player.shop[i].sold:
+			card.disabled = true
+			card.present("", "Vendido" if i < player.shop.size() else "", "", "", "", AoDTheme.TEXT_DIM, true)
 			continue
 		var offer: AoDShopOffer = player.shop[i]
-		if offer.sold:
-			card.disabled = true
-			var sold := Label.new()
-			sold.text = "VENDIDA"
-			sold.add_theme_font_size_override("font_size", 36)
-			sold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			sold.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			sold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			sold.add_theme_color_override("font_color", AoDTheme.TEXT_DIM)
-			card.add_child(sold)
-			sold.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			continue
 		card.disabled = false
 		_fill_card(card, offer.hero_id, player)
 
@@ -958,98 +938,32 @@ func _hero_art(hero_id: String) -> Texture2D:
 	return load("res://assets/sprites/%s.webp" % hero_id) as Texture2D
 
 
-func _fill_card(card: Button, hero_id: String, player: AoDPlayerState) -> void:
+func _fill_card(card: AoDPedestal, hero_id: String, player: AoDPlayerState) -> void:
 	var data: Dictionary = AoDHeroData.hero(hero_id)
 	var fac: Dictionary = AoDHeroData.FACTIONS[data["faccion"]]
 	var cls: Dictionary = AoDHeroData.CLASSES[data["clase"]]
-	var rarity: Color = [Color("#8f9abd"), Color("#83b7aa"), Color("#8aaaf6"), Color("#c3a1ef"), AoDTheme.GOLD][clampi(int(data["coste"]) - 1, 0, 4)]
-	var frame := AoDTheme.panel_style(Color("#251d31"), rarity, 10)
-	frame.border_width_bottom = 4
-	card.add_theme_stylebox_override("normal", frame)
-	var hover := frame.duplicate() as StyleBoxFlat
-	hover.bg_color = Color("#3b2c48")
-	hover.border_color = AoDTheme.GOLD
-	card.add_theme_stylebox_override("hover", hover)
-	card.clip_contents = true
-	var content := VBoxContainer.new()
-	card.add_child(content)
-	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	content.offset_left = 8
-	content.offset_right = -8
-	content.offset_top = 8
-	content.offset_bottom = -8
-	content.add_theme_constant_override("separation", 2)
-	var header := HBoxContainer.new()
-	content.add_child(header)
-	var name_label := _label(str(data["nombre"]), 40)
-	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(name_label)
-	var cost := _label("%d" % int(data["coste"]), 42, AoDTheme.GOLD)
-	header.add_child(cost)
-	var art := TextureRect.new()
-	art.texture = _hero_art(hero_id)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art.custom_minimum_size = Vector2(200, 272)
-	art.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content.add_child(art)
-	var class_label := _label(str(cls["nombre"]), 32, AoDTheme.PORCELAIN)
-	class_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	content.add_child(class_label)
-	var faction := _label(str(fac["nombre"]), 30, (fac["color"] as Color).lightened(0.40))
-	faction.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	content.add_child(faction)
 	var copies := 0
 	for u in player.all_units():
 		if u.hero_id == hero_id and u.star == 1:
 			copies += 1
-	if copies > 0:
-		var count := _label("Fusión lista" if copies == 2 else "Tienes %d" % copies, 24, Color("#8ce8b7"))
-		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		content.add_child(count)
-	_ignore_mouse(content)
+	var extra := "Fusión lista" if copies == 2 else ("Tienes %d" % copies if copies > 0 else "")
+	var price := "%d oro" % int(data["coste"])
+	card.affordable = player.gold >= int(data["coste"])
+	card.present(hero_id, str(data["nombre"]), "%s · %s" % [cls["nombre"], fac["nombre"]], extra, price, AoDPedestal.rarity(int(data["coste"])))
 
 
 func update_bench(match: AoDMatch) -> void:
 	var player: AoDPlayerState = match.players[0]
 	for i in bench_slots.size():
-		var slot: Button = bench_slots[i]
-		for child in slot.get_children():
-			slot.remove_child(child)
-			child.queue_free()
+		var slot: AoDPedestal = bench_slots[i]
 		var unit = player.bench[i] if i < player.bench.size() else null
 		if unit == null:
-			slot.text = "%02d" % (i + 1)
-			slot.modulate = Color.WHITE
 			slot.disabled = _selected_uid == -1
+			slot.present("", "%02d" % (i + 1), "", "", "", Color("#b59a72"))
 			continue
 		slot.disabled = false
-		slot.text = ""
-		slot.modulate = Color("#f5d08b") if unit.uid == _selected_uid else Color.WHITE
-		var box := HBoxContainer.new()
-		slot.add_child(box)
-		box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		box.offset_left = 4
-		box.offset_right = -4
-		var portrait := TextureRect.new()
-		portrait.texture = load("res://assets/portraits/%s.webp" % unit.hero_id)
-		portrait.custom_minimum_size = Vector2(48, 48)
-		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		box.add_child(portrait)
-		var info := VBoxContainer.new()
-		info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.add_child(info)
-		var stars := Label.new()
-		stars.text = "%d★" % unit.star
-		stars.add_theme_font_size_override("font_size", 19)
-		stars.add_theme_color_override("font_color", AoDTheme.GOLD)
-		info.add_child(stars)
-		var unit_name := AoDTheme.chip(str(AoDHeroData.hero(unit.hero_id)["nombre"]), AoDTheme.PORCELAIN)
-		unit_name.add_theme_font_size_override("font_size", 20)
-		unit_name.clip_text = true
-		info.add_child(unit_name)
-		_ignore_mouse(box)
+		var data := AoDHeroData.hero(unit.hero_id)
+		slot.present(unit.hero_id, "%s %d★" % [data["nombre"], unit.star], "", "", "", AoDPedestal.rarity(int(data["coste"])), false, unit.uid == _selected_uid)
 
 
 func set_timer(seconds: float) -> void:

@@ -24,6 +24,7 @@ var _hp_band := -1
 var base_ring: MeshInstance3D
 var contact_shadow: MeshInstance3D
 var faction_marker: MeshInstance3D
+var evolution_ring: MeshInstance3D
 var star_label: Node3D
 var visual_speed := 1.0
 var empowered_weapon: Node3D
@@ -74,7 +75,7 @@ func _rebuild_model() -> void:
 	var accent := Color(str(config.get("acento", "#b3283c")))
 	accent_color = accent
 	aura = AoDHeroFactory._build_aura(accent) if awakened else null
-	orbit = AoDHeroFactory._build_orbit(accent) if star >= 3 and hero_id == "yura" else null
+	orbit = AoDHeroFactory._build_orbit(accent.lightened(0.40)) if star >= 3 else null
 	if aura != null:
 		model_root.add_child(aura)
 	if orbit != null:
@@ -145,6 +146,7 @@ func set_star(p_star: int) -> void:
 	_rebuild_model()
 	if star_label != null:
 		_draw_stars()
+	_update_evolution_ring()
 	_apply_bars()
 
 
@@ -252,6 +254,17 @@ func _build_base() -> void:
 	base_ring.position = Vector3(0, 0.025, 0)
 	base_ring.scale = Vector3(1, 0.35, 1)
 	add_child(base_ring)
+	evolution_ring = MeshInstance3D.new()
+	var rim := TorusMesh.new()
+	rim.inner_radius = 0.245
+	rim.outer_radius = 0.27
+	rim.rings = 16
+	rim.ring_segments = 8
+	evolution_ring.mesh = rim
+	evolution_ring.position = Vector3(0, 0.035, 0)
+	evolution_ring.scale = Vector3(1, 0.35, 1)
+	add_child(evolution_ring)
+	_update_evolution_ring()
 
 	var faction := AoDHeroData.faction_of(hero_id)
 	var faction_color: Color = AoDHeroData.FACTIONS[faction]["color"]
@@ -263,6 +276,13 @@ func _build_base() -> void:
 	gem.position = Vector3(0, 0.06, -0.19)
 	add_child(gem)
 	faction_marker = gem
+
+
+func _update_evolution_ring() -> void:
+	if evolution_ring == null:
+		return
+	evolution_ring.visible = star >= 2 and not dead
+	evolution_ring.material_override = AoDMaterials.additive(Color("#e6c68a") if star == 2 else Color("#bfa2ff"), 1.0 if star == 2 else 1.65)
 
 
 func set_seal_marker(active: bool) -> void:
@@ -345,6 +365,7 @@ func play_state(p_state: String) -> void:
 		"death":
 			dead = true
 			base_ring.hide()
+			evolution_ring.hide()
 			contact_shadow.hide()
 			faction_marker.hide()
 			star_label.hide()
@@ -391,6 +412,10 @@ func _process(delta: float) -> void:
 		var direction := 1.0 if anime_sprite.flip_h else -1.0
 		var cast_glow := action * 0.32 if anim_state == "cast" else 0.0
 		var tint := Color.WHITE.lerp(accent_color.lightened(0.45), 0.35) if awakened else Color.WHITE
+		if not awakened and star == 3:
+			tint = Color(1.11, 1.02, 1.16)
+		elif not awakened and star == 2:
+			tint = Color(1.07, 1.035, 1.0)
 		anime_sprite.modulate = Color(1.24, 1.24, 1.24) if anim_state == "hurt" else tint * Color(1.0 + cast_glow, 1.0 + cast_glow * 0.4, 1.0 + cast_glow)
 		# Pose motions differentiated by weapon class, anchored at the feet.
 		var tilt := 0.0
@@ -409,7 +434,8 @@ func _process(delta: float) -> void:
 				tilt = sin(action * PI) * 0.045
 				stretch = action * 0.09
 		anime_sprite.rotation.z = direction * (tilt + stride * 0.025)
-		anime_sprite.scale = Vector3(1.0 + action * 0.035, 1.0 + stretch, 1.0)
+		var breath := sin(time_alive * 2.8 + float(get_instance_id() % 13)) * 0.008 if anim_state == "idle" and not moving else 0.0
+		anime_sprite.scale = Vector3(1.0 + action * 0.035 - breath * 0.5, 1.0 + stretch + breath, 1.0)
 		anime_sprite.offset = Vector2(0.0, 152.0 + absf(stride) * 3.0)
 		if empowered_weapon != null:
 			empowered_weapon.rotation.z = direction * (0.7 + action * 0.8)
@@ -436,6 +462,7 @@ func reset_for_preparation() -> void:
 	hp_bar_bg.show()
 	hp_bar_fill.show()
 	base_ring.show()
+	_update_evolution_ring()
 	contact_shadow.show()
 	faction_marker.show()
 	star_label.show()

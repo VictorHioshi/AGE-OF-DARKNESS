@@ -43,8 +43,9 @@ func _run() -> void:
 		checks.append(hud.shop_panel.position.x > 0 and absf(hud.shop_panel.get_rect().get_center().x - dims.x / 2.0) < 1.0)
 		# Every offer uses a full-body texture, not a small portrait.
 		for card in hud.shop_cards:
-			var art = card.get_child(0).get_child(1)
-			checks.append(art is TextureRect and art.texture != null and art.custom_minimum_size.y >= 272)
+			checks.append(card is AoDPedestal and card.art != null and card.size.y >= 474 and card.get_theme_stylebox("normal") is StyleBoxEmpty)
+		checks.append(hud.shop_panel.get_theme_stylebox("panel") is StyleBoxEmpty)
+		checks.append(hud.bench_panel.get_theme_stylebox("panel") is StyleBoxEmpty)
 		hud.close_for_board()
 		checks.append(not hud.shop_panel.visible and not hud.unit_panel.visible and not hud.side_panel.visible and not hud.synergy_list.visible)
 		checks.append(hud.bench_panel.visible and hud.dock.visible and hud.bench_index_at(hud.bench_slots[0].get_global_rect().get_center()) == 0)
@@ -52,6 +53,11 @@ func _run() -> void:
 		unit.bench_index = 0
 		p.bench[0] = unit
 		hud.update_bench(m)
+		checks.append(hud.bench_slots[0].art != null and hud.bench_slots[0].hero_id == "yura")
+		var bought := [-1]
+		hud.buy_requested.connect(func(id): bought[0] = id)
+		hud._on_shop_card_pressed(0)
+		checks.append(bought[0] == p.shop[0].offer_id)
 		var inspected := [false]
 		hud.unit_inspect_requested.connect(func(uid): inspected[0] = uid == unit.uid; hud.show_unit_panel(unit, m))
 		hud._bench_down(0)
