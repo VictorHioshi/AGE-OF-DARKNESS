@@ -92,7 +92,7 @@ func _build_title() -> void:
 	title_box.add_child(subtitle)
 
 	var tagline := Label.new()
-	tagline.text = "Fortaleza de la Luna Roja · Versión 0.6.0"
+	tagline.text = "Fortaleza de la Luna Roja · Versión 0.6.1"
 	tagline.add_theme_font_size_override("font_size", 18)
 	tagline.add_theme_color_override("font_color", AoDTheme.TEXT_DIM)
 	title_box.add_child(tagline)
@@ -154,7 +154,8 @@ func _build_settings() -> void:
 	settings_panel = PanelContainer.new()
 	settings_panel.name = "Ajustes"
 	settings_panel.theme = root.theme
-	settings_panel.position = Vector2(680, 210)
+	settings_panel.position = (root.size - Vector2(1920, 1080)) * 0.5 + Vector2(680, 210)
+	root.resized.connect(func(): settings_panel.position = (root.size - Vector2(1920, 1080)) * 0.5 + Vector2(680, 210))
 	settings_panel.custom_minimum_size = Vector2(560, 0)
 	settings_layer.add_child(settings_panel)
 	settings_layer.visible = false

@@ -39,13 +39,13 @@ assert 'renderer/rendering_method="mobile"' in s
 s = s.replace('renderer/rendering_method="mobile"', 'renderer/rendering_method="gl_compatibility"')
 s = s.replace('renderer/rendering_method.mobile="mobile"', 'renderer/rendering_method.mobile="gl_compatibility"')
 s = s.replace('"4.3", "Mobile"', '"4.3", "GL Compatibility"')
-s = s.replace('window/stretch/aspect="expand"', 'window/stretch/aspect="keep"')
 s += '\n[input_devices]\n\npointing/emulate_mouse_from_touch=true\n'
 p.write_text(s)
 PY
 "$GODOT" --headless --path "$STAGE" --import 2>&1 | tee "$STAGE/import.log"
 if grep -E "SCRIPT ERROR:|Parse Error:|Shader compilation failed" "$STAGE/import.log"; then exit 1; fi
 "$GODOT" --headless --path "$STAGE" --script res://tests/test_runner.gd
+"$GODOT" --headless --path "$STAGE" --script res://tests/test_viewport.gd
 mkdir -p "$STAGE/build/web"
 "$GODOT" --headless --path "$STAGE" --export-release Web "$STAGE/build/web/index.html" 2>&1 | tee "$STAGE/export.log"
 if grep -E "SCRIPT ERROR:|Parse Error:|Shader compilation failed" "$STAGE/export.log"; then exit 1; fi

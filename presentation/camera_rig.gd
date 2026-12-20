@@ -1,6 +1,13 @@
 class_name AoDCameraRig extends Node3D
-## Fixed perspective camera calibrated against the painted arena's four corners.
-## Camera motion would break plate alignment, so battle feedback stays in VFX.
+## Calibrated perspective. The zoom signal keeps the painted plate and the
+## entire interactive 8x8 plane in exactly the same projection.
+signal zoom_changed(factor: float)
+const PREP_ZOOM := 1.36
+const COMBAT_ZOOM := 1.44
+var _focal := 0.0
+var _requested_zoom := PREP_ZOOM
+var _zoom_tween: Tween
+var zoom_factor := PREP_ZOOM
 var camera: Camera3D
 
 func _ready() -> void:
@@ -25,8 +32,31 @@ func _ready() -> void:
 	position.y = -cosine * view_y + sine * depth
 	position.z = 7.5 + sine * view_y + cosine * depth
 	rotation.x = -asin(sine)
-	camera.fov = rad_to_deg(2.0 * atan(540.0 / focal))
+	_focal = focal
 	camera.current = true
+	get_viewport().size_changed.connect(_apply_zoom)
+	_apply_zoom()
+
+func _apply_zoom() -> void:
+	var area := get_viewport().get_visible_rect().size
+	zoom_factor = maxf(_requested_zoom, area.x / 1920.0)
+	camera.fov = rad_to_deg(2.0 * atan(540.0 / (_focal * zoom_factor)))
+	zoom_changed.emit(zoom_factor)
+
+func set_combat_zoom(active: bool, animate: bool = true) -> void:
+	if _zoom_tween != null and _zoom_tween.is_valid():
+		_zoom_tween.kill()
+	var target := COMBAT_ZOOM if active else PREP_ZOOM
+	if not animate:
+		_requested_zoom = target
+		_apply_zoom()
+		return
+	_zoom_tween = create_tween()
+	_zoom_tween.tween_method(_set_requested_zoom, _requested_zoom, target, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _set_requested_zoom(value: float) -> void:
+	_requested_zoom = value
+	_apply_zoom()
 
 func shake(_strength: float = 0.12) -> void:
 	pass
@@ -35,4 +65,4 @@ func focus_awaken(_world_pos: Vector3) -> void:
 	pass
 
 func reset_zoom() -> void:
-	pass
+	set_combat_zoom(false)

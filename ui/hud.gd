@@ -70,6 +70,7 @@ var _pending_sell_uid := -1
 var _match_ref: AoDMatch
 var synergy_collapsed := false
 var range_enabled := false
+var _training_layout := false
 
 
 func _ready() -> void:
@@ -92,7 +93,22 @@ func _ready() -> void:
 	_build_toast()
 	_build_confirm_panel()
 	_apply_language()
+	root.resized.connect(_fit_layout)
+	_fit_layout.call_deferred()
 
+
+func _fit_layout() -> void:
+	var extra := root.size - Vector2(1920, 1080)
+	shop_panel.position = Vector2(12, root.size.y - 175)
+	shop_panel.size.x = root.size.x - 24
+	bench_panel.position = Vector2(482 + extra.x * 0.5, root.size.y - 278)
+	combat_bar.position = Vector2(500 + extra.x * 0.5, root.size.y - 132)
+	training_panel.position.x = 1500 + extra.x
+	unit_panel.position.x = 14 if _training_layout else 1500 + extra.x
+	hints_panel.position.y = 630 + extra.y * 0.5
+	result_panel.position = Vector2(700, 330) + extra * 0.5
+	confirm_panel.position = Vector2(750, 380) + extra * 0.5
+	toast_label.position = Vector2(560, 780) + extra * 0.5
 
 func _apply_language() -> void:
 	# Textos fijos en español.
@@ -245,12 +261,14 @@ func _build_top_bar() -> void:
 	hbox.add_child(buttons)
 	var menu_button := Button.new()
 	menu_button.text = "Menú"
-	menu_button.add_theme_font_size_override("font_size", 13)
+	menu_button.add_theme_font_size_override("font_size", 20)
+	menu_button.custom_minimum_size = Vector2(94, 42)
 	menu_button.pressed.connect(func(): menu_requested.emit())
 	buttons.add_child(menu_button)
 	var settings_button := Button.new()
 	settings_button.text = "Ajustes"
-	settings_button.add_theme_font_size_override("font_size", 13)
+	settings_button.add_theme_font_size_override("font_size", 20)
+	settings_button.custom_minimum_size = Vector2(94, 42)
 	settings_button.pressed.connect(func(): settings_requested.emit())
 	buttons.add_child(settings_button)
 
@@ -282,7 +300,7 @@ func _build_synergy_panel() -> void:
 	header.add_child(spacer)
 	synergy_button = Button.new()
 	synergy_button.text = "Plegar"
-	synergy_button.add_theme_font_size_override("font_size", 13)
+	synergy_button.add_theme_font_size_override("font_size", 17)
 	synergy_button.pressed.connect(func():
 		synergy_collapsed = not synergy_collapsed
 		synergy_list.visible = not synergy_collapsed
@@ -322,10 +340,13 @@ func _build_shop() -> void:
 	button_lock = Button.new()
 	button_lock.pressed.connect(func(): lock_requested.emit())
 	header.add_child(button_lock)
+	for action in [button_reroll, button_xp, button_lock]:
+		action.add_theme_font_size_override("font_size", 22)
+		action.custom_minimum_size.y = 34
 	button_ready = Button.new()
 	button_ready.add_theme_stylebox_override("normal", AoDTheme.panel_style(Color("#79501c"), AoDTheme.GOLD, 18))
 	button_ready.pressed.connect(func(): ready_requested.emit())
-	button_ready.custom_minimum_size = Vector2(164, 112)
+	button_ready.custom_minimum_size = Vector2(164, 104)
 	button_ready.add_theme_font_size_override("font_size", 34)
 
 	var cards := HBoxContainer.new()
@@ -334,7 +355,7 @@ func _build_shop() -> void:
 	vbox.add_child(cards)
 	for i in AoDDefs.SHOP_SIZE:
 		var card := Button.new()
-		card.custom_minimum_size = Vector2(290, 112)
+		card.custom_minimum_size = Vector2(290, 104)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.pressed.connect(_on_shop_card_pressed.bind(i))
 		cards.add_child(card)
@@ -365,7 +386,7 @@ func _build_bench() -> void:
 	bench_panel.add_child(vbox)
 	var title := Label.new()
 	title.text = "RESERVA · 8 ESPACIOS"
-	title.add_theme_font_size_override("font_size", 13)
+	title.add_theme_font_size_override("font_size", 17)
 	title.add_theme_color_override("font_color", AoDTheme.TEXT_DIM)
 	vbox.add_child(title)
 	var row := HBoxContainer.new()
@@ -373,7 +394,7 @@ func _build_bench() -> void:
 	vbox.add_child(row)
 	for i in AoDDefs.BENCH_SIZE:
 		var slot := Button.new()
-		slot.custom_minimum_size = Vector2(106, 58)
+		slot.custom_minimum_size = Vector2(106, 52)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_on_bench_pressed.bind(i))
 		row.add_child(slot)
@@ -584,7 +605,9 @@ func show_game(match: AoDMatch, training: bool) -> void:
 	root.visible = true
 	result_panel.visible = false
 	training_panel.visible = training
-	unit_panel.position = Vector2(14, 122) if training else Vector2(1500, 122)
+	_training_layout = training
+	unit_panel.position.y = 122
+	_fit_layout()
 	hints_panel.visible = not training
 	synergy_panel.visible = not training
 	unit_panel.visible = false
@@ -755,17 +778,19 @@ func _fill_card(card: Button, hero_id: String, player: AoDPlayerState) -> void:
 	details.add_theme_constant_override("separation", 1)
 	row.add_child(details)
 	var name_label := AoDTheme.chip(str(data["nombre"]), AoDTheme.PORCELAIN)
-	name_label.add_theme_font_size_override("font_size", 22)
+	name_label.add_theme_font_size_override("font_size", 25)
+	name_label.clip_text = true
 	details.add_child(name_label)
 	var class_label := AoDTheme.chip("%s · %s" % [cls["nombre"], fac["nombre"]], (fac["color"] as Color).lightened(0.36))
-	class_label.add_theme_font_size_override("font_size", 16)
+	class_label.add_theme_font_size_override("font_size", 18)
+	class_label.clip_text = true
 	details.add_child(class_label)
 	var copies := 0
 	for u in player.all_units():
 		if u.hero_id == hero_id and u.star == 1:
 			copies += 1
 	var status := AoDTheme.chip("Fusión lista" if copies == 2 else ("%d copia" % copies if copies == 1 else ""), Color("#8ce8b7") if copies == 2 else AoDTheme.TEXT_DIM)
-	status.add_theme_font_size_override("font_size", 14)
+	status.add_theme_font_size_override("font_size", 17)
 	details.add_child(status)
 	var cost := AoDTheme.chip("%d" % int(data["coste"]), AoDTheme.GOLD)
 	cost.add_theme_font_size_override("font_size", 25)

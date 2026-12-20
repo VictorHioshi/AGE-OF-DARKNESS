@@ -4,11 +4,13 @@ class_name AoDArenaArt extends Control
 const PLATE = preload("res://assets/arena/fortaleza.webp")
 var flecks: Array[Vector4] = []
 var elapsed := 0.0
+var art: TextureRect
+var zoom_factor := AoDCameraRig.PREP_ZOOM
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var art := TextureRect.new()
+	art = TextureRect.new()
 	art.texture = PLATE
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/arena_grid.gdshader")
@@ -17,7 +19,8 @@ func _ready() -> void:
 	art.stretch_mode = TextureRect.STRETCH_SCALE
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(art)
-	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	resized.connect(_fit_plate)
+	_fit_plate()
 	var particles := Node2D.new()
 	# Draw above the plate but below the 3D tactical pieces and UI.
 	add_child(particles)
@@ -27,6 +30,19 @@ func _ready() -> void:
 	for i in 44:
 		flecks.append(Vector4(rng.randf(), rng.randf(), rng.randf_range(0.7, 2.4), rng.randf_range(0.03, 0.075)))
 	set_process(true)
+
+func set_zoom(factor: float) -> void:
+	zoom_factor = factor
+	_fit_plate()
+
+func _fit_plate() -> void:
+	if art == null:
+		return
+	# Camera KEEP_HEIGHT means a wider viewport adds horizontal room,
+	# never stretches the illustration or shifts its tile coordinates.
+	var plate_size := Vector2(1920.0, 1080.0) * (size.y / 1080.0) * zoom_factor
+	art.size = plate_size
+	art.position = (size - plate_size) * 0.5
 
 func _process(delta: float) -> void:
 	elapsed += delta

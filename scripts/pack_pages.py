@@ -54,7 +54,7 @@ fullscreen.write_text("""(() => {
     });
     const active = () => document.fullscreenElement || document.webkitFullscreenElement;
     const refresh = () => {
-      button.textContent = active() ? "↙" : "⛶";
+      button.textContent = active() ? "×" : "⛶";
       button.title = active() ? "Salir de pantalla completa" : "Pantalla completa";
       button.setAttribute("aria-label", button.title);
     };

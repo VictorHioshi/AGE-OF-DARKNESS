@@ -21,6 +21,10 @@ var shield_bar: MeshInstance3D
 var base_ring: MeshInstance3D
 var seal_marker: Node3D = null
 
+const SPRITE_PIXEL_SIZE := 0.00455
+const SPRITE_HEIGHT := 0.72
+const BAR_HEIGHT := 2.01
+
 var anim_state := "idle"
 var state_time := 0.0
 var time_alive := 0.0
@@ -92,8 +96,8 @@ func _setup_anime_sprite() -> void:
 	anime_sprite = AnimatedSprite3D.new()
 	anime_sprite.sprite_frames = frames
 	anime_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	anime_sprite.pixel_size = 0.0036
-	anime_sprite.position.y = 0.57
+	anime_sprite.pixel_size = SPRITE_PIXEL_SIZE
+	anime_sprite.position.y = SPRITE_HEIGHT
 	anime_sprite.shaded = false
 	anime_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
 	anime_sprite.alpha_scissor_threshold = 0.4
@@ -143,7 +147,7 @@ func _bar(color: Color, width: float, height: float) -> MeshInstance3D:
 	mesh.size = Vector2(width, height)
 	mi.mesh = mesh
 	mi.material_override = AoDMaterials.unshaded(color)
-	mi.position = Vector3(0, 1.62, 0)
+	mi.position = Vector3(0, BAR_HEIGHT, 0)
 	mi.rotation.x = -0.55
 	add_child(mi)
 	return mi
@@ -154,8 +158,8 @@ func _apply_bars() -> void:
 		return
 	hp_bar_fill.scale.x = 0.5
 	hp_bar_fill.position.x = -0.10
-	shield_bar.position = Vector3(0, 1.67, 0)
-	hp_bar_bg.position = Vector3(0, 1.62, 0)
+	shield_bar.position = Vector3(0, BAR_HEIGHT + 0.06, 0)
+	hp_bar_bg.position = Vector3(0, BAR_HEIGHT, 0)
 
 
 func _build_base() -> void:
@@ -263,7 +267,7 @@ func _process(delta: float) -> void:
 		death_time += delta
 		if is_instance_valid(anime_sprite):
 			anime_sprite.rotation.z = -0.65 * clampf(death_time / 0.7, 0.0, 1.0)
-			anime_sprite.position.y = lerpf(0.57, 0.14, clampf(death_time / 0.7, 0.0, 1.0))
+			anime_sprite.position.y = lerpf(SPRITE_HEIGHT, 0.14, clampf(death_time / 0.7, 0.0, 1.0))
 			if death_time >= 1.4:
 				anime_sprite.hide()
 		return
@@ -279,15 +283,16 @@ func _process(delta: float) -> void:
 		if anim_state == "idle" or anim_state == "walk":
 			if anime_sprite.animation != "idle":
 				anime_sprite.play("idle")
-		anime_sprite.position.y = 0.57 + (0.035 * sin(bob_phase) if moving else 0.012 * sin(time_alive * 2.3))
-		anime_sprite.modulate = Color(1.24, 1.24, 1.24) if anim_state == "hurt" else Color.WHITE
-		if hero_id != "yura":
-			var action := sin(clampf(state_time / 0.36, 0.0, 1.0) * PI) if anim_state in ["attack", "cast"] else 0.0
-			anime_sprite.offset.x = action * (18.0 if anime_sprite.flip_h else -18.0)
-			anime_sprite.rotation.z = action * (0.10 if anime_sprite.flip_h else -0.10)
-			anime_sprite.scale = Vector3.ONE * (1.0 + action * 0.05)
-		else:
-			anime_sprite.offset.x = 0.0
+		anime_sprite.position.y = SPRITE_HEIGHT + (0.035 * sin(bob_phase) if moving else 0.012 * sin(time_alive * 2.3))
+		var action := sin(clampf(state_time / (0.60 if anim_state == "cast" else 0.42), 0.0, 1.0) * PI) if anim_state in ["attack", "cast"] else 0.0
+		var stride := sin(bob_phase) if moving else 0.0
+		var direction := 1.0 if anime_sprite.flip_h else -1.0
+		var cast_glow := action * 0.32 if anim_state == "cast" else 0.0
+		anime_sprite.modulate = Color(1.24, 1.24, 1.24) if anim_state == "hurt" else Color(1.0 + cast_glow, 1.0 + cast_glow * 0.4, 1.0 + cast_glow)
+		anime_sprite.offset.x = action * direction * (10.0 if hero_id == "yura" else 24.0)
+		anime_sprite.rotation.z = direction * (action * 0.12 + stride * 0.04)
+		anime_sprite.scale = Vector3(1.0 + action * 0.08, 1.0 + action * 0.05 + absf(stride) * 0.025, 1.0)
+		anime_sprite.position.y += action * 0.04
 		if absf(sin(facing_angle)) > 0.1:
 			anime_sprite.flip_h = sin(facing_angle) > 0.0
 	_animate_common(delta)

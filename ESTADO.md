@@ -1,7 +1,7 @@
 # ESTADO del proyecto
 
 Última actualización: 2026-12-20
-Versión de reglas: 1 · Versión del prototipo: 0.6.0 · Motor: Godot 4.3 stable
+Versión de reglas: 1 · Versión del prototipo: 0.6.1 · Motor: Godot 4.3 stable
 
 ## Último hito que funciona
 
@@ -172,3 +172,8 @@ prueba desde una instalación limpia de Godot 4.3. Los cuatro hitos están cubie
 - Partículas ambientales y efectos de combate existentes. Se evita crear geometría de personaje
   oculta para reducir carga. El reset de ronda restaura visibilidad y barras.
 - Motor Godot 4.3, reglas intactas, Android horizontal y export web sin hilos.
+
+## 0.6.1 — Encuadre táctico
+- Escenario original con zoom sincronizado de cámara e ilustración (1,36 en preparación y 1,44 en combate); viewport expandido para móviles panorámicos.
+- HUD adaptado al ancho y centrado de reserva, diálogos y combate; héroes ilustrados ampliados, animación de ataque, marcha y lanzamiento reforzada.
+- Efecto de habilidad por evento real, sin cambios en reglas, costes, daño ni catálogo. Godot 4.3, renderizador Android Mobile y exportación web Compatibility sin hilos.

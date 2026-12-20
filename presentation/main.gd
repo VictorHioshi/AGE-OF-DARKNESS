@@ -54,7 +54,8 @@ func _build_world() -> void:
 	var art_layer := CanvasLayer.new()
 	art_layer.layer = -1
 	add_child(art_layer)
-	art_layer.add_child(AoDArenaArt.new())
+	var arena_art := AoDArenaArt.new()
+	art_layer.add_child(arena_art)
 	environment.background_color = Color("#151829")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#a6a7d5")
@@ -90,6 +91,8 @@ func _build_world() -> void:
 	camera_rig = AoDCameraRig.new()
 	camera_rig.name = "Camara"
 	add_child(camera_rig)
+	camera_rig.zoom_changed.connect(arena_art.set_zoom)
+	arena_art.set_zoom(camera_rig.zoom_factor)
 
 	vfx = AoDVFX.new()
 	vfx.name = "Efectos"
@@ -153,6 +156,7 @@ func _go_to_menu() -> void:
 	drag_uid = -1
 	drag_started = false
 	phase_state = "menu"
+	camera_rig.set_combat_zoom(false, false)
 	_clear_views()
 	menu.show_menu()
 	hud.show_menu()
@@ -183,6 +187,7 @@ func start_game(seed_value: int, mode: int) -> void:
 	]
 	hud.show_game(game_match, training)
 	phase_state = "prep"
+	camera_rig.set_combat_zoom(false)
 	prep_time = 0.0 if training else AoDDefs.PREP_TIME
 	hud.set_timer(prep_time)
 	_refresh_prep_views()
@@ -204,6 +209,7 @@ func _start_training_scenario(diagonal: bool) -> void:
 	training_log_lines.clear()
 	_log_training("Escenario reiniciado%s." % (" con Iori en diagonal (vínculo inactivo)" if diagonal else ""))
 	phase_state = "prep"
+	camera_rig.set_combat_zoom(false)
 	prep_time = 0.0
 	hud.hide_result()
 	hud.update_all(game_match)
@@ -217,6 +223,7 @@ func _repeat_training() -> void:
 	if phase_state == "combat":
 		return
 	phase_state = "prep"
+	camera_rig.set_combat_zoom(false)
 	prep_time = 0.0
 	hud.hide_result()
 	_reset_views_after_combat()
@@ -311,6 +318,7 @@ func _finish_prep() -> void:
 	event_index = 0
 	battle_accumulator = 0.0
 	phase_state = "combat"
+	camera_rig.set_combat_zoom(true)
 	drag_uid = -1
 	drag_started = false
 	selected_uid = -1
@@ -460,7 +468,10 @@ func _handle_battle_event(ev: Dictionary) -> void:
 		"ability":
 			var cast_view: AoDHeroView = hero_views.get(int(ev.get("source", -1)))
 			if cast_view != null:
-				vfx.impact(cast_view.global_position, Color(0.75, 0.55, 1.0))
+				var target_view: AoDHeroView = hero_views.get(int(ev.get("target", -1)))
+				var visual: Dictionary = AoDHeroData.hero(cast_view.hero_id).get("visual", {})
+				var tint := Color(str(visual.get("acento", "#bda2ff")))
+				vfx.skill_release(cast_view.global_position, target_view.global_position if target_view != null else cast_view.global_position, tint)
 			audio.play("cast")
 		"zone_open":
 			var pos := Vector3(float(ev.get("x", 0)), 0, float(ev.get("y", 0)))
@@ -567,6 +578,7 @@ func _continue_after_result() -> void:
 	_reset_views_after_combat()
 	AoDPhases.open_next_round(game_match)
 	phase_state = "prep"
+	camera_rig.set_combat_zoom(false)
 	prep_time = 0.0 if training else AoDDefs.PREP_TIME
 	hud.set_timer(prep_time)
 	hud.update_all(game_match)

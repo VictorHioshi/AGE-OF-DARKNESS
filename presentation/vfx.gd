@@ -174,3 +174,25 @@ func link_pulse(pos: Vector3) -> void:
 
 func death_effect(pos: Vector3, color: Color = Color(0.5, 0.4, 0.7)) -> void:
 	_spawn_burst(pos + Vector3(0, 0.4, 0), color, 18, 1.8, 0.06, 0.7)
+
+## A short accent-coloured magical trace, independent from the rules engine.
+## One line and a bounded burst per actual ability event; no additional damage.
+func skill_release(origin: Vector3, target: Vector3, tint: Color) -> void:
+	_spawn_burst(origin + Vector3(0, 0.85, 0), tint, 14, 2.8, 0.085, 0.48)
+	var start := origin + Vector3(0, 0.85, 0)
+	var finish := target + Vector3(0, 0.85, 0)
+	var distance := start.distance_to(finish)
+	if distance < 0.1:
+		impact(origin, tint)
+		return
+	var trace := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.055, 0.055, distance)
+	trace.mesh = mesh
+	trace.material_override = AoDMaterials.additive(tint, 2.0)
+	add_child(trace)
+	trace.global_position = (start + finish) * 0.5
+	trace.look_at(finish)
+	var tween := create_tween()
+	tween.tween_property(trace, "transparency", 1.0, 0.25)
+	tween.tween_callback(trace.queue_free)
