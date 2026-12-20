@@ -1,7 +1,7 @@
 # ESTADO del proyecto
 
 Última actualización: 2026-12-20
-Versión de reglas: 2 · Versión del prototipo: 0.6.6 · Motor: Godot 4.3 stable
+Versión de reglas: 2 · Versión del prototipo: 0.7.0 · Motor: Godot 4.3 stable
 
 ## Último hito que funciona
 
@@ -207,3 +207,12 @@ prueba desde una instalación limpia de Godot 4.3. Los cuatro hitos están cubie
 - Animación de espera con fotogramas existentes de Yura y respiración suave para los demás; color y aura de plataforma según coste real. Pulsar un pedestal emite la misma compra validada.
 - Iconos originales de heráldica y componentes, controles con bordes redondeados y acabado de latón, críticos con anillo de impacto y evolución visual por estrellas (anillo dorado, violeta y órbita).
 - Se conservan arena, 64 casillas, datos, economía, Pacto, Despertar, Forja, IA y exportaciones. Prueba visual en Chromium táctil; no implica validación de rendimiento en móvil físico.
+
+## 0.7.0 — Yura, piloto tridimensional
+
+- Yura usa una malla tridimensional original de una superficie con colores por vértice, materiales cel de tres bandas compatibles con WebGL 2 y 19 huesos de animación (caderas, tronco, cabeza, brazos, manos, piernas, cabello y capa).
+- Diseño inspirado en el arte original del proyecto: cabello rojo con mechón blanco, cola alta, coraza oscura con detalles de plata y latón, tabardo carmesí y sable curvo. Las estrellas 2 y 3 agregan piezas de armadura, diadema y cambios de espada; Despertar modifica armadura, cristales y longitud visible del sable.
+- Malla compartida por combinación de estrellas y Despertar; cada unidad posee su propio esqueleto. Una vista 3D transparente por rango visible se comparte entre todas las ofertas y reservas. Perfil bajo usa el sprite original y mantiene la misma simulación.
+- Poses procedurales articuladas de espera, marcha, ataque, lanzamiento, impacto, Despertar y caída. Se respetan la duración de eventos, x1/x2, selección y las reglas de combate. El suelo ilustrado conserva sombras de contacto.
+- El resultado es un primer modelo estilizado de baja geometría, no una escultura comercial: pesos rígidos por segmento, sin texturas faciales pintadas de alta resolución ni animaciones capturadas. Los otros once héroes mantienen su arte 2.5D.
+- 206 comprobaciones de reglas/recursos, 426 de encuadre, 117 de HUD; validación táctil en navegador. No se ha probado en un teléfono físico.

@@ -956,6 +956,13 @@ func _apply_graphics_profile() -> void:
 	if menu == null:
 		return
 	var profile := str(menu.settings.get("profile", "alto"))
+	AoDHeroView.use_yura_3d = profile != "bajo"
+	for view in hero_views.values():
+		view.refresh_visual_mode()
+	for view in menu_views:
+		view.refresh_visual_mode()
+	if hud != null:
+		hud.refresh_visual_mode()
 	match profile:
 		"medio":
 			sun.shadow_enabled = true

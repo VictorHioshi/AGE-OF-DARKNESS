@@ -11,6 +11,8 @@ var side: int = 0
 var awakened: bool = false
 
 var anime_sprite: AnimatedSprite3D
+var yura_rig: AoDYuraRig
+static var use_yura_3d := true
 var model_root: Node3D
 var aura: Node3D = null
 var orbit: Node3D = null
@@ -80,9 +82,18 @@ func _rebuild_model() -> void:
 		model_root.add_child(aura)
 	if orbit != null:
 		model_root.add_child(orbit)
-	_setup_anime_sprite()
+	yura_rig = null
+	anime_sprite = null
+	if hero_id == "yura" and use_yura_3d:
+		yura_rig = AoDYuraRig.new()
+		model_root.add_child(yura_rig)
+		yura_rig.setup(star, awakened)
+		yura_rig.scale = Vector3.ONE * .70
+		yura_rig.pose("idle",0.0,time_alive,false,(-.22 if side == 0 else .22))
+	else:
+		_setup_anime_sprite()
 	empowered_weapon = null
-	if awakened:
+	if awakened and yura_rig == null:
 		empowered_weapon = AoDHeroFactory._build_weapon(str(config.get("arma", "sable")), 3, true, hero_id, false)
 		if empowered_weapon != null:
 			model_root.add_child(empowered_weapon)
@@ -307,7 +318,7 @@ func set_seal_marker(active: bool) -> void:
 
 
 func _face_enemy() -> void:
-	target_facing = 0.0 if side == 0 else PI
+	target_facing = (-.22 if side == 0 else .22) if yura_rig != null else (0.0 if side == 0 else PI)
 	facing_angle = target_facing
 
 
@@ -315,7 +326,7 @@ func face_point(world_pos: Vector3) -> void:
 	var local := world_pos - global_position
 	var angle := atan2(local.x, local.z)
 	# Los héroes miran hacia -Z en reposo; el ángulo se compensa.
-	target_facing = angle + PI if side == 1 else angle
+	target_facing = angle if yura_rig != null else (angle + PI if side == 1 else angle)
 
 
 func set_moving(p_moving: bool) -> void:
@@ -387,6 +398,10 @@ func _process(delta: float) -> void:
 	state_time += delta
 	if dead:
 		death_time += delta
+		if is_instance_valid(yura_rig):
+			yura_rig.pose("death",death_time,time_alive,false,facing_angle)
+			if death_time >= 1.4:
+				model_root.hide()
 		if is_instance_valid(anime_sprite):
 			anime_sprite.rotation.z = -0.65 * clampf(death_time / 0.7, 0.0, 1.0)
 			anime_sprite.offset.y = lerpf(152.0, 35.0, clampf(death_time / 0.7, 0.0, 1.0))
@@ -402,6 +417,8 @@ func _process(delta: float) -> void:
 	var duration := {"attack": 0.42, "cast": 0.6, "hurt": 0.24, "awaken": 0.95}
 	if duration.has(anim_state) and state_time > float(duration[anim_state]):
 		anim_state = "idle"
+	if is_instance_valid(yura_rig):
+		yura_rig.pose(anim_state,state_time,time_alive,moving,facing_angle)
 	if is_instance_valid(anime_sprite):
 		if anim_state == "idle" or anim_state == "walk":
 			if anime_sprite.animation != "idle":
@@ -453,6 +470,9 @@ func reset_for_preparation() -> void:
 	play_state("idle")
 	model_root.position.y = 0.0
 	model_root.show()
+	_face_enemy()
+	if is_instance_valid(yura_rig):
+		yura_rig.pose("idle",0.0,time_alive,false,facing_angle)
 	if is_instance_valid(anime_sprite):
 		anime_sprite.show()
 		anime_sprite.rotation = Vector3.ZERO
@@ -496,3 +516,15 @@ func set_visual_speed(value: float) -> void:
 	visual_speed = value
 	if is_instance_valid(anime_sprite):
 		anime_sprite.speed_scale = value
+
+func refresh_visual_mode() -> void:
+	if hero_id != "yura" or (is_instance_valid(yura_rig) == use_yura_3d):
+		return
+	_rebuild_model()
+	_apply_bars()
+	if dead:
+		model_root.hide()
+	elif yura_rig != null:
+		yura_rig.pose(anim_state,state_time,time_alive,moving,facing_angle)
+	elif anime_sprite != null and anim_state in ["attack","cast"]:
+		anime_sprite.play("attack")

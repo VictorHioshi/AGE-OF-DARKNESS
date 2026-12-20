@@ -61,6 +61,7 @@ var _bench_hold_elapsed := 0.0
 var _bench_hold_fired := false
 var _inspect_remaining := 0.0
 var shop_cards: Array = []
+var yura_previews: AoDYuraPreviews
 var bench_panel: PanelContainer
 var bench_slots: Array = []
 var button_reroll: Button
@@ -104,6 +105,8 @@ func _ready() -> void:
 	root.theme = AoDTheme.build()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	yura_previews = AoDYuraPreviews.new()
+	add_child(yura_previews)
 	_build_top_bar()
 	_build_synergy_panel()
 	_build_shop()
@@ -155,6 +158,7 @@ func set_shop_open(open: bool) -> void:
 		_fit_layout()
 	if was_open != shop_panel.visible:
 		shop_visibility_changed.emit(shop_panel.visible)
+	_update_yura_previews()
 
 
 func _fold_synergies() -> void:
@@ -476,6 +480,7 @@ func _build_shop() -> void:
 	shop_panel.add_child(row)
 	for i in AoDDefs.SHOP_SIZE:
 		var card := AoDPedestal.new()
+		card.preview_bank = yura_previews
 		card.custom_minimum_size = Vector2(220, 474)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.pressed.connect(_on_shop_card_pressed.bind(i))
@@ -540,6 +545,7 @@ func _build_bench() -> void:
 	bench_panel.add_child(row)
 	for i in AoDDefs.BENCH_SIZE:
 		var slot := AoDPedestal.new()
+		slot.preview_bank = yura_previews
 		slot.compact = true
 		slot.custom_minimum_size = Vector2(142, 140)
 		slot.button_down.connect(_bench_down.bind(i))
@@ -778,6 +784,7 @@ func _build_confirm_panel() -> void:
 
 func show_menu() -> void:
 	root.visible = false
+	_update_yura_previews()
 
 
 func show_game(match: AoDMatch, training: bool) -> void:
@@ -807,6 +814,7 @@ func set_combat(active: bool) -> void:
 	close_for_board()
 	dock.visible = not active
 	bench_panel.visible = not active
+	_update_yura_previews()
 	combat_bar.visible = active
 	hints_panel.visible = false
 
@@ -817,6 +825,7 @@ func update_all(match: AoDMatch) -> void:
 	update_synergies(match)
 	update_shop(match)
 	update_bench(match)
+	_update_yura_previews()
 
 
 func update_top(match: AoDMatch) -> void:
@@ -963,7 +972,10 @@ func update_bench(match: AoDMatch) -> void:
 			continue
 		slot.disabled = false
 		var data := AoDHeroData.hero(unit.hero_id)
+		slot.display_star = unit.star
 		slot.present(unit.hero_id, "%s %d★" % [data["nombre"], unit.star], "", "", "", AoDPedestal.rarity(int(data["coste"])), false, unit.uid == _selected_uid)
+
+	_update_yura_previews()
 
 
 func set_timer(seconds: float) -> void:
@@ -1100,3 +1112,22 @@ func set_lock_state(locked: bool) -> void:
 
 func show_training_log(text: String) -> void:
 	training_log.text = text
+
+func refresh_visual_mode() -> void:
+	if yura_previews == null:
+		return
+	yura_previews.enabled = AoDHeroView.use_yura_3d
+	_update_yura_previews()
+	for slot in shop_cards + bench_slots:
+		slot.queue_redraw()
+
+func _update_yura_previews() -> void:
+	if yura_previews == null:
+		return
+	var tiers := {}
+	if yura_previews.enabled and root.visible:
+		for slot in shop_cards + bench_slots:
+			if slot.is_visible_in_tree() and slot.hero_id == "yura" and not slot.sold:
+				tiers[slot.display_star] = true
+				yura_previews.texture(slot.display_star)
+	yura_previews.set_active(tiers)

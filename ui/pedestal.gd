@@ -11,6 +11,8 @@ var compact := false
 var sold := false
 var selected := false
 var art: Texture2D
+var preview_bank: AoDYuraPreviews
+var display_star := 1
 var elapsed := 0.0
 var _frame := -1
 var affordable := true
@@ -117,7 +119,10 @@ func _draw() -> void:
 			# Feathered rarity aura under the hero, not a solid tile.
 			for j in range(4, 0, -1):
 				_oval(center - Vector2(0, 16), Vector2(rx * (0.54 + j * 0.12), 12.0 + j * 7.0), Color(color, 0.035 + 0.02 * (4 - j)))
-		if hero_id == "yura":
+		var preview: Texture2D = preview_bank.views[display_star].get_texture() if hero_id == "yura" and preview_bank != null and preview_bank.enabled and preview_bank.views.has(display_star) else null
+		if preview != null:
+			draw_texture_rect(preview,target,false)
+		elif hero_id == "yura":
 			_frame = posmod(int(elapsed * 4.0), 4)
 			draw_texture_rect_region(art, target, Rect2(_frame * 320, 0, 320, 320))
 		else:
