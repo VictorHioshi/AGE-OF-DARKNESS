@@ -348,13 +348,13 @@ static func _equip(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
 	if unit == null:
 		return _fail("unidad_invalida")
 	var part := str(cmd.get("part", ""))
-	if not AoDEquipment.PARTS.has(part):
+	if AoDEquipment.price(part) <= 0:
 		return _fail("objeto_invalido")
 	if unit.equipment.size() >= AoDEquipment.MAX_COMPONENTS:
 		return _fail("equipo_lleno")
-	if player.gold < AoDEquipment.COST:
+	if player.gold < AoDEquipment.price(part):
 		return _fail("oro_insuficiente")
-	player.gold -= AoDEquipment.COST
+	player.gold -= AoDEquipment.price(part)
 	unit.equipment.append(part)
 	m.emit_event("equip", {"actor": actor, "uid": unit.uid, "part": part, "combo": AoDEquipment.recipe(unit.equipment).get("name", "")})
 	return {"ok": true}
@@ -366,7 +366,7 @@ static func _unequip(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
 	var unit := _owned_unit(player, int(cmd.get("uid", -1)))
 	if unit == null or unit.equipment.is_empty():
 		return _fail("objeto_invalido")
-	player.gold += unit.equipment.size() * AoDEquipment.REFUND
+	player.gold += AoDEquipment.refund(unit.equipment)
 	unit.equipment.clear()
 	m.emit_event("unequip", {"actor": actor, "uid": unit.uid})
 	return {"ok": true}

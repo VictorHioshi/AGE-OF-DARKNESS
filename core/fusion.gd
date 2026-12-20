@@ -58,7 +58,7 @@ static func _merge(player: AoDPlayerState, trio: Array, uid_counter: Array) -> D
 	result.star = star + 1
 	result.copies = copies
 	result.equipment = collected.slice(0, AoDEquipment.MAX_COMPONENTS)
-	player.gold += maxi(0, collected.size() - result.equipment.size()) * AoDEquipment.REFUND
+	player.gold += AoDEquipment.refund(collected.slice(AoDEquipment.MAX_COMPONENTS))
 	result.location = dest["location"]
 	result.bench_index = dest["bench_index"]
 	result.board_pos = dest["board_pos"]

@@ -12,6 +12,8 @@ var finished: bool = false
 var winner: int = -1
 var survivors: Array = [0, 0]
 var burst_count: Array = [0, 0]
+var links: Array = []
+var link_count: Array = [0,0]
 
 var _next_event_seq: int = 1
 var _mana_granted: Dictionary = {}
@@ -42,6 +44,8 @@ static func create_from_snapshot(snapshot: Dictionary) -> AoDBattle:
 				u.bearer = true
 			if u.uid == int(pact["partner_uid"]):
 				u.partner = true
+	for side in 2:
+		b.links.append_array(AoDResonance.pairs_for(b.living_allies(side)))
 	b._emit("battle_start", {"units": b.units.size()})
 	return b
 
@@ -97,6 +101,8 @@ static func _make_unit(data: Dictionary, side: int, syn: Dictionary) -> AoDBattl
 	u.mana_on_hit += int(gear["mana"])
 	u.mana = mini(AoDDefs.MANA_MAX, u.mana + int(gear["start_mana"]))
 	u.critical_every = int(gear["crit"])
+	u.lifesteal += int(gear["lifesteal"])
+	u.pact_bonus = int(gear["pact"])
 	# Etapa 3: efectos temporales (barreras iniciales ya aplicadas).
 	u.hp = u.max_hp
 	return u
@@ -133,6 +139,8 @@ func step_once() -> void:
 	_resolve_impacts()
 	_confirm_deaths()
 	_process_awakenings()
+	_process_links()
+	_confirm_deaths()
 	_check_end()
 
 
@@ -158,6 +166,16 @@ func _expire_effects() -> void:
 			if step < int(d["expires"]):
 				arm_kept.append(d)
 		u.armor_debuffs = arm_kept
+		var burns_kept: Array = []
+		for burn in u.burns:
+			if u.alive and u.hp > 0 and step <= int(burn["until"]):
+				if step >= int(burn["next"]):
+					var source := _find_unit(int(burn["source"]))
+					if source != null:
+						apply_damage(source,u,int(burn["power"]),"burn:%d:%d" % [source.uid,step],"burn")
+					burn["next"] = step + 20
+				burns_kept.append(burn)
+		u.burns = burns_kept
 	var zones_kept: Array = []
 	for z in zones:
 		if step < int(z["expire"]):
@@ -262,6 +280,7 @@ func _resolve_basic(u: AoDBattleUnit, target: AoDBattleUnit, pending: Dictionary
 		heal(u, int(hp_removed_total * u.lifesteal / 100))
 	# Carga del pacto: una vez por acción, aunque produzca varios impactos.
 	_charge_pact(u, action_key)
+	_charge_link(u)
 	# Despertar: los básicos cambian hasta el final del combate.
 	if u.awakened:
 		_apply_awakened_basic(u, target, action_key)
@@ -293,6 +312,7 @@ func _resolve_ability(u: AoDBattleUnit, target: AoDBattleUnit, pending: Dictiona
 	var action_key := str(pending["action_key"])
 	_emit("ability", {"source": u.uid, "target": target.uid, "ability": u.ability_id})
 	AoDAbilities.execute(self, u, target, action_key)
+	_charge_link(u)
 
 
 func _confirm_deaths() -> void:
@@ -322,6 +342,39 @@ func _process_awakenings() -> void:
 		burst_count[side] = int(burst_count[side]) + 1
 		_emit("awaken", {"source": bearer.uid, "side": side, "hero_id": bearer.hero_id})
 
+
+func _charge_link(u: AoDBattleUnit) -> void:
+	for pair in links:
+		if pair["used"]: continue
+		var field := "hits_a" if u.uid == int(pair["a"]) else ("hits_b" if u.uid == int(pair["b"]) else "")
+		if field.is_empty(): continue
+		pair[field] = mini(2,int(pair[field])+1)
+		pair["energy"] = (int(pair["hits_a"])+int(pair["hits_b"]))*25
+
+func _process_links() -> void:
+	for pair in links:
+		if pair["used"] or pair["energy"] < 100: continue
+		var a := _find_unit(pair["a"])
+		var b := _find_unit(pair["b"])
+		if a == null or b == null or not a.alive or not b.alive or a.hp <= 0 or b.hp <= 0: continue
+		if a.is_stunned(step) or b.is_stunned(step): continue
+		if living_enemies(a.side).filter(func(e): return e.hp > 0).is_empty(): continue
+		pair["used"] = true
+		link_count[a.side] += 1
+		AoDResonance.execute(self,a,b,pair["key"])
+
+func stats_for(side: int) -> Dictionary:
+	var rows := []
+	var total := {"damage":0,"taken":0,"healing":0,"mvp":"","rows":rows}
+	for u in units:
+		if u.side != side: continue
+		total["damage"] += u.damage_done
+		total["taken"] += u.damage_taken
+		total["healing"] += u.healing_done
+		rows.append({"hero":u.hero_id,"uid":u.uid,"damage":u.damage_done,"taken":u.damage_taken,"healing":u.healing_done})
+	rows.sort_custom(func(a,b): return a.damage+a.healing > b.damage+b.healing or (a.damage+a.healing == b.damage+b.healing and a.uid < b.uid))
+	if not rows.is_empty(): total["mvp"] = rows[0]["hero"]
+	return total
 
 func _check_end() -> void:
 	var alive0 := _living_count(AoDDefs.Side.PLAYER)
@@ -368,8 +421,10 @@ func apply_damage(source: AoDBattleUnit, target: AoDBattleUnit, raw: int, action
 		b["amount"] = amount - used
 		remaining -= used
 		absorbed += used
-	var hp_removed := mini(remaining, target.hp)
+	var hp_removed := mini(remaining, maxi(0,target.hp))
 	target.hp -= hp_removed
+	source.damage_done += hp_removed
+	target.damage_taken += hp_removed
 	if hp_removed > 0:
 		# Maná del receptor: una vez por acción y receptor.
 		var key := "%s:%d" % [action_key, target.uid]
@@ -393,13 +448,17 @@ static func _barrier_expiry(b: Dictionary) -> int:
 	return 999999 if e == -1 else e
 
 
-func heal(target: AoDBattleUnit, amount: int) -> void:
+func heal(target: AoDBattleUnit, amount: int, source: AoDBattleUnit = null) -> void:
 	if not target.alive or amount <= 0:
 		return
 	var healed := mini(amount, target.max_hp - target.hp)
 	if healed <= 0:
 		return
 	target.hp += healed
+	if source != null:
+		source.healing_done += healed
+	else:
+		target.healing_done += healed
 	_emit("heal", {"target": target.uid, "amount": healed})
 
 
@@ -643,7 +702,7 @@ func _charge_pact(u: AoDBattleUnit, action_key: String) -> void:
 	if _charged_actions.has(key):
 		return
 	_charged_actions[key] = true
-	pact["charge"] = mini(AoDDefs.PACT_MAX_CHARGE, int(pact["charge"]) + AoDDefs.PACT_CHARGE_PER_HIT)
+	pact["charge"] = mini(AoDDefs.PACT_MAX_CHARGE, int(pact["charge"]) + AoDDefs.PACT_CHARGE_PER_HIT + u.pact_bonus)
 	_emit("pact_charge", {"side": u.side, "source": u.uid, "charge": int(pact["charge"])})
 
 

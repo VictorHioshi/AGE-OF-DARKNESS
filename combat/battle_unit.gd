@@ -33,6 +33,13 @@ var armor_debuffs: Array = []
 
 var lifesteal: int = 0
 var mana_on_hit: int = 0
+var pact_bonus: int = 0
+var wet_until: int = 0
+var frozen_until: int = 0
+var burns: Array = []
+var damage_done: int = 0
+var damage_taken: int = 0
+var healing_done: int = 0
 var critical_every: int = 0
 var basic_count: int = 0
 var awakened: bool = false

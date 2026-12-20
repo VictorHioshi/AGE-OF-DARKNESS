@@ -18,7 +18,8 @@ func run() -> Dictionary:
 	checks.append(Kit.cmd(m, 0, "equip", {"uid": u.uid, "part": "blade"})["ok"])
 	checks.append(Kit.cmd(m, 0, "equip", {"uid": u.uid, "part": "blade"})["ok"] and p.gold == 4)
 	checks.append(AoDEquipment.recipe(u.equipment)["name"] == "Filo del Ocaso")
-	checks.append(not Kit.cmd(m, 0, "equip", {"uid": u.uid, "part": "gem"})["ok"] and p.gold == 4)
+	checks.append(Kit.cmd(m, 0, "equip", {"uid": u.uid, "part": "gem"})["ok"] and p.gold == 2)
+	checks.append(not Kit.cmd(m,0,"equip",{"uid":u.uid,"part":"blade"})["ok"] and p.gold == 2)
 	checks.append(AoDUnit.from_dict(u.to_dict()).equipment == u.equipment)
 	for a in AoDEquipment.PARTS:
 		for b in AoDEquipment.PARTS:
@@ -39,7 +40,7 @@ func run() -> Dictionary:
 	var damage := Kit.find_events(battle.events, "damage", bu.uid)
 	checks.append(damage.size() == 4 and not damage[0]["critical"] and damage[3]["critical"] and damage[3]["amount"] > damage[0]["amount"])
 	m.phase = AoDDefs.Phase.PREP
-	checks.append(Kit.cmd(m, 0, "unequip", {"uid": u.uid})["ok"] and p.gold == 6 and u.equipment.is_empty())
+	checks.append(Kit.cmd(m, 0, "unequip", {"uid": u.uid})["ok"] and p.gold == 5 and u.equipment.is_empty())
 	p.gold = 0
 	checks.append(not Kit.cmd(m, 0, "equip", {"uid": u.uid, "part": "gem"})["ok"])
 	u.equipment = ["blade","plate"]
@@ -51,7 +52,14 @@ func run() -> Dictionary:
 		p.bench[i] = copy
 	var counter := [m.next_uid]
 	var merges := AoDFusion.run(m, p, counter)
-	checks.append(merges.size() == 1 and p.deployed_units()[0].equipment.size() == 2 and p.gold == 2)
+	checks.append(merges.size() == 1 and p.deployed_units()[0].equipment.size() == 3 and p.gold == 1)
+	var merged: AoDUnit = p.deployed_units()[0]
+	merged.equipment = []
+	p.gold = 8
+	checks.append(Kit.cmd(m,0,"equip",{"uid":merged.uid,"part":"eclipse"})["ok"] and p.gold == 0)
+	checks.append(AoDEquipment.bonuses(merged.equipment)["pact"] == 8)
+	checks.append(Kit.cmd(m,0,"unequip",{"uid":merged.uid})["ok"] and p.gold == 4)
+	checks.append(AoDEquipment.catalog().size() == 9)
 	var messages := []
 	for i in checks.size():
 		if not checks[i]:

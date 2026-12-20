@@ -26,6 +26,7 @@ var settings: Dictionary = {
 	"vibration": true,
 	"profile": "alto",
 	"yura_3d": false,
+	"colorblind": false,
 	"key_reroll": KEY_R,
 	"key_xp": KEY_X,
 	"key_lock": KEY_L,
@@ -93,7 +94,7 @@ func _build_title() -> void:
 	title_box.add_child(subtitle)
 
 	var tagline := Label.new()
-	tagline.text = "Fortaleza de la Luna Roja · Versión 0.7.1"
+	tagline.text = "Fortaleza de la Luna Roja · Versión 0.7.4"
 	tagline.add_theme_font_size_override("font_size", 18)
 	tagline.add_theme_color_override("font_color", AoDTheme.TEXT_DIM)
 	title_box.add_child(tagline)
@@ -155,8 +156,8 @@ func _build_settings() -> void:
 	settings_panel = PanelContainer.new()
 	settings_panel.name = "Ajustes"
 	settings_panel.theme = root.theme
-	settings_panel.position = (root.size - Vector2(1920, 1080)) * 0.5 + Vector2(680, 210)
-	root.resized.connect(func(): settings_panel.position = (root.size - Vector2(1920, 1080)) * 0.5 + Vector2(680, 210))
+	settings_panel.position = (root.size - Vector2(1920, 1080)) * 0.5 + Vector2(680, 135)
+	root.resized.connect(func(): settings_panel.position = (root.size - Vector2(1920, 1080)) * 0.5 + Vector2(680, 135))
 	settings_panel.custom_minimum_size = Vector2(560, 0)
 	settings_layer.add_child(settings_panel)
 	settings_layer.visible = false
@@ -204,6 +205,11 @@ func _build_settings() -> void:
 	yura_option.toggled.connect(func(on): settings["yura_3d"] = on; save_settings(); settings_changed.emit())
 	vbox.add_child(yura_option)
 	_panels.append(yura_option)
+	var cb := CheckBox.new()
+	cb.text = "Equipos azul / ámbar"
+	cb.toggled.connect(func(on): settings["colorblind"] = on; save_settings(); settings_changed.emit())
+	vbox.add_child(cb)
+	_panels.append(cb)
 
 	vbox.add_child(HSeparator.new())
 	var keys_title := Label.new()
@@ -286,7 +292,7 @@ func _apply_settings() -> void:
 	var index := 0
 	for node in _panels:
 		if node is CheckBox:
-			node.set_pressed_no_signal(bool(settings["reduce_flash"]) if index == 0 else (bool(settings["vibration"]) if index == 1 else bool(settings["yura_3d"])))
+			node.set_pressed_no_signal(bool(settings["reduce_flash"]) if index == 0 else (bool(settings["vibration"]) if index == 1 else (bool(settings["yura_3d"]) if index == 3 else bool(settings["colorblind"]))))
 		elif node is OptionButton:
 			node.selected = ["alto", "medio", "bajo"].find(str(settings["profile"]))
 		index += 1

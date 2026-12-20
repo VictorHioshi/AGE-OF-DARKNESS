@@ -13,6 +13,7 @@ var link_arc: Node3D
 var link_active := false
 var combat_active := false
 var tactical_grid: MeshInstance3D
+var direction_arrow: MeshInstance3D
 var _time := 0.0
 var _highlight_mesh: BoxMesh
 var _highlight_materials: Dictionary = {}
@@ -113,6 +114,7 @@ func _highlight_material(color: Color) -> ShaderMaterial:
 
 func clear_highlights() -> void:
 	set_tactical_grid(false)
+	if is_instance_valid(direction_arrow): direction_arrow.hide()
 	for pos in highlights:
 		var node: Node3D = highlights[pos]
 		if is_instance_valid(node):
@@ -188,3 +190,18 @@ func set_bench_highlight(index: int, color: Color) -> void:
 func reset_bench_highlights() -> void:
 	for i in bench_slots.size():
 		bench_slots[i].hide()
+
+
+func show_direction(pos: Vector2i) -> void:
+	if not is_instance_valid(direction_arrow):
+		var mesh := ImmediateMesh.new()
+		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		for v in [Vector3(-.12,0,0),Vector3(.12,0,0),Vector3(0,0,-.35)]:
+			mesh.surface_add_vertex(v)
+		mesh.surface_end()
+		direction_arrow = MeshInstance3D.new()
+		direction_arrow.mesh = mesh
+		direction_arrow.material_override = AoDMaterials.additive(Color("#ffdf8a"),1.2)
+		add_child(direction_arrow)
+	direction_arrow.position = tile_world(pos)+Vector3(0,.06,-.22)
+	direction_arrow.show()

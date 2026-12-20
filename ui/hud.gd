@@ -45,6 +45,13 @@ var side_title: Label
 var side_mode := ""
 var equipment_actions: VBoxContainer
 var equipment_buttons: Array[Button] = []
+var gear_target: OptionButton
+var gear_uid := -1
+var gear_keys: Array = []
+var gear_page := 0
+var gear_tabs: Array[Button] = []
+var gear_summary: Label
+var result_portrait: TextureRect
 var speed_button: Button
 var speed_multiplier := 1.0
 var phase_panel: PanelContainer
@@ -141,7 +148,7 @@ func _fit_layout() -> void:
 	unit_panel.size = Vector2(548, unit_panel.get_combined_minimum_size().y)
 	side_panel.position.x = root.size.x - 510
 	side_panel.size = Vector2(498, side_panel.get_combined_minimum_size().y)
-	result_panel.position = Vector2(700, 330) + extra * 0.5
+	result_panel.position = Vector2((root.size.x-720)*0.5, 180)
 	confirm_panel.position = Vector2(750, 380) + extra * 0.5
 	toast_label.position = Vector2(560, 755) + extra * 0.5
 
@@ -326,7 +333,7 @@ func _build_top_bar() -> void:
 	right.add_child(hp_bar_enemy)
 	var actions := HBoxContainer.new()
 	right.add_child(actions)
-	for item in [["Rival", "rival"], ["Equipo", "equipment"]]:
+	for item in [["Rival", "rival"], ["Forja", "equipment"]]:
 		var btn := Button.new()
 		btn.text = item[0]
 		btn.custom_minimum_size.y = 44
@@ -359,7 +366,7 @@ func _build_side_panel() -> void:
 	side_panel = PanelContainer.new()
 	side_panel.name = "InformaciónLateral"
 	side_panel.custom_minimum_size.x = 498
-	side_panel.position.y = 176
+	side_panel.position.y = 170
 	root.add_child(side_panel)
 	var content := VBoxContainer.new()
 	side_panel.add_child(content)
@@ -370,22 +377,52 @@ func _build_side_panel() -> void:
 	content.add_child(rival_detail)
 	equipment_actions = VBoxContainer.new()
 	content.add_child(equipment_actions)
-	for key in AoDEquipment.PARTS:
+	gear_target = OptionButton.new()
+	gear_target.custom_minimum_size.y = 48
+	gear_target.item_selected.connect(func(index): gear_uid = gear_target.get_item_id(index); _update_side())
+	equipment_actions.add_child(gear_target)
+	gear_summary = _label("",22)
+	gear_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	equipment_actions.add_child(gear_summary)
+	var tabs := HBoxContainer.new()
+	equipment_actions.add_child(tabs)
+	for i in 3:
+		var tab := Button.new()
+		tab.text = ["Componentes","Raros","Reliquias"][i]
+		tab.add_theme_font_size_override("font_size",20)
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.custom_minimum_size.y = 44
+		tab.pressed.connect(func(): gear_page=i; _update_gear_page())
+		tabs.add_child(tab)
+		gear_tabs.append(tab)
+	var stock := VBoxContainer.new()
+	stock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	equipment_actions.add_child(stock)
+	for key in ["blade","plate","gem","thunder","abyss","amulet","infernal","scythe","eclipse"]:
+		var data := AoDEquipment.item(key)
 		var btn := Button.new()
-		btn.text = "%s · 2 oro\n%s" % [AoDEquipment.PARTS[key]["name"], AoDEquipment.PARTS[key]["desc"]]
-		btn.icon = AoDTheme.emblem(key)
+		btn.text = "%s · %d oro
+%s · %s" % [data["name"],data["cost"],data["rarity"],data["desc"]]
+		btn.icon = AoDTheme.emblem("blade" if key in ["thunder","scythe"] else ("plate" if key == "infernal" else key))
 		btn.expand_icon = true
-		btn.add_theme_constant_override("icon_max_width", 54)
-		btn.custom_minimum_size.y = 72
-		btn.pressed.connect(func(): equip_requested.emit(_selected_uid, key))
-		equipment_actions.add_child(btn)
+		btn.add_theme_constant_override("icon_max_width", 42)
+		btn.add_theme_font_size_override("font_size",22)
+		var rarity_colors := {"Común":Color("#e7d9ca"),"Raro":Color("#92ccff"),"Épico":Color("#d5abff"),"Legendario":Color("#ffd77d"),"Mítico":Color("#ff9cae")}
+		btn.add_theme_color_override("font_color",rarity_colors[data["rarity"]])
+		btn.custom_minimum_size.y = 76
+		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		btn.tooltip_text = data["desc"]
+		btn.pressed.connect(func(): equip_requested.emit(gear_uid,key))
+		stock.add_child(btn)
 		equipment_buttons.append(btn)
+		gear_keys.append(key)
 	var sell_gear := Button.new()
-	sell_gear.text = "Retirar equipo (1 oro/pieza)"
-	sell_gear.custom_minimum_size.y = 50
-	sell_gear.pressed.connect(func(): unequip_requested.emit(_selected_uid))
+	sell_gear.text = "Retirar equipo"
+	sell_gear.custom_minimum_size.y = 44
+	sell_gear.pressed.connect(func(): unequip_requested.emit(gear_uid))
 	equipment_actions.add_child(sell_gear)
 	equipment_buttons.append(sell_gear)
+	_update_gear_page()
 	equipment_actions.hide()
 	var close := Button.new()
 	close.text = "Cerrar"
@@ -394,6 +431,13 @@ func _build_side_panel() -> void:
 	side_panel.hide()
 
 
+func _update_gear_page() -> void:
+	for i in gear_keys.size():
+		equipment_buttons[i].visible = int(i / 3) == gear_page
+	for i in gear_tabs.size():
+		gear_tabs[i].disabled = i == gear_page
+	side_panel.reset_size.call_deferred()
+
 func _toggle_side(mode: String) -> void:
 	if side_panel.visible and side_mode == mode:
 		side_panel.hide()
@@ -401,6 +445,7 @@ func _toggle_side(mode: String) -> void:
 		return
 	close_for_board()
 	side_mode = mode
+	if mode == "equipment": gear_uid = _selected_uid
 	unit_panel.hide()
 	_update_side()
 	side_panel.show()
@@ -411,18 +456,28 @@ func _update_side() -> void:
 	if side_mode == "equipment":
 		side_title.text = "Forja del Eclipse"
 		var unit: AoDUnit = null
-		if _match_ref != null:
-			for u in _match_ref.players[0].all_units():
-				if u.uid == _selected_uid:
-					unit = u
-					break
+		gear_target.clear()
+		var all_units: Array = [] if _match_ref == null else _match_ref.players[0].all_units()
+		for u in all_units:
+			gear_target.add_item("%s · %s" % [u.display_name(),"Arena" if u.is_deployed() else "Reserva"],u.uid)
+			if u.uid == gear_uid: unit = u
+		if unit == null and not all_units.is_empty():
+			unit = all_units[0]
+			gear_uid = unit.uid
+		rival_detail.text = "Compra con oro · equipa hasta 3 objetos"
 		if unit == null:
-			rival_detail.text = "Selecciona un héroe del tablero o reserva y abre Equipo."
-			equipment_actions.hide()
+			rival_detail.text = "Selecciona un héroe: primero compra uno en la tienda."
+			gear_summary.text = "Sin héroes disponibles"
 		else:
-			rival_detail.text = "%s · %d/2\n%s\nDos componentes forman una reliquia." % [unit.display_name(), unit.equipment.size(), AoDEquipment.describe(unit.equipment)]
-			for i in equipment_buttons.size():
-				equipment_buttons[i].disabled = not _prep_controls or (unit.equipment.is_empty() if i == equipment_buttons.size() - 1 else (unit.equipment.size() >= 2 or _match_ref.players[0].gold < AoDEquipment.COST))
+			for i in gear_target.item_count:
+				if gear_target.get_item_id(i) == gear_uid: gear_target.select(i); break
+			gear_summary.text = "%d/3 · %s" % [unit.equipment.size(),AoDEquipment.describe(unit.equipment).replace("
+"," · ")]
+		for i in equipment_buttons.size():
+			var last := i == equipment_buttons.size()-1
+			equipment_buttons[i].disabled = not _prep_controls or unit == null or (unit.equipment.is_empty() if last else (unit.equipment.size() >= 3 or _match_ref.players[0].gold < AoDEquipment.price(gear_keys[i])))
+			if last:
+				equipment_buttons[i].text = "Retirar · +%d oro" % (AoDEquipment.refund(unit.equipment) if unit != null else 0)
 	elif side_mode == "rival" and _match_ref != null:
 		var rival: AoDPlayerState = _match_ref.players[1]
 		side_title.text = "Rival"
@@ -441,7 +496,7 @@ func _build_synergy_panel() -> void:
 	var header := HBoxContainer.new()
 	vbox.add_child(header)
 	var title := Label.new()
-	title.text = "SINERGIAS"
+	title.text = "SINERGIAS / LINKS"
 	title.add_theme_font_size_override("font_size", 27)
 	title.add_theme_color_override("font_color", AoDTheme.GOLD)
 	header.add_child(title)
@@ -659,7 +714,7 @@ func _build_result_panel() -> void:
 	result_panel = PanelContainer.new()
 	result_panel.name = "Resultado"
 	result_panel.position = Vector2(700, 330)
-	result_panel.custom_minimum_size = Vector2(520, 0)
+	result_panel.custom_minimum_size = Vector2(720, 0)
 	root.add_child(result_panel)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 12)
@@ -668,9 +723,14 @@ func _build_result_panel() -> void:
 	result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	result_title.add_theme_font_size_override("font_size", 34)
 	vbox.add_child(result_title)
+	result_portrait = TextureRect.new()
+	result_portrait.custom_minimum_size = Vector2(0,140)
+	result_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	result_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	vbox.add_child(result_portrait)
 	result_stats = Label.new()
 	result_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	result_stats.add_theme_font_size_override("font_size", 22)
+	result_stats.add_theme_font_size_override("font_size", 26)
 	vbox.add_child(result_stats)
 	result_buttons = HBoxContainer.new()
 	result_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -874,6 +934,15 @@ func update_synergies(match: AoDMatch) -> void:
 		var data: Dictionary = AoDHeroData.CLASS_SYNERGY[cls]
 		var colors := {"guardian": Color("#a9b5ca"), "duelista": Color("#ef9ea6"), "tirador": Color("#b4d98e"), "mistico": Color("#c6a0f3")}
 		_add_synergy_row(cls, data["nombre"], syn["classes"][cls], AoDHeroData.CLASS_THRESHOLDS, colors[cls], data["desc"])
+	var pairs := AoDResonance.pairs_for(player.deployed_units())
+	for pair in pairs:
+		var recipe: Dictionary = AoDResonance.RECIPES[pair["key"]]
+		var link := Button.new()
+		link.text = recipe["name"]
+		link.add_theme_font_size_override("font_size",20)
+		link.add_theme_color_override("font_color",Color(recipe["color"]))
+		link.pressed.connect(func(): toast(recipe["desc"]))
+		synergy_list.add_child(link)
 
 
 func _add_synergy_row(key: String, label_text: String, entry: Dictionary, thresholds: Array, tint: Color, description: String) -> void:
@@ -955,7 +1024,7 @@ func _fill_card(card: AoDPedestal, hero_id: String, player: AoDPlayerState) -> v
 	for u in player.all_units():
 		if u.hero_id == hero_id and u.star == 1:
 			copies += 1
-	var extra := "Fusión lista" if copies == 2 else ("Tienes %d" % copies if copies > 0 else "")
+	var extra := AoDResonance.element(hero_id).capitalize() + (" · Fusión" if copies == 2 else (" · %d" % copies if copies > 0 else ""))
 	var price := "%d oro" % int(data["coste"])
 	card.affordable = player.gold >= int(data["coste"])
 	card.present(hero_id, str(data["nombre"]), "%s · %s" % [cls["nombre"], fac["nombre"]], extra, price, AoDPedestal.rarity(int(data["coste"])))
@@ -1027,6 +1096,12 @@ func show_unit_panel(unit: AoDUnit, match: AoDMatch) -> void:
 		int(cls["armadura"]) + int(gear["armor"]), int(cls["alcance"]),
 		str(data["habilidad"]["desc"]),
 	]
+	unit_info.text += "
+Elemento: " + AoDResonance.element(unit.hero_id).capitalize()
+	for pair in AoDResonance.pairs_for(match.players[0].deployed_units()):
+		if unit.uid in [pair["a"],pair["b"]]:
+			unit_info.text += "
+Link: " + AoDResonance.RECIPES[pair["key"]]["name"]
 	if not unit.equipment.is_empty():
 		unit_info.text += "\n" + AoDEquipment.describe(unit.equipment)
 	for child in unit_actions.get_children():
@@ -1039,7 +1114,7 @@ func show_unit_panel(unit: AoDUnit, match: AoDMatch) -> void:
 	seal_button.pressed.connect(func(): seal_requested.emit(unit.uid, -1))
 	unit_actions.add_child(seal_button)
 	var gear_button := Button.new()
-	gear_button.text = "Forja · %d/2" % unit.equipment.size()
+	gear_button.text = "Forja · %d/3" % unit.equipment.size()
 	gear_button.pressed.connect(func(): _toggle_side("equipment"))
 	unit_actions.add_child(gear_button)
 	var sell_button := Button.new()
@@ -1084,7 +1159,9 @@ func set_selected(uid: int) -> void:
 		update_bench(_match_ref)
 
 
-func show_result(title: String, lines: Array, buttons: Array) -> void:
+func show_result(title: String, lines: Array, buttons: Array, mvp: String = "") -> void:
+	result_portrait.texture = load("res://assets/portraits/%s.webp" % mvp) if not mvp.is_empty() else null
+	result_portrait.visible = result_portrait.texture != null
 	result_title.text = title
 	result_title.add_theme_color_override("font_color", AoDTheme.GOLD if title == "VICTORIA" else (AoDTheme.ENEMY if title == "DERROTA" else AoDTheme.PORCELAIN))
 	result_stats.text = "\n".join(lines)
@@ -1096,6 +1173,8 @@ func show_result(title: String, lines: Array, buttons: Array) -> void:
 		button.pressed.connect(entry["callback"])
 		result_buttons.add_child(button)
 	result_panel.visible = true
+	result_panel.modulate.a = 0.0
+	create_tween().tween_property(result_panel,"modulate:a",1.0,.28)
 
 
 func hide_result() -> void:
@@ -1131,3 +1210,14 @@ func _update_yura_previews() -> void:
 				tiers[slot.display_star] = true
 				yura_previews.texture(slot.display_star)
 	yura_previews.set_active(tiers)
+
+
+func pulse_bench(index: int) -> void:
+	if index < 0 or index >= bench_slots.size(): return
+	var slot: Control = bench_slots[index]
+	slot.pivot_offset = slot.size*.5
+	slot.modulate = Color(1.7,1.4,.75)
+	var tween := create_tween()
+	tween.tween_property(slot,"scale",Vector2(1.10,1.10),.16)
+	tween.parallel().tween_property(slot,"modulate",Color.WHITE,.4)
+	tween.tween_property(slot,"scale",Vector2.ONE,.22)

@@ -71,7 +71,7 @@ static func campana_vacio(battle: AoDBattle, unit: AoDBattleUnit, target: AoDBat
 
 ## Sena: cura 200% del ATQ al aliado con menor porcentaje de vida.
 static func aurora(battle: AoDBattle, unit: AoDBattleUnit, target: AoDBattleUnit, _action_key: String) -> void:
-	battle.heal(target, AoDDefs.pct(unit.effective_atk(), 200))
+	battle.heal(target, AoDDefs.pct(unit.effective_atk(), 200), unit)
 
 
 ## Ruen: hasta tres enemigos más cercanos, 110% a cada uno, sin repetir.

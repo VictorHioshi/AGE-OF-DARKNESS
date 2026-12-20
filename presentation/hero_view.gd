@@ -13,6 +13,10 @@ var awakened: bool = false
 var anime_sprite: AnimatedSprite3D
 var yura_rig: AoDYuraRig
 static var use_yura_3d := false
+static var colorblind := false
+var team_tag: Label3D
+var state_tag: Label3D
+var selected_ring: MeshInstance3D
 var model_root: Node3D
 var aura: Node3D = null
 var orbit: Node3D = null
@@ -173,12 +177,12 @@ func set_awakened(p_awakened: bool) -> void:
 
 
 func _build_bars() -> void:
-	hp_bar_bg = _bar(Color(0.05, 0.04, 0.08), 0.42, 0.045)
-	hp_bar_fill = _bar(Color(0.35, 0.85, 0.55), 0.40, 0.035)
+	hp_bar_bg = _bar(Color(0.05, 0.04, 0.08), 0.52, 0.064)
+	hp_bar_fill = _bar(Color("#43cb82") if side == 0 and not colorblind else team_color(), 0.50, 0.054)
 	shield_bar = _bar(Color(0.55, 0.75, 1.0), 0.40, 0.02)
 	shield_bar.visible = false
 	mana_bg = _bar(Color("#151426"), 0.42, 0.045)
-	mana_fill = _bar(Color("#a48df9"), 0.40, 0.033)
+	mana_fill = _bar(Color("#63b5ff"), 0.40, 0.033)
 	mana_bg.position = CAMERA_UP * (BAR_HEIGHT - 0.065)
 	mana_fill.position = mana_bg.position
 	mana_bg.hide()
@@ -187,6 +191,22 @@ func _build_bars() -> void:
 	star_label.rotation.x = -0.687172
 	add_child(star_label)
 	_draw_stars()
+	team_tag = Label3D.new()
+	team_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	team_tag.font_size = 36
+	team_tag.pixel_size = .0045
+	team_tag.no_depth_test = true
+	team_tag.outline_size = 9
+	team_tag.text = "● A" if side == 0 else "◆ R"
+	team_tag.modulate = team_color()
+	add_child(team_tag)
+	state_tag = Label3D.new()
+	state_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	state_tag.font_size = 30
+	state_tag.pixel_size = .0037
+	state_tag.no_depth_test = true
+	state_tag.outline_size = 8
+	add_child(state_tag)
 	_apply_bars()
 
 
@@ -241,12 +261,15 @@ func _apply_bars() -> void:
 	mana_bg.position = CAMERA_UP * (height - 0.065)
 	mana_fill.position = mana_bg.position
 	star_label.position = CAMERA_UP * (height + 0.13)
+	if team_tag != null:
+		team_tag.position = CAMERA_UP * height + Vector3(-.37,0,0)
+		state_tag.position = CAMERA_UP * (height+.26)
 
 
 func _build_base() -> void:
 	contact_shadow = MeshInstance3D.new()
 	var shadow_quad := QuadMesh.new()
-	shadow_quad.size = Vector2(0.74, 0.52)
+	shadow_quad.size = Vector2(0.78, 0.55)
 	contact_shadow.mesh = shadow_quad
 	var shadow_mat := ShaderMaterial.new()
 	shadow_mat.shader = preload("res://shaders/contact_shadow.gdshader")
@@ -257,15 +280,27 @@ func _build_base() -> void:
 	add_child(contact_shadow)
 	base_ring = MeshInstance3D.new()
 	var mesh := TorusMesh.new()
-	mesh.inner_radius = 0.14
-	mesh.outer_radius = 0.18
-	mesh.rings = 20
+	mesh.inner_radius = 0.16
+	mesh.outer_radius = 0.25
+	mesh.rings = 20 if side == 0 else 4
+	mesh.ring_segments = 8
 	base_ring.mesh = mesh
-	var color := Color(0.25, 0.65, 0.95) if side == 0 else Color(0.85, 0.25, 0.35)
-	base_ring.material_override = AoDMaterials.flat(color, 0.35, 0.0, 0.4)
+	var color := team_color()
+	base_ring.material_override = AoDMaterials.unshaded(color)
 	base_ring.position = Vector3(0, 0.025, 0)
 	base_ring.scale = Vector3(1, 0.35, 1)
 	add_child(base_ring)
+	selected_ring = MeshInstance3D.new()
+	var sr := TorusMesh.new()
+	sr.inner_radius = .29
+	sr.outer_radius = .32
+	sr.rings = 20
+	selected_ring.mesh = sr
+	selected_ring.position.y = .028
+	selected_ring.scale.y = .25
+	selected_ring.material_override = AoDMaterials.unshaded(Color("#ffdf8a"))
+	add_child(selected_ring)
+	selected_ring.hide()
 	evolution_ring = MeshInstance3D.new()
 	var rim := TorusMesh.new()
 	rim.inner_radius = 0.21
@@ -339,11 +374,9 @@ func set_hp_ratio(ratio: float, shield_ratio: float = 0.0) -> void:
 		return
 	ratio = clampf(ratio, 0.0, 1.0)
 	hp_bar_fill.scale.x = maxf(0.001, ratio)
-	hp_bar_fill.position.x = -0.20 * (1.0 - ratio)
-	var band := 2 if ratio > 0.5 else (1 if ratio > 0.25 else 0)
-	if band != _hp_band:
-		_hp_band = band
-		hp_bar_fill.material_override = AoDMaterials.unshaded([Color(0.9, 0.25, 0.3), Color(0.92, 0.75, 0.25), Color(0.35, 0.85, 0.55)][band])
+	hp_bar_fill.position.x = -0.25 * (1.0 - ratio)
+	hp_bar_fill.material_override = AoDMaterials.unshaded(Color("#43cb82") if side == 0 and not colorblind else team_color()) if _hp_band != side+int(colorblind)*2 else hp_bar_fill.material_override
+	_hp_band = side+int(colorblind)*2
 	shield_bar.visible = shield_ratio > 0.001
 	if shield_bar.visible:
 		shield_bar.scale.x = clampf(shield_ratio, 0.001, 1.0)
@@ -381,6 +414,9 @@ func play_state(p_state: String) -> void:
 			contact_shadow.hide()
 			faction_marker.hide()
 			star_label.hide()
+			team_tag.hide()
+			state_tag.hide()
+			selected_ring.hide()
 			if seal_marker != null:
 				seal_marker.hide()
 			set_mana_ratio(0.0, false)
@@ -487,6 +523,9 @@ func reset_for_preparation() -> void:
 	contact_shadow.show()
 	faction_marker.show()
 	star_label.show()
+	team_tag.show()
+	state_tag.text = ""
+	state_tag.show()
 	if seal_marker != null:
 		seal_marker.show()
 	set_hp_ratio(1.0, 0.0)
@@ -529,3 +568,30 @@ func refresh_visual_mode() -> void:
 		yura_rig.pose(anim_state,state_time,time_alive,moving,facing_angle)
 	elif anime_sprite != null and anim_state in ["attack","cast"]:
 		anime_sprite.play("attack")
+
+
+func team_color() -> Color:
+	if colorblind: return Color("#5abaff") if side == 0 else Color("#f3ae48")
+	return Color("#50d4ff") if side == 0 else Color("#ff526a")
+
+func refresh_team() -> void:
+	if base_ring != null:
+		base_ring.material_override = AoDMaterials.unshaded(team_color())
+		team_tag.modulate = team_color()
+		_hp_band = -1
+		set_hp_ratio(hp_bar_fill.scale.x)
+
+func set_selected_glow(active: bool) -> void:
+	if selected_ring != null: selected_ring.visible = active and not dead
+
+func set_status(unit: AoDBattleUnit,step: int,link_energy: int = -1) -> void:
+	if state_tag == null: return
+	var statuses := []
+	if unit.frozen_until > step: statuses.append("HIELO")
+	elif unit.is_stunned(step): statuses.append("ATURD.")
+	if not unit.burns.is_empty(): statuses.append("FUEGO")
+	if unit.has_barrier(): statuses.append("ESCUDO")
+	if not unit.atk_debuffs.is_empty() or not unit.armor_debuffs.is_empty(): statuses.append("DEBIL.")
+	if link_energy >= 0: statuses.append("L%d" % link_energy)
+	state_tag.text = " ".join(statuses)
+	state_tag.modulate = Color("#b4e4ff") if unit.frozen_until > step else Color("#f8d6a2")

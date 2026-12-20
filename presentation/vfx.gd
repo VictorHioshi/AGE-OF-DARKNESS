@@ -226,7 +226,7 @@ func skill_release(origin: Vector3, target: Vector3, tint: Color) -> void:
 var visual_speed := 1.0
 var floating_labels := 0
 
-func damage_number(pos: Vector3, damage: int, absorbed: int, critical: bool) -> void:
+func damage_number(pos: Vector3, damage: int, absorbed: int, critical: bool, target_side: int = 0) -> void:
 	if floating_labels >= 24 or (damage <= 0 and absorbed <= 0):
 		return
 	floating_labels += 1
@@ -234,7 +234,7 @@ func damage_number(pos: Vector3, damage: int, absorbed: int, critical: bool) -> 
 	label.text = ("CRÍT " if critical else "") + str(damage if damage > 0 else absorbed)
 	if damage == 0:
 		label.text = "ESC " + label.text
-	label.modulate = Color("#ffd25f") if critical else (Color("#92d7ff") if damage == 0 else Color("#fff6ea"))
+	label.modulate = Color("#ffd25f") if critical else (Color("#92d7ff") if damage == 0 else (Color("#fff6ea") if target_side == 0 else Color("#ffe285")))
 	label.font_size = 58 if critical else 47
 	label.outline_size = 7
 	label.pixel_size = 0.005
@@ -337,3 +337,12 @@ func critical_impact(pos: Vector3) -> void:
 	tween.tween_property(ring, "scale", Vector3(2.4, 0.25, 2.4), 0.22)
 	tween.parallel().tween_property(ring, "transparency", 1.0, 0.22)
 	tween.tween_callback(ring.queue_free)
+
+
+func resonance(a: Vector3,b: Vector3,tint: Color) -> void:
+	# Shared cast pulse and beam before individual impact effects.
+	link_pulse(a)
+	link_pulse(b)
+	skill_release(a,b,tint)
+	skill_release(b,a,tint)
+	_spawn_burst((a+b)*.5,tint,22,1.8,.07,.75)

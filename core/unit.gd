@@ -26,7 +26,7 @@ func base_cost() -> int:
 
 
 func sell_value() -> int:
-	return base_cost() * copies + equipment.size() * AoDEquipment.REFUND
+	return base_cost() * copies + AoDEquipment.refund(equipment)
 
 
 func display_name() -> String:

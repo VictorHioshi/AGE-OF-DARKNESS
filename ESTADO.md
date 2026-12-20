@@ -1,7 +1,7 @@
 # ESTADO del proyecto
 
 Última actualización: 2026-12-20
-Versión de reglas: 2 · Versión del prototipo: 0.7.1 · Motor: Godot 4.3 stable
+Versión de reglas: 3 · Versión del prototipo: 0.7.4 · Motor: Godot 4.3 stable
 
 ## Último hito que funciona
 
@@ -223,3 +223,11 @@ prueba desde una instalación limpia de Godot 4.3. Los cuatro hitos están cubie
 - Héroes del campo -25% en escala, HP/maná/estrellas y hitbox ajustados. Tienda y reserva más separadas, nombres y precios más grandes.
 - Yura ilustrada 2.5D por defecto; el modelo tridimensional se puede activar en Ajustes > Yura 3D experimental (perfiles alto/medio). La capa continua está ponderada entre dos huesos, con forro rojo, ribete y ondulación. No es una malla esculpida comercial; se conserva el estilo ilustrado hasta obtener un modelo de mayor calidad.
 - Conserva las reglas, equipamiento, Pacto del Eclipse, exportación y recursos originales.
+
+
+## 0.7.2–0.7.4 — Equipos, Forja y Resonancia
+- Círculos y etiquetas de bando persistentes (aliados azules, rivales rojos, opción azul/ámbar), HP verde/rojo, maná azul, estados, selección dorada y dirección/alcance planificado. Sombras de contacto dinámicas; no sombras 3D en el fondo pintado.
+- Forja independiente con nueve objetos, seis recetas de componentes existentes y tres espacios por héroe. Se compra directamente para un héroe elegido de arena/reserva; sin inventario libre por ahora. Precios 2–8 de oro, devolución de mitad redondeada abajo y una sola receta activa por pieza. Rarezas y límites reales, incluidos en bot y persistencia.
+- Resonancia: nueve combinaciones elementales. Parejas ortogonales de la formación inicial, prioridad UID determinista, una pareja por héroe, dos acciones acertadas por miembro, ambos vivos y sin aturdimiento; una activación por pareja por ronda. No consume el Pacto y no requiere que ambos sigan juntos al moverse. Efectos reales de daño, quemadura, debilitamiento, congelación, curación y barreras. VFX procedurales sincronizados, no animaciones cinemáticas nuevas esculpidas.
+- Daño a vida, daño recibido y curación efectivos; MVP por daño+curación, desempate por UID, retrato y presentación del resultado. Conserva recursos anime, caja de tienda abierta, reserva, arena 0.7.1 y Yura 3D experimental.
+- Se prueban las nueve combinaciones, adyacencia, carga, límite, muerte, estadísticas y economía en Godot 4.3. Balance inicial, pendiente de jugadores reales y Android físico.

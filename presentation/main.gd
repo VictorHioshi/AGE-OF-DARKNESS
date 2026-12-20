@@ -252,12 +252,23 @@ func _command(cmd: Dictionary) -> void:
 		return
 	cmd["id"] = game_match.new_command_id()
 	cmd["round"] = game_match.round_number
+	var before_events := game_match.event_log.size()
 	var result := AoDCommands.apply(game_match, 0, cmd)
 	if not result["ok"]:
 		audio.play("error")
 		hud.toast(_error_text(str(result.get("error", ""))))
 		return
 	_after_command(str(cmd["type"]))
+	for ev in game_match.event_log.slice(before_events):
+		if ev["type"] != "fusion" or int(ev.get("actor",-1)) != 0: continue
+		var unit := game_match.get_unit_by_uid(int(ev["uid"]))
+		if unit == null: continue
+		audio.play("fuse")
+		hud.toast("%s · ¡%d estrellas!" % [unit.display_name(),unit.star])
+		if unit.is_deployed():
+			vfx.awaken_effect(_unit_world(unit),Color("#ffd376"))
+		else:
+			hud.pulse_bench(unit.bench_index)
 
 
 func _after_command(type: String) -> void:
@@ -312,7 +323,7 @@ func _on_place_requested(uid: int, target: String, x: int, y: int, bench_index: 
 
 func _error_text(error: String) -> String:
 	match error:
-		"equipo_lleno": return "Este héroe ya tiene dos componentes."
+		"equipo_lleno": return "Este héroe ya tiene tres objetos."
 		"objeto_invalido": return "Objeto no disponible."
 		"oro_insuficiente": return "No tienes oro suficiente."
 		"reserva_llena": return "La reserva está llena y la compra no cabe."
@@ -406,9 +417,9 @@ func _process_combat(delta: float) -> void:
 			break
 	_update_battle_views(delta)
 	hud.set_timer(float(AoDDefs.MAX_COMBAT_STEPS - battle.step) * PREP_STEP)
-	hud.set_combat_stats("Aliados %d  ·  Rivales %d  ·  Pacto del Eclipse %d%%" % [
+	hud.set_combat_stats("A %d · R %d · Pacto %d%% · Links %d:%d" % [
 		battle._living_count(0), battle._living_count(1),
-		int(battle.pacts[0]["charge"]),
+		int(battle.pacts[0]["charge"]),battle.link_count[0],battle.link_count[1],
 	])
 	if battle.finished:
 		_on_battle_finished()
@@ -445,7 +456,7 @@ func _handle_battle_event(ev: Dictionary) -> void:
 				if int(ev.get("hp_removed", 0)) > 0:
 					target_view.flash_hit()
 			if target_view != null:
-				vfx.damage_number(target_view.global_position, int(ev.get("hp_removed", 0)), int(ev.get("absorbed", 0)), bool(ev.get("critical", false)))
+				vfx.damage_number(target_view.global_position, int(ev.get("hp_removed", 0)), int(ev.get("absorbed", 0)), bool(ev.get("critical", false)),target_view.side)
 			if source_view != null and target_view != null and str(ev.get("kind", "")) == "basic":
 				vfx.hero_attack(source_view.hero_id, source_view.global_position, target_view.global_position, source_view.awakened)
 			audio.play("hit")
@@ -492,6 +503,34 @@ func _handle_battle_event(ev: Dictionary) -> void:
 				var tint := Color(str(visual.get("acento", "#bda2ff")))
 				vfx.hero_skill(cast_view.hero_id, cast_view.global_position, target_view.global_position if target_view != null else cast_view.global_position, tint)
 			audio.play("cast")
+		"link_skill":
+			var a: AoDHeroView = hero_views.get(int(ev["source"]))
+			var b: AoDHeroView = hero_views.get(int(ev["partner"]))
+			var tint := Color(str(ev["color"]))
+			if a != null and b != null:
+				a.play_state("cast")
+				b.play_state("cast")
+				vfx.resonance(a.global_position,b.global_position,tint)
+				for uid in ev["targets"]:
+					var target: AoDHeroView = hero_views.get(int(uid))
+					if target != null:
+						vfx.skill_release((a.global_position+b.global_position)*.5,target.global_position,tint)
+						match str(ev["key"]):
+							"agua+luz":
+								vfx.heal_effect(target.global_position)
+								vfx.barrier_effect(target.global_position)
+							"agua+hielo","hielo+trueno":
+								vfx.stun_effect(target.global_position)
+								vfx.zone_effect(target.global_position,tint)
+							"fuego+viento","fuego+oscuridad","fuego+tierra":
+								vfx.zone_effect(target.global_position,tint)
+								vfx.impact(target.global_position,tint)
+							"luz+oscuridad":
+								vfx.awaken_effect(target.global_position,tint)
+							_:
+								vfx.critical_impact(target.global_position)
+			hud.toast("%s · %s" % ["TU LINK" if int(ev["side"])==0 else "LINK RIVAL",ev["name"]])
+			audio.play("awaken")
 		"zone_open":
 			var pos := board_view.tile_world(Vector2i(int(ev.get("x", 0)), int(ev.get("y", 0))))
 			vfx.zone_effect(pos)
@@ -515,6 +554,11 @@ func _update_battle_views(delta: float) -> void:
 		var shield: int = unit.barrier_total()
 		view.set_hp_ratio(float(unit.hp) / float(unit.max_hp), float(shield) / float(unit.max_hp))
 		view.set_mana_ratio(float(unit.mana) / float(AoDDefs.MANA_MAX))
+		var energy := -1
+		for pair in battle.links:
+			if unit.uid in [pair["a"],pair["b"]] and not pair["used"]:
+				energy = int(pair["energy"])
+		view.set_status(unit,battle.step,energy)
 		if unit.awakened and not view.awakened:
 			view.set_awakened(true)
 		# El portador del pacto conserva su marca de sello.
@@ -555,7 +599,17 @@ func _on_battle_finished() -> void:
 	var lines: Array = []
 	var s: Dictionary = summary.get("summary", {})
 	lines.append("Ronda %d · %d pasos de combate" % [int(s.get("round", game_match.round_number)), int(battle_result["steps"])])
-	lines.append("Daño causado: %d · Daño recibido: %d" % [int(s.get("enemy_damage", 0)), int(s.get("player_damage", 0))])
+	var stats := battle.stats_for(0)
+	var enemy_stats := battle.stats_for(1)
+	var mvp := str(stats["mvp"])
+	lines.append("Daño real %d · Recibido %d · Curación %d" % [stats["damage"],stats["taken"],stats["healing"]])
+	lines.append("Rival: %d daño · %d curación" % [enemy_stats["damage"],enemy_stats["healing"]])
+	lines.append("Links: %d tuyos · %d rival" % [battle.link_count[0],battle.link_count[1]])
+	if not mvp.is_empty():
+		lines.append("MVP: %s · %d daño · %d curación" % [AoDHeroData.hero(mvp)["nombre"],stats["rows"][0]["damage"],stats["rows"][0]["healing"]])
+		if stats["rows"].size() > 1:
+			var second: Dictionary = stats["rows"][1]
+			lines.append("%s · %d daño · %d curación" % [AoDHeroData.hero(second["hero"])["nombre"],second["damage"],second["healing"]])
 	lines.append("Supervivientes: %d tuyos · %d rivales" % [int(battle_result["survivors"][0]), int(battle_result["survivors"][1])])
 	lines.append("Despertares: %d tuyo · %d rival" % [int(battle_result["bursts"][0]), int(battle_result["bursts"][1])])
 	if int(s.get("match_over", false)):
@@ -569,15 +623,15 @@ func _on_battle_finished() -> void:
 		hud.show_result(title, lines, [
 			{"text": "Revancha", "callback": func(): start_game(_random_seed(), AoDDefs.Mode.NORMAL)},
 			{"text": "Menú", "callback": func(): _go_to_menu()},
-		])
+		], mvp)
 		awaiting_continue = false
 		audio.play("victory" if int(s.get("match_winner", 2)) == 0 else "defeat")
 	else:
 		hud.show_result(title, lines, [
 			{"text": "Continuar", "callback": func(): _continue_after_result()},
-		])
+		], mvp)
 		awaiting_continue = true
-		continue_timer = 5.0
+		continue_timer = 10.0
 		if int(battle_result["winner"]) == 0:
 			audio.play("victory")
 		elif int(battle_result["winner"]) == 1:
@@ -665,6 +719,7 @@ func _refresh_prep_views() -> void:
 				hero_views[u.uid] = view
 			var view: AoDHeroView = hero_views[u.uid]
 			view.set_star(u.star)
+			view.set_selected_glow(u.uid == selected_uid)
 			view.position = _unit_world(u)
 			view.visible = u.is_deployed() and not hud.shop_panel.visible
 			view.set_seal_marker(u.uid == player.seal_uid)
@@ -888,6 +943,8 @@ func _right_click_at(screen: Vector2) -> void:
 
 func _select_unit(uid: int) -> void:
 	selected_uid = uid
+	for id in hero_views:
+		hero_views[id].set_selected_glow(id == uid)
 	hud.set_selected(uid)
 	_refresh_range()
 
@@ -921,6 +978,10 @@ func _refresh_range() -> void:
 		return
 	board_view.set_tactical_grid(true)
 	var player: AoDPlayerState = game_match.players[0]
+	if unit.is_deployed():
+		var cls: Dictionary = AoDHeroData.CLASSES[AoDHeroData.class_of(unit.hero_id)]
+		board_view.show_range(unit.board_pos, int(cls["alcance"]), Color(.35,.8,1.0,.4))
+		board_view.show_direction(unit.board_pos)
 	for y in AoDDefs.PLAYER_ROWS:
 		for x in AoDDefs.BOARD_SIZE:
 			var tile := Vector2i(x, y)
@@ -957,10 +1018,13 @@ func _apply_graphics_profile() -> void:
 		return
 	var profile := str(menu.settings.get("profile", "alto"))
 	AoDHeroView.use_yura_3d = bool(menu.settings.get("yura_3d", false)) and profile != "bajo"
+	AoDHeroView.colorblind = bool(menu.settings.get("colorblind",false))
 	for view in hero_views.values():
 		view.refresh_visual_mode()
+		view.refresh_team()
 	for view in menu_views:
 		view.refresh_visual_mode()
+		view.refresh_team()
 	if hud != null:
 		hud.refresh_visual_mode()
 	match profile:

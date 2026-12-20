@@ -52,6 +52,14 @@ func act(m: AoDMatch) -> void:
 	_deploy_units(m, player)
 	# 5. Sello del pacto sobre una pieza con compañero adyacente.
 	_set_seal(m, player)
+	# Spend only spare gold, at most one item per round; same commands as humans.
+	if m.round_number >= 3 and player.gold >= 6:
+		for u in player.deployed_units():
+			if u.equipment.size() < AoDEquipment.MAX_COMPONENTS:
+				var part := "plate" if AoDHeroData.class_of(u.hero_id) == "guardian" else "blade"
+				if _issue(m,{"type":"equip","uid":u.uid,"part":part}).ok:
+					debug_log.append("Compra equipo para %s." % u.hero_id)
+				break
 	# 6. Confirmar preparación.
 	_issue(m, {"type": "ready"})
 
@@ -137,6 +145,7 @@ func _find_free_tile(player: AoDPlayerState, preferred_row: int, unit: AoDUnit) 
 					continue
 				if AoDHeroData.faction_of(other.hero_id) == faction and AoDDefs.manhattan(other.board_pos, pos) == 1:
 					score += 25
+				if AoDDefs.manhattan(other.board_pos,pos) == 1 and not AoDResonance.recipe_for(other.hero_id,unit.hero_id).is_empty(): score += 12
 			if score > best_score:
 				best_score = score
 				best = pos

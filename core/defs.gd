@@ -2,7 +2,7 @@ class_name AoDDefs
 ## Constantes y reglas globales de Age of Darkness: Auto Chess.
 ## Todos los valores de balance viven aquí o en AoDHeroData para poder editarlos sin tocar lógica.
 
-const RULES_VERSION := 2
+const RULES_VERSION := 3
 const GAME_TITLE := "Age of Darkness"
 const GAME_SUBTITLE := "Auto Chess"
 
