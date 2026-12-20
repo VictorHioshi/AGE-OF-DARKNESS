@@ -140,6 +140,13 @@ func _connect_hud() -> void:
 	hud.restart_requested.connect(func(): start_game(_random_seed(), AoDDefs.Mode.NORMAL if not training else AoDDefs.Mode.TRAINING))
 	hud.menu_requested.connect(func(): _go_to_menu())
 	hud.settings_requested.connect(func(): menu.open_settings())
+	hud.equip_requested.connect(func(uid, part): _command({"type": "equip", "uid": uid, "part": part}))
+	hud.unequip_requested.connect(func(uid): _command({"type": "unequip", "uid": uid}))
+	hud.speed_changed.connect(func(multiplier):
+		battle_speed = multiplier
+		vfx.visual_speed = multiplier
+		for view in hero_views.values():
+			view.set_visual_speed(multiplier))
 
 
 func _random_seed() -> int:
@@ -160,6 +167,8 @@ func _go_to_menu() -> void:
 	drag_uid = -1
 	drag_started = false
 	phase_state = "menu"
+	board_view.hide_link()
+	board_view.clear_highlights()
 	camera_rig.set_combat_zoom(false, false)
 	_clear_views()
 	menu.show_menu()
@@ -281,7 +290,7 @@ func _after_command(type: String) -> void:
 		else:
 			hud.hide_unit_panel()
 			selected_uid = -1
-	_refresh_range()
+	board_view.clear_highlights()
 
 
 func _on_place_requested(uid: int, target: String, x: int, y: int, bench_index: int) -> void:
@@ -302,6 +311,8 @@ func _on_place_requested(uid: int, target: String, x: int, y: int, bench_index: 
 
 func _error_text(error: String) -> String:
 	match error:
+		"equipo_lleno": return "Este héroe ya tiene dos componentes."
+		"objeto_invalido": return "Objeto no disponible."
 		"oro_insuficiente": return "No tienes oro suficiente."
 		"reserva_llena": return "La reserva está llena y la compra no cabe."
 		"oferta_invalida": return "Esa oferta ya no está disponible."
@@ -352,6 +363,7 @@ func _refresh_battle_views_start() -> void:
 			var view: AoDHeroView = hero_views[u.uid]
 			view.visible = u.is_deployed()
 			view.reset_for_preparation()
+			view.set_visual_speed(battle_speed)
 			view.set_seal_marker(false)
 
 
@@ -429,8 +441,10 @@ func _handle_battle_event(ev: Dictionary) -> void:
 					vfx.impact(target_view.global_position)
 				if int(ev.get("hp_removed", 0)) > 0:
 					target_view.flash_hit()
-			if source_view != null and str(ev.get("kind", "")) == "basic":
-				vfx.slash(source_view.global_position)
+			if target_view != null:
+				vfx.damage_number(target_view.global_position, int(ev.get("hp_removed", 0)), int(ev.get("absorbed", 0)), bool(ev.get("critical", false)))
+			if source_view != null and target_view != null and str(ev.get("kind", "")) == "basic":
+				vfx.hero_attack(source_view.hero_id, source_view.global_position, target_view.global_position, source_view.awakened)
 			audio.play("hit")
 		"heal":
 			var heal_view: AoDHeroView = hero_views.get(int(ev.get("target", -1)))
@@ -462,17 +476,6 @@ func _handle_battle_event(ev: Dictionary) -> void:
 					_log_training("Paso %d: AWAKENING BURST de %s." % [int(ev.get("step", 0)), str(AoDHeroData.hero(awaken_view.hero_id)["nombre"])])
 		"pact_charge":
 			var charge := int(ev.get("charge", 0))
-			var link: Dictionary = game_match.battle_snapshot["sides"][int(ev.get("side", 0))]["link"]
-			if bool(link.get("active", false)):
-				var bearer_unit: AoDUnit = null
-				var partner_unit: AoDUnit = null
-				for u in game_match.players[int(ev.get("side", 0))].deployed_units():
-					if u.uid == int(link["bearer_uid"]):
-						bearer_unit = u
-					if u.uid == int(link["partner_uid"]):
-						partner_unit = u
-				if bearer_unit != null and partner_unit != null:
-					board_view.show_link(bearer_unit.board_pos, partner_unit.board_pos, float(charge))
 			if int(ev.get("step", 0)) - last_link_sound_step > 8:
 				last_link_sound_step = int(ev.get("step", 0))
 				audio.play("link", -6.0)
@@ -484,10 +487,10 @@ func _handle_battle_event(ev: Dictionary) -> void:
 				var target_view: AoDHeroView = hero_views.get(int(ev.get("target", -1)))
 				var visual: Dictionary = AoDHeroData.hero(cast_view.hero_id).get("visual", {})
 				var tint := Color(str(visual.get("acento", "#bda2ff")))
-				vfx.skill_release(cast_view.global_position, target_view.global_position if target_view != null else cast_view.global_position, tint)
+				vfx.hero_skill(cast_view.hero_id, cast_view.global_position, target_view.global_position if target_view != null else cast_view.global_position, tint)
 			audio.play("cast")
 		"zone_open":
-			var pos := Vector3(float(ev.get("x", 0)), 0, float(ev.get("y", 0)))
+			var pos := board_view.tile_world(Vector2i(int(ev.get("x", 0)), int(ev.get("y", 0))))
 			vfx.zone_effect(pos)
 		"move":
 			pass
@@ -504,7 +507,7 @@ func _update_battle_views(delta: float) -> void:
 			continue
 		var target := board_view.tile_world(unit.pos)
 		var distance := view.position.distance_to(target)
-		view.position = view.position.lerp(target, minf(1.0, delta * 9.0))
+		view.position = view.position.lerp(target, minf(1.0, delta * 14.0 * battle_speed))
 		view.set_moving(distance > 0.08)
 		var shield: int = unit.barrier_total()
 		view.set_hp_ratio(float(unit.hp) / float(unit.max_hp), float(shield) / float(unit.max_hp))
@@ -513,6 +516,14 @@ func _update_battle_views(delta: float) -> void:
 			view.set_awakened(true)
 		# El portador del pacto conserva su marca de sello.
 		view.set_seal_marker(unit.bearer)
+
+	var pact: Dictionary = battle.pacts[0]
+	var bearer: AoDHeroView = hero_views.get(int(pact.get("bearer_uid", -1)))
+	var partner: AoDHeroView = hero_views.get(int(pact.get("partner_uid", -1)))
+	if bool(pact.get("active", false)) and bearer != null and partner != null and not bearer.dead and not partner.dead:
+		board_view.move_link(bearer.position, partner.position, float(pact["charge"]))
+	else:
+		board_view.hide_link()
 
 
 func _on_battle_finished() -> void:
@@ -638,7 +649,7 @@ func _refresh_prep_views() -> void:
 			var view: AoDHeroView = hero_views[u.uid]
 			view.set_star(u.star)
 			view.position = _unit_world(u)
-			view.visible = side == 0 or u.is_deployed()
+			view.visible = u.is_deployed()
 			view.set_seal_marker(u.uid == player.seal_uid)
 	for uid in hero_views.keys():
 		if not seen.has(uid):
@@ -737,11 +748,9 @@ func _press_at(screen: Vector2) -> void:
 	var tile := board_view.world_to_tile(world)
 	var bench_index := board_view.world_to_bench(world)
 	var player: AoDPlayerState = game_match.players[0]
-	var unit: AoDUnit = null
-	if tile != Vector2i(-1, -1):
+	var unit: AoDUnit = _hero_at_screen(screen)
+	if unit == null and tile != Vector2i(-1, -1):
 		unit = player.board.get(tile)
-	elif bench_index != -1:
-		unit = player.bench[bench_index] if bench_index < player.bench.size() else null
 	if unit != null:
 		drag_uid = unit.uid
 		drag_started = false
@@ -757,6 +766,7 @@ func _release_at(screen: Vector2) -> void:
 	if drag_uid == -1:
 		return
 	var moved := screen.distance_to(press_screen) > 10.0
+	var touched_hero := _hold_candidate
 	_hold_candidate = false
 	if _hold_fired and not moved:
 		drag_uid = -1
@@ -765,6 +775,10 @@ func _release_at(screen: Vector2) -> void:
 		board_view.clear_highlights()
 		return
 	_hold_fired = false
+	if touched_hero and not moved:
+		drag_uid = -1
+		drag_started = false
+		return
 	var ui_bench := hud.bench_index_at(screen)
 	if ui_bench >= 0 and moved:
 		_on_place_requested(drag_uid, "bench", -1, -1, ui_bench)
@@ -785,7 +799,6 @@ func _release_at(screen: Vector2) -> void:
 	drag_uid = -1
 	drag_started = false
 	board_view.clear_highlights()
-	_refresh_range()
 
 
 func _drag_motion(screen: Vector2) -> void:
@@ -813,7 +826,32 @@ func _drag_motion(screen: Vector2) -> void:
 	board_view.highlight_tile(tile, Color(0.3, 0.9, 0.5) if valid else Color(0.95, 0.3, 0.35))
 
 
+func _hero_at_screen(screen: Vector2) -> AoDUnit:
+	if game_match == null:
+		return null
+	var camera := camera_rig.camera
+	var best: AoDUnit = null
+	var closest := INF
+	for unit in game_match.players[0].deployed_units():
+		var view: AoDHeroView = hero_views.get(unit.uid)
+		if view == null or not view.visible:
+			continue
+		var feet := camera.unproject_position(view.global_position)
+		var head := camera.unproject_position(view.global_position + AoDHeroView.CAMERA_UP * 1.5)
+		var height := feet.y - head.y
+		if Rect2(Vector2(feet.x - height * 0.32, head.y), Vector2(height * 0.64, height + 9.0)).has_point(screen):
+			var distance := camera.global_position.distance_to(view.global_position)
+			if distance < closest:
+				closest = distance
+				best = unit
+	return best
+
+
 func _right_click_at(screen: Vector2) -> void:
+	var hit := _hero_at_screen(screen)
+	if hit != null:
+		_inspect_unit(hit.uid)
+		return
 	var world = _screen_to_world(screen)
 	if world == null:
 		return
@@ -857,13 +895,21 @@ func _screen_to_world(screen: Vector2):
 
 func _refresh_range() -> void:
 	board_view.clear_highlights()
-	if not range_visible or selected_uid == -1 or game_match == null:
+	if selected_uid == -1 or game_match == null or phase_state != "prep":
 		return
 	var unit := game_match.get_unit_by_uid(selected_uid)
-	if unit == null or not unit.is_deployed():
+	if unit == null:
 		return
-	var cls: Dictionary = AoDHeroData.CLASSES[AoDHeroData.class_of(unit.hero_id)]
-	board_view.show_range(unit.board_pos, int(cls["alcance"]), Color(0.35, 0.8, 1.0))
+	var player: AoDPlayerState = game_match.players[0]
+	for y in AoDDefs.PLAYER_ROWS:
+		for x in AoDDefs.BOARD_SIZE:
+			var tile := Vector2i(x, y)
+			if tile != unit.board_pos or not unit.is_deployed():
+				if unit.is_deployed() or player.board.size() < player.level or player.board.has(tile):
+					board_view.highlight_tile(tile, Color(0.08, 0.25, 0.13, 0.18))
+	if range_visible and unit.is_deployed():
+		var cls: Dictionary = AoDHeroData.CLASSES[AoDHeroData.class_of(unit.hero_id)]
+		board_view.show_range(unit.board_pos, int(cls["alcance"]), Color(0.35, 0.8, 1.0, 0.4))
 
 
 func _show_hints() -> void:

@@ -20,6 +20,9 @@ signal continue_requested
 signal restart_requested
 signal menu_requested
 signal settings_requested
+signal speed_changed(multiplier: float)
+signal equip_requested(uid: int, part: String)
+signal unequip_requested(uid: int)
 
 var root: Control
 var top_bar: PanelContainer
@@ -39,6 +42,11 @@ var rival_detail: Label
 var side_panel: PanelContainer
 var side_title: Label
 var side_mode := ""
+var equipment_actions: VBoxContainer
+var equipment_buttons: Array[Button] = []
+var speed_button: Button
+var speed_multiplier := 1.0
+var phase_panel: PanelContainer
 var synergy_panel: PanelContainer
 var synergy_list: VBoxContainer
 var synergy_button: Button
@@ -127,7 +135,8 @@ func _fit_layout() -> void:
 	training_panel.position.x = root.size.x - maxf(398, training_panel.get_combined_minimum_size().x) - 12
 	unit_panel.position.x = root.size.x - 560
 	unit_panel.size = Vector2(548, unit_panel.get_combined_minimum_size().y)
-	side_panel.position.x = root.size.x - 396
+	side_panel.position.x = root.size.x - 510
+	side_panel.size = Vector2(498, side_panel.get_combined_minimum_size().y)
 	result_panel.position = Vector2(700, 330) + extra * 0.5
 	confirm_panel.position = Vector2(750, 380) + extra * 0.5
 	toast_label.position = Vector2(560, 755) + extra * 0.5
@@ -179,6 +188,8 @@ func _process(delta: float) -> void:
 		elif unit_panel.visible:
 			# Wrapped text updates its minimum height after the first container layout.
 			unit_panel.size = Vector2(548, unit_panel.get_combined_minimum_size().y)
+	if side_panel.visible:
+		side_panel.size = Vector2(498, side_panel.get_combined_minimum_size().y)
 	if _bench_hold_index >= 0 and not _bench_hold_fired and _match_ref != null:
 		_bench_hold_elapsed += delta
 		if _bench_hold_elapsed >= 0.45:
@@ -275,16 +286,19 @@ func _build_top_bar() -> void:
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(gap)
-	var middle := _top_section(row, 310)
-	round_label = _label("RONDA 1", 36, AoDTheme.GOLD)
-	round_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	middle.add_child(round_label)
-	phase_label = _label("PREPARACIÓN", 30)
-	phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	middle.add_child(phase_label)
-	timer_label = _label("0:35", 41)
-	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	middle.add_child(timer_label)
+	var middle := _top_section(row, 430)
+	phase_panel = middle.get_parent() as PanelContainer
+	phase_panel.add_theme_stylebox_override("panel", AoDTheme.panel_style(Color("#171321ed"), AoDTheme.BRASS, 10))
+	var phase_line := HBoxContainer.new()
+	phase_line.alignment = BoxContainer.ALIGNMENT_CENTER
+	phase_line.add_theme_constant_override("separation", 8)
+	middle.add_child(phase_line)
+	round_label = _label("R1", 27, AoDTheme.GOLD)
+	phase_line.add_child(round_label)
+	phase_label = _label("PREP.", 25)
+	phase_line.add_child(phase_label)
+	timer_label = _label("0:35", 30)
+	phase_line.add_child(timer_label)
 	var gap2 := Control.new()
 	gap2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap2.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -336,7 +350,7 @@ func _build_top_bar() -> void:
 func _build_side_panel() -> void:
 	side_panel = PanelContainer.new()
 	side_panel.name = "InformaciónLateral"
-	side_panel.custom_minimum_size.x = 384
+	side_panel.custom_minimum_size.x = 498
 	side_panel.position.y = 176
 	root.add_child(side_panel)
 	var content := VBoxContainer.new()
@@ -346,6 +360,22 @@ func _build_side_panel() -> void:
 	rival_detail = _label("", 24)
 	rival_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(rival_detail)
+	equipment_actions = VBoxContainer.new()
+	content.add_child(equipment_actions)
+	for key in AoDEquipment.PARTS:
+		var btn := Button.new()
+		btn.text = "%s · 2 oro\n%s" % [AoDEquipment.PARTS[key]["name"], AoDEquipment.PARTS[key]["desc"]]
+		btn.custom_minimum_size.y = 72
+		btn.pressed.connect(func(): equip_requested.emit(_selected_uid, key))
+		equipment_actions.add_child(btn)
+		equipment_buttons.append(btn)
+	var sell_gear := Button.new()
+	sell_gear.text = "Retirar equipo (1 oro/pieza)"
+	sell_gear.custom_minimum_size.y = 50
+	sell_gear.pressed.connect(func(): unequip_requested.emit(_selected_uid))
+	equipment_actions.add_child(sell_gear)
+	equipment_buttons.append(sell_gear)
+	equipment_actions.hide()
 	var close := Button.new()
 	close.text = "Cerrar"
 	close.pressed.connect(func(): side_panel.hide(); side_mode = "")
@@ -366,13 +396,27 @@ func _toggle_side(mode: String) -> void:
 
 
 func _update_side() -> void:
+	equipment_actions.visible = side_mode == "equipment"
 	if side_mode == "equipment":
-		side_title.text = "Equipamiento"
-		rival_detail.text = "El sistema de objetos aún no está disponible. No hay objetos que gestionar."
+		side_title.text = "Forja del Eclipse"
+		var unit: AoDUnit = null
+		if _match_ref != null:
+			for u in _match_ref.players[0].all_units():
+				if u.uid == _selected_uid:
+					unit = u
+					break
+		if unit == null:
+			rival_detail.text = "Selecciona un héroe del tablero o reserva y abre Equipo."
+			equipment_actions.hide()
+		else:
+			rival_detail.text = "%s · %d/2\n%s\nDos componentes forman una reliquia." % [unit.display_name(), unit.equipment.size(), AoDEquipment.describe(unit.equipment)]
+			for i in equipment_buttons.size():
+				equipment_buttons[i].disabled = not _prep_controls or (unit.equipment.is_empty() if i == equipment_buttons.size() - 1 else (unit.equipment.size() >= 2 or _match_ref.players[0].gold < AoDEquipment.COST))
 	elif side_mode == "rival" and _match_ref != null:
 		var rival: AoDPlayerState = _match_ref.players[1]
 		side_title.text = "Rival"
 		rival_detail.text = "Vida: %d/100\nNivel: %d\nEjército: %d/%d\nDuelo 1 contra 1" % [rival.hp, rival.level, rival.board.size(), rival.level]
+	side_panel.reset_size.call_deferred()
 
 
 func _build_synergy_panel() -> void:
@@ -558,9 +602,20 @@ func _build_combat_bar() -> void:
 	combat_bar.custom_minimum_size = Vector2(920, 0)
 	root.add_child(combat_bar)
 	combat_stats = Label.new()
-	combat_stats.add_theme_font_size_override("font_size", 20)
+	combat_stats.add_theme_font_size_override("font_size", 26)
 	combat_stats.add_theme_color_override("font_color", AoDTheme.PORCELAIN)
-	combat_bar.add_child(combat_stats)
+	var line := HBoxContainer.new()
+	combat_bar.add_child(line)
+	combat_stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(combat_stats)
+	speed_button = Button.new()
+	speed_button.text = "×1"
+	speed_button.custom_minimum_size = Vector2(112, 48)
+	speed_button.pressed.connect(func():
+		speed_multiplier = 2.0 if speed_multiplier == 1.0 else 1.0
+		speed_button.text = "×%d" % int(speed_multiplier)
+		speed_changed.emit(speed_multiplier))
+	line.add_child(speed_button)
 	combat_bar.visible = false
 
 
@@ -780,7 +835,7 @@ func update_top(match: AoDMatch) -> void:
 	hp_bar_enemy.value = p1.hp
 	hp_label_player.text = "Vida %d" % p0.hp
 	hp_label_enemy.text = "Rival · Vida %d" % p1.hp
-	round_label.text = "RONDA %d" % match.round_number
+	round_label.text = "R%d" % match.round_number
 	phase_label.text = _phase_name(match.phase)
 	gold_label.text = "Oro %d" % p0.gold
 	level_label.text = "Comandante · Nv. %d" % p0.level
@@ -799,7 +854,7 @@ func update_top(match: AoDMatch) -> void:
 
 func _phase_name(phase: int) -> String:
 	match phase:
-		AoDDefs.Phase.PREP: return "PREPARACIÓN"
+		AoDDefs.Phase.PREP: return "PREP."
 		AoDDefs.Phase.LOCK: return "BLOQUEO"
 		AoDDefs.Phase.COMBAT: return "COMBATE"
 		AoDDefs.Phase.RESOLUTION: return "RESOLUCIÓN"
@@ -1037,14 +1092,17 @@ func show_unit_panel(unit: AoDUnit, match: AoDMatch) -> void:
 	var fac: Dictionary = AoDHeroData.FACTIONS[data["faccion"]]
 	unit_portrait.texture = load("res://assets/portraits/%s.webp" % unit.hero_id)
 	unit_title.text = "%s %d★" % [data["nombre"], unit.star]
+	var gear := AoDEquipment.bonuses(unit.equipment)
 	var location := "Tablero (%d,%d)" % [unit.board_pos.x, unit.board_pos.y] if unit.is_deployed() else "Reserva"
 	unit_info.text = "%s · %s\n%s\nVida %d · ATQ %d\nArmadura %d · Alcance %d\n%s" % [
 		str(data["titulo"]), fac["nombre"], location,
-		AoDDefs.round_half_up(float(cls["vida"]) * AoDDefs.STAR_MULT[unit.star - 1]),
-		AoDDefs.round_half_up(float(cls["atq"]) * AoDDefs.STAR_MULT[unit.star - 1]),
-		int(cls["armadura"]), int(cls["alcance"]),
+		AoDDefs.round_half_up(float(cls["vida"]) * AoDDefs.STAR_MULT[unit.star - 1]) + int(gear["hp"]),
+		AoDDefs.round_half_up(float(cls["atq"]) * AoDDefs.STAR_MULT[unit.star - 1]) + int(gear["atk"]),
+		int(cls["armadura"]) + int(gear["armor"]), int(cls["alcance"]),
 		str(data["habilidad"]["desc"]),
 	]
+	if not unit.equipment.is_empty():
+		unit_info.text += "\n" + AoDEquipment.describe(unit.equipment)
 	for child in unit_actions.get_children():
 		unit_actions.remove_child(child)
 		child.queue_free()
@@ -1054,6 +1112,10 @@ func show_unit_panel(unit: AoDUnit, match: AoDMatch) -> void:
 	seal_button.disabled = not unit.is_deployed()
 	seal_button.pressed.connect(func(): seal_requested.emit(unit.uid, -1))
 	unit_actions.add_child(seal_button)
+	var gear_button := Button.new()
+	gear_button.text = "Forja · %d/2" % unit.equipment.size()
+	gear_button.pressed.connect(func(): _toggle_side("equipment"))
+	unit_actions.add_child(gear_button)
 	var sell_button := Button.new()
 	sell_button.text = "Vender (%d)" % unit.sell_value()
 	sell_button.pressed.connect(func(): _request_sell(unit))

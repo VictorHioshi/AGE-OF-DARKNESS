@@ -6,6 +6,7 @@ var uid: int = 0
 var hero_id: String = ""
 var star: int = 1
 var copies: int = 1
+var equipment: Array = []
 var location: int = AoDDefs.UnitLocation.BENCH
 var bench_index: int = -1
 var board_pos := Vector2i(-1, -1)
@@ -25,7 +26,7 @@ func base_cost() -> int:
 
 
 func sell_value() -> int:
-	return base_cost() * copies
+	return base_cost() * copies + equipment.size() * AoDEquipment.REFUND
 
 
 func display_name() -> String:
@@ -39,6 +40,7 @@ func to_dict() -> Dictionary:
 		"hero_id": hero_id,
 		"star": star,
 		"copies": copies,
+		"equipment": equipment.duplicate(),
 		"location": location,
 		"bench_index": bench_index,
 		"board_pos": [board_pos.x, board_pos.y],
@@ -51,6 +53,7 @@ static func from_dict(d: Dictionary) -> AoDUnit:
 	u.hero_id = str(d.get("hero_id", ""))
 	u.star = int(d.get("star", 1))
 	u.copies = int(d.get("copies", AoDDefs.STAR_COPIES[clampi(u.star - 1, 0, 2)]))
+	u.equipment = AoDEquipment.clean(d.get("equipment", []))
 	u.location = int(d.get("location", AoDDefs.UnitLocation.BENCH))
 	u.bench_index = int(d.get("bench_index", -1))
 	var bp: Array = d.get("board_pos", [-1, -1])

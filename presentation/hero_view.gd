@@ -22,11 +22,19 @@ var mana_bg: MeshInstance3D
 var mana_fill: MeshInstance3D
 var _hp_band := -1
 var base_ring: MeshInstance3D
+var faction_marker: MeshInstance3D
+var star_label: Node3D
+var visual_speed := 1.0
+var empowered_weapon: Node3D
+var class_id := ""
+var accent_color := Color.WHITE
+var _seal_active := false
 var seal_marker: Node3D = null
 
 const SPRITE_PIXEL_SIZE := 0.0034125
 const SPRITE_HEIGHT := 0.54
-const BAR_HEIGHT := 1.53
+const BAR_HEIGHT := 1.61
+const CAMERA_UP := Vector3(0.0, 0.827606, -0.561309)
 
 var anim_state := "idle"
 var state_time := 0.0
@@ -45,6 +53,7 @@ var link_charge := -1.0
 
 func setup(p_hero_id: String, p_star: int, p_side: int) -> void:
 	hero_id = p_hero_id
+	class_id = AoDHeroData.class_of(hero_id)
 	star = p_star
 	side = p_side
 	_rebuild_model()
@@ -62,6 +71,7 @@ func _rebuild_model() -> void:
 	model_root.scale = Vector3.ONE * _scale_for_star()
 	var config: Dictionary = AoDHeroData.hero(hero_id).get("visual", {})
 	var accent := Color(str(config.get("acento", "#b3283c")))
+	accent_color = accent
 	aura = AoDHeroFactory._build_aura(accent) if awakened else null
 	orbit = AoDHeroFactory._build_orbit(accent) if star >= 3 and hero_id == "yura" else null
 	if aura != null:
@@ -69,7 +79,14 @@ func _rebuild_model() -> void:
 	if orbit != null:
 		model_root.add_child(orbit)
 	_setup_anime_sprite()
-
+	empowered_weapon = null
+	if awakened:
+		empowered_weapon = AoDHeroFactory._build_weapon(str(config.get("arma", "sable")), 3, true, hero_id, false)
+		if empowered_weapon != null:
+			model_root.add_child(empowered_weapon)
+			empowered_weapon.position = Vector3(0.35 if side == 0 else -0.35, 0.48, 0.0)
+			empowered_weapon.rotation.z = -0.7 if side == 0 else 0.7
+			empowered_weapon.scale = Vector3.ONE * 1.25
 
 func _setup_anime_sprite() -> void:
 	anime_sprite = null
@@ -100,14 +117,16 @@ func _setup_anime_sprite() -> void:
 	anime_sprite.sprite_frames = frames
 	anime_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	anime_sprite.pixel_size = SPRITE_PIXEL_SIZE
-	anime_sprite.position.y = SPRITE_HEIGHT
+	anime_sprite.position.y = 0.02
+	anime_sprite.offset = Vector2(0, 152.0)
 	anime_sprite.shaded = false
-	anime_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	anime_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	anime_sprite.alpha_scissor_threshold = 0.4
 	anime_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	model_root.add_child(anime_sprite)
 	anime_sprite.flip_h = side == 1
 	anime_sprite.play("idle")
+	anime_sprite.speed_scale = visual_speed
 
 
 func _scale_for_star() -> float:
@@ -123,6 +142,8 @@ func set_star(p_star: int) -> void:
 		return
 	star = p_star
 	_rebuild_model()
+	if star_label != null:
+		_draw_stars()
 	_apply_bars()
 
 
@@ -143,11 +164,42 @@ func _build_bars() -> void:
 	shield_bar.visible = false
 	mana_bg = _bar(Color("#151426"), 0.42, 0.045)
 	mana_fill = _bar(Color("#a48df9"), 0.40, 0.033)
-	mana_bg.position.y = BAR_HEIGHT - 0.065
-	mana_fill.position.y = BAR_HEIGHT - 0.065
+	mana_bg.position = CAMERA_UP * (BAR_HEIGHT - 0.065)
+	mana_fill.position = mana_bg.position
 	mana_bg.hide()
 	mana_fill.hide()
+	star_label = Node3D.new()
+	star_label.rotation.x = -0.595967
+	add_child(star_label)
+	_draw_stars()
 	_apply_bars()
+
+
+func _draw_stars() -> void:
+	for child in star_label.get_children():
+		star_label.remove_child(child)
+		child.queue_free()
+	var mesh := ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 10:
+		var a := PI * 0.5 + TAU * i / 10.0
+		var b := PI * 0.5 + TAU * (i + 1) / 10.0
+		var ra := 0.073 if i % 2 == 0 else 0.031
+		var rb := 0.031 if i % 2 == 0 else 0.073
+		mesh.surface_add_vertex(Vector3.ZERO)
+		mesh.surface_add_vertex(Vector3(cos(a), sin(a), 0) * ra)
+		mesh.surface_add_vertex(Vector3(cos(b), sin(b), 0) * rb)
+	mesh.surface_end()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color("#ffd36c")
+	for i in star:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = mat
+		mi.position.x = (i - (star - 1) * 0.5) * 0.16
+		star_label.add_child(mi)
 
 
 func _bar(color: Color, width: float, height: float) -> MeshInstance3D:
@@ -156,7 +208,7 @@ func _bar(color: Color, width: float, height: float) -> MeshInstance3D:
 	mesh.size = Vector2(width, height)
 	mi.mesh = mesh
 	mi.material_override = AoDMaterials.unshaded(color)
-	mi.position = Vector3(0, BAR_HEIGHT, 0)
+	mi.position = CAMERA_UP * BAR_HEIGHT
 	mi.rotation.x = -0.55
 	add_child(mi)
 	return mi
@@ -167,8 +219,13 @@ func _apply_bars() -> void:
 		return
 	hp_bar_fill.scale.x = 1.0
 	hp_bar_fill.position.x = 0.0
-	shield_bar.position = Vector3(0, BAR_HEIGHT + 0.06, 0)
-	hp_bar_bg.position = Vector3(0, BAR_HEIGHT, 0)
+	var height := BAR_HEIGHT + (star - 1) * 0.065
+	shield_bar.position = CAMERA_UP * (height + 0.05)
+	hp_bar_bg.position = CAMERA_UP * height
+	hp_bar_fill.position = hp_bar_bg.position
+	mana_bg.position = CAMERA_UP * (height - 0.065)
+	mana_fill.position = mana_bg.position
+	star_label.position = CAMERA_UP * (height + 0.13)
 
 
 func _build_base() -> void:
@@ -193,9 +250,13 @@ func _build_base() -> void:
 	gem.material_override = AoDMaterials.flat(faction_color, 0.5)
 	gem.position = Vector3(0, 0.06, -0.19)
 	add_child(gem)
+	faction_marker = gem
 
 
 func set_seal_marker(active: bool) -> void:
+	if active == _seal_active:
+		return
+	_seal_active = active
 	if seal_marker != null:
 		seal_marker.queue_free()
 		seal_marker = null
@@ -271,6 +332,11 @@ func play_state(p_state: String) -> void:
 			attack_side = (attack_side + 1) % 2
 		"death":
 			dead = true
+			base_ring.hide()
+			faction_marker.hide()
+			star_label.hide()
+			if seal_marker != null:
+				seal_marker.hide()
 			set_mana_ratio(0.0, false)
 			death_time = 0.0
 			if hp_bar_bg != null:
@@ -282,15 +348,17 @@ func play_state(p_state: String) -> void:
 
 
 func _process(delta: float) -> void:
+	delta *= visual_speed
 	time_alive += delta
 	state_time += delta
 	if dead:
 		death_time += delta
 		if is_instance_valid(anime_sprite):
 			anime_sprite.rotation.z = -0.65 * clampf(death_time / 0.7, 0.0, 1.0)
-			anime_sprite.position.y = lerpf(SPRITE_HEIGHT, 0.14, clampf(death_time / 0.7, 0.0, 1.0))
+			anime_sprite.offset.y = lerpf(152.0, 35.0, clampf(death_time / 0.7, 0.0, 1.0))
+			anime_sprite.modulate.a = 1.0 - clampf(death_time / 1.4, 0.0, 1.0)
 			if death_time >= 1.4:
-				anime_sprite.hide()
+				model_root.hide()
 		return
 	if moving:
 		bob_phase += delta * 9.0
@@ -304,16 +372,35 @@ func _process(delta: float) -> void:
 		if anim_state == "idle" or anim_state == "walk":
 			if anime_sprite.animation != "idle":
 				anime_sprite.play("idle")
-		anime_sprite.position.y = SPRITE_HEIGHT + (0.035 * sin(bob_phase) if moving else 0.012 * sin(time_alive * 2.3))
+		anime_sprite.position.y = 0.02
 		var action := sin(clampf(state_time / (0.60 if anim_state == "cast" else 0.42), 0.0, 1.0) * PI) if anim_state in ["attack", "cast"] else 0.0
 		var stride := sin(bob_phase) if moving else 0.0
 		var direction := 1.0 if anime_sprite.flip_h else -1.0
 		var cast_glow := action * 0.32 if anim_state == "cast" else 0.0
-		anime_sprite.modulate = Color(1.24, 1.24, 1.24) if anim_state == "hurt" else Color(1.0 + cast_glow, 1.0 + cast_glow * 0.4, 1.0 + cast_glow)
-		anime_sprite.offset.x = action * direction * (10.0 if hero_id == "yura" else 24.0)
-		anime_sprite.rotation.z = direction * (action * 0.12 + stride * 0.04)
-		anime_sprite.scale = Vector3(1.0 + action * 0.08, 1.0 + action * 0.05 + absf(stride) * 0.025, 1.0)
-		anime_sprite.position.y += action * 0.04
+		var tint := Color.WHITE.lerp(accent_color.lightened(0.45), 0.35) if awakened else Color.WHITE
+		anime_sprite.modulate = Color(1.24, 1.24, 1.24) if anim_state == "hurt" else tint * Color(1.0 + cast_glow, 1.0 + cast_glow * 0.4, 1.0 + cast_glow)
+		# Pose motions differentiated by weapon class, anchored at the feet.
+		var tilt := 0.0
+		var stretch := 0.0
+		match class_id:
+			"duelista":
+				tilt = action * 0.16
+				stretch = action * 0.06
+			"guardian":
+				tilt = -action * 0.045
+				stretch = action * 0.04
+			"tirador":
+				tilt = -action * 0.09
+				stretch = -action * 0.03
+			"mistico":
+				tilt = sin(action * PI) * 0.045
+				stretch = action * 0.09
+		anime_sprite.rotation.z = direction * (tilt + stride * 0.025)
+		anime_sprite.scale = Vector3(1.0 + action * 0.035, 1.0 + stretch, 1.0)
+		anime_sprite.offset = Vector2(0.0, 152.0 + absf(stride) * 3.0)
+		if empowered_weapon != null:
+			empowered_weapon.rotation.z = direction * (0.7 + action * 0.8)
+			empowered_weapon.position.y = 0.5 + action * 0.14
 		if absf(sin(facing_angle)) > 0.1:
 			anime_sprite.flip_h = sin(facing_angle) > 0.0
 	_animate_common(delta)
@@ -326,14 +413,20 @@ func reset_for_preparation() -> void:
 	set_awakened(false)
 	play_state("idle")
 	model_root.position.y = 0.0
+	model_root.show()
 	if is_instance_valid(anime_sprite):
 		anime_sprite.show()
 		anime_sprite.rotation = Vector3.ZERO
 		anime_sprite.scale = Vector3.ONE
-		anime_sprite.offset = Vector2.ZERO
+		anime_sprite.offset = Vector2(0, 152)
 		anime_sprite.modulate = Color.WHITE
 	hp_bar_bg.show()
 	hp_bar_fill.show()
+	base_ring.show()
+	faction_marker.show()
+	star_label.show()
+	if seal_marker != null:
+		seal_marker.show()
 	set_hp_ratio(1.0, 0.0)
 	set_mana_ratio(0.0, false)
 
@@ -357,3 +450,8 @@ func _animate_common(delta: float) -> void:
 func flash_hit() -> void:
 	hit_flash = 1.0
 	play_state("hurt")
+
+func set_visual_speed(value: float) -> void:
+	visual_speed = value
+	if is_instance_valid(anime_sprite):
+		anime_sprite.speed_scale = value

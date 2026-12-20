@@ -33,6 +33,8 @@ var armor_debuffs: Array = []
 
 var lifesteal: int = 0
 var mana_on_hit: int = 0
+var critical_every: int = 0
+var basic_count: int = 0
 var awakened: bool = false
 var bearer: bool = false
 var partner: bool = false

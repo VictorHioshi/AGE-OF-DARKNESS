@@ -89,6 +89,14 @@ static func _make_unit(data: Dictionary, side: int, syn: Dictionary) -> AoDBattl
 		u.mana = int(AoDHeroData.FACTIONS["espectral"]["niveles"][ftier - 1])
 	elif u.faction_id == "abisal" and ftier > 0:
 		u.lifesteal = int(AoDHeroData.FACTIONS["abisal"]["niveles"][ftier - 1])
+	# Equipment applies to the independent combat copy after synergies.
+	var gear := AoDEquipment.bonuses(data.get("equipment", []))
+	u.max_hp += int(gear["hp"])
+	u.atk += int(gear["atk"])
+	u.armor += int(gear["armor"])
+	u.mana_on_hit += int(gear["mana"])
+	u.mana = mini(AoDDefs.MANA_MAX, u.mana + int(gear["start_mana"]))
+	u.critical_every = int(gear["crit"])
 	# Etapa 3: efectos temporales (barreras iniciales ya aplicadas).
 	u.hp = u.max_hp
 	return u
@@ -239,11 +247,13 @@ func _resolve_basic(u: AoDBattleUnit, target: AoDBattleUnit, pending: Dictionary
 	if u.awakened and u.class_id == "duelista":
 		hits = 2
 		pct = 75
+	u.basic_count += 1
+	var critical := u.critical_every > 0 and u.basic_count % u.critical_every == 0
 	var hp_removed_total := 0
 	for i in hits:
 		if target.hp <= 0:
 			break
-		hp_removed_total += apply_damage(u, target, AoDDefs.pct(u.effective_atk(), pct), action_key, "basic")
+		hp_removed_total += apply_damage(u, target, AoDDefs.pct(u.effective_atk(), pct * 150 / 100 if critical else pct), action_key, "basic", critical)
 	# Maná del atacante: una vez por acción básica acertada.
 	if u.alive:
 		u.mana = mini(AoDDefs.MANA_MAX, u.mana + AoDDefs.BASIC_MANA + u.mana_on_hit)
@@ -340,7 +350,7 @@ func _finish(w: int) -> void:
 ## Aplica un impacto ofensivo: floor(daño_bruto × 100 / (100 + armadura)),
 ## mínimo 1. Consume primero la barrera que caduca antes y luego la vida.
 ## Devuelve la vida real quitada (sin contar lo absorbido por barreras).
-func apply_damage(source: AoDBattleUnit, target: AoDBattleUnit, raw: int, action_key: String, kind: String) -> int:
+func apply_damage(source: AoDBattleUnit, target: AoDBattleUnit, raw: int, action_key: String, kind: String, critical: bool = false) -> int:
 	if raw <= 0:
 		raw = AoDDefs.MIN_DAMAGE
 	var armor := target.effective_armor()
@@ -373,6 +383,7 @@ func apply_damage(source: AoDBattleUnit, target: AoDBattleUnit, raw: int, action
 		"hp_removed": hp_removed,
 		"absorbed": absorbed,
 		"kind": kind,
+		"critical": critical,
 	})
 	return hp_removed
 

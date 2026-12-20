@@ -3,7 +3,7 @@ class_name AoDCameraRig extends Node3D
 ## entire interactive 8x8 plane in exactly the same projection.
 signal zoom_changed(factor: float)
 const PREP_ZOOM := 1.36
-const COMBAT_ZOOM := 1.44
+const COMBAT_ZOOM := 1.30
 var _focal := 0.0
 var _requested_zoom := PREP_ZOOM
 var _zoom_tween: Tween

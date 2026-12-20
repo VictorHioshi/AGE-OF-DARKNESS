@@ -26,6 +26,8 @@ static func apply(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
 		"buy_xp": result = _buy_xp(m, actor, cmd)
 		"seal": result = _seal(m, actor, cmd)
 		"ready": result = _ready(m, actor, cmd)
+		"equip": result = _equip(m, actor, cmd)
+		"unequip": result = _unequip(m, actor, cmd)
 		_: result = _fail("comando_desconocido")
 	if result["ok"]:
 		if cmd_id != 0:
@@ -133,6 +135,7 @@ static func _clone_unit(unit: AoDUnit) -> AoDUnit:
 	var c := AoDUnit.new(unit.uid, unit.hero_id)
 	c.star = unit.star
 	c.copies = unit.copies
+	c.equipment = unit.equipment.duplicate()
 	c.location = unit.location
 	c.bench_index = unit.bench_index
 	c.board_pos = unit.board_pos
@@ -335,3 +338,35 @@ static func _validate_seal(player: AoDPlayerState) -> void:
 	if bearer == null or not bearer.is_deployed():
 		player.seal_uid = -1
 		player.seal_partner_uid = -1
+
+# Equipment is purchased only during preparation, never from presentation code.
+static func _equip(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
+	if m.phase != AoDDefs.Phase.PREP:
+		return _fail("fase_invalida")
+	var player: AoDPlayerState = m.players[actor]
+	var unit := _owned_unit(player, int(cmd.get("uid", -1)))
+	if unit == null:
+		return _fail("unidad_invalida")
+	var part := str(cmd.get("part", ""))
+	if not AoDEquipment.PARTS.has(part):
+		return _fail("objeto_invalido")
+	if unit.equipment.size() >= AoDEquipment.MAX_COMPONENTS:
+		return _fail("equipo_lleno")
+	if player.gold < AoDEquipment.COST:
+		return _fail("oro_insuficiente")
+	player.gold -= AoDEquipment.COST
+	unit.equipment.append(part)
+	m.emit_event("equip", {"actor": actor, "uid": unit.uid, "part": part, "combo": AoDEquipment.recipe(unit.equipment).get("name", "")})
+	return {"ok": true}
+
+static func _unequip(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
+	if m.phase != AoDDefs.Phase.PREP:
+		return _fail("fase_invalida")
+	var player: AoDPlayerState = m.players[actor]
+	var unit := _owned_unit(player, int(cmd.get("uid", -1)))
+	if unit == null or unit.equipment.is_empty():
+		return _fail("objeto_invalido")
+	player.gold += unit.equipment.size() * AoDEquipment.REFUND
+	unit.equipment.clear()
+	m.emit_event("unequip", {"actor": actor, "uid": unit.uid})
+	return {"ok": true}

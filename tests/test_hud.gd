@@ -77,7 +77,9 @@ func _run() -> void:
 		hud._toggle_side("rival")
 		checks.append(hud.side_panel.visible and hud.rival_detail.text.contains("Vida: 100/100"))
 		hud._toggle_side("equipment")
-		checks.append(hud.rival_detail.text.contains("aún no está disponible"))
+		checks.append(hud.rival_detail.text.contains("Selecciona un héroe") or hud.rival_detail.text.contains("componentes"))
+		checks.append(hud.phase_panel.size.y < 90)
+		checks.append(hud.speed_button.text == "×1")
 		for i in checks.size():
 			if checks[i]:
 				passed += 1

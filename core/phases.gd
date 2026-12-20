@@ -27,6 +27,7 @@ static func lock_formation(m: AoDMatch) -> void:
 				"uid": u.uid,
 				"hero_id": u.hero_id,
 				"star": u.star,
+				"equipment": u.equipment.duplicate(),
 				"pos": [pos.x, pos.y],
 				"bearer": u.uid == player.seal_uid,
 			})

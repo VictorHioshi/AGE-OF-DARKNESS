@@ -99,6 +99,7 @@ func clear_highlights() -> void:
 	for pos in highlights:
 		var node: Node3D = highlights[pos]
 		if is_instance_valid(node):
+			node.hide()
 			node.queue_free()
 	highlights.clear()
 	reset_bench_highlights()
@@ -124,28 +125,30 @@ func show_range(pos: Vector2i, range: int, color: Color = Color(0.35, 0.8, 1.0))
 
 
 func show_link(from_pos: Vector2i, to_pos: Vector2i, charge: float) -> void:
+	move_link(tile_world(from_pos), tile_world(to_pos), charge)
+
+
+func move_link(a: Vector3, b: Vector3, charge: float) -> void:
 	link_active = true
-	for child in link_arc.get_children():
-		child.queue_free()
-	var a := tile_world(from_pos) + Vector3(0, 0.10, 0)
-	var b := tile_world(to_pos) + Vector3(0, 0.10, 0)
+	link_arc.visible = true
 	var count := 14
-	for i in count:
-		var t := float(i) / float(count - 1)
-		var p := a.lerp(b, t)
-		p.y += sin(t * PI) * 0.55
-		var orb := MeshInstance3D.new()
+	var energy := clampf(charge / 100.0, 0.15, 1.0)
+	var tint := AoDMaterials.additive(Color(1.0, 0.75 + 0.25 * energy, 0.35), 0.6 + energy * 1.6)
+	if link_arc.get_child_count() == 0:
 		var mesh := SphereMesh.new()
 		mesh.radius = 0.035
 		mesh.height = 0.07
 		mesh.radial_segments = 8
 		mesh.rings = 4
-		orb.mesh = mesh
-		var energy := clampf(charge / 100.0, 0.15, 1.0)
-		orb.material_override = AoDMaterials.additive(Color(1.0, 0.75 + 0.25 * energy, 0.35), 0.6 + energy * 1.6)
-		orb.position = p
-		link_arc.add_child(orb)
-	link_arc.visible = true
+		for i in count:
+			var orb := MeshInstance3D.new()
+			orb.mesh = mesh
+			link_arc.add_child(orb)
+	for i in count:
+		var t := float(i) / float(count - 1)
+		var orb := link_arc.get_child(i) as MeshInstance3D
+		orb.position = a.lerp(b, t) + Vector3(0, 0.10 + sin(t * PI) * 0.55, 0)
+		orb.material_override = tint
 
 
 func hide_link() -> void:

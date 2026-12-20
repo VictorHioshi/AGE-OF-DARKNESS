@@ -46,7 +46,9 @@ static func _merge(player: AoDPlayerState, trio: Array, uid_counter: Array) -> D
 		if u.uid == player.seal_uid:
 			bearer_uid = u.uid
 	var dest := _destination(player, trio)
+	var collected: Array = []
 	for u in trio:
+		collected.append_array(u.equipment)
 		_remove_unit(player, u)
 
 	var result := AoDUnit.new()
@@ -55,6 +57,8 @@ static func _merge(player: AoDPlayerState, trio: Array, uid_counter: Array) -> D
 	result.hero_id = hero_id
 	result.star = star + 1
 	result.copies = copies
+	result.equipment = collected.slice(0, AoDEquipment.MAX_COMPONENTS)
+	player.gold += maxi(0, collected.size() - result.equipment.size()) * AoDEquipment.REFUND
 	result.location = dest["location"]
 	result.bench_index = dest["bench_index"]
 	result.board_pos = dest["board_pos"]

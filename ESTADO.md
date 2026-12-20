@@ -1,7 +1,7 @@
 # ESTADO del proyecto
 
 Última actualización: 2026-12-20
-Versión de reglas: 1 · Versión del prototipo: 0.6.3 · Motor: Godot 4.3 stable
+Versión de reglas: 2 · Versión del prototipo: 0.6.4 · Motor: Godot 4.3 stable
 
 ## Último hito que funciona
 
@@ -185,3 +185,9 @@ prueba desde una instalación limpia de Godot 4.3. Los cuatro hitos están cubie
 ## 0.6.3 — Campo táctico libre
 - Tienda central desplegable con cinco ilustraciones de cuerpo completo, barra de economía inferior y reserva compacta.
 - Ficha temporal al mantener pulsado; selección simple sin ventanas, cierre al mover y captura global de liberación del arrastre. Sinergias plegadas, tipografía reforzada y viewport web con soporte de pantalla y recortes. Conserva reglas y arte.
+
+## 0.6.4 — Forja del Eclipse
+- Ronda en una sola línea, reserva HUD exclusiva, anclaje de sprites al suelo, estrellas, barras y etiquetas de daño.
+- Velocidad ×1/×2 en combate; vínculo sigue las posiciones interpoladas, sin anillos de unidades caídas.
+- Forja: selecciona héroe y abre Equipo. Cada componente cuesta 2 oro, dos combinan en seis recetas. Retirar devuelve 1 oro por pieza; las fusiones conservan dos componentes y reembolsan el excedente. Filo del Ocaso añade un crítico cada cuatro básicos. El resto modifica vida, armadura, maná o ataque.
+- Las ilustraciones existentes se reutilizan: Yura tiene fotogramas propios; los demás usan poses animadas por clase, VFX y arma/aura de despertar, no nuevas hojas de animación completas.
