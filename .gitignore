@@ -1,0 +1,30 @@
+# Godot 4 - cachés regenerables
+.godot/
+/android/
+.export/
+export_presets.cfg.bak
+
+# Binarios de compilación local
+build/
+*.apk
+*.aab
+*.exe
+*.pck
+*.zip
+
+# Credenciales y claves (nunca se versionan)
+*.keystore
+*.jks
+keystore.properties
+*.p12
+*.pem
+*.key
+
+# Sistema
+.DS_Store
+Thumbs.db
+*~
+
+# IDE
+.vscode/
+.idea/

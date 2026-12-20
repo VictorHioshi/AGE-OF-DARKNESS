@@ -274,3 +274,37 @@ conceptual): menú, preparación con tienda y vínculo, combate, despertar de Yu
 
 Consulta `ESTADO.md` para el último hito funcional, los fallos conocidos y el punto exacto de
 continuación.
+
+## Jugar en el navegador (Cloudflare Pages)
+
+El export web utiliza Godot 4.3 stable y WebGL 2.0 sin hilos. La compilación
+ocurre en una carpeta temporal con el renderizador Compatibility y relación de
+aspecto fija. El proyecto nativo conserva Mobile y sus ajustes Android/Windows.
+Los tres shaders se incluyen en el mismo PCK. La web no requiere R2, Workers,
+un servidor de juego, una clave API ni servicios de pago.
+
+Desde Linux, con Python 3, Bash, curl y unzip:
+
+```bash
+bash scripts/build_web.sh
+python3 -m http.server 8000 --directory build/web
+```
+
+Abre http://localhost:8000. La primera compilación descarga el editor oficial
+4.3 y sus plantillas, y ejecuta la suite del dominio antes de exportar. Se puede
+reutilizar el editor y el archivo de plantillas con GODOT_BIN y
+GODOT_TEMPLATES_ARCHIVE. El archivo de plantillas oficial ocupa aproximadamente
+1 GiB, pero no se publica como parte del juego.
+
+Configura un proyecto de Cloudflare Pages con integración Git de este
+repositorio. Usa la rama de producción main, framework None, comando de build
+`bash scripts/build_web.sh`, directorio de salida `build/web` y raíz del
+repositorio. La integración de Pages ejecuta las pruebas y despliega de forma
+automática cuando se actualiza main. Es necesario autorizar la integración de
+GitHub desde una sesión de Cloudflare.
+
+El empaquetador comprime el WASM original con gzip y verifica la igualdad del
+contenido después de descomprimirlo. El cargador del navegador lo recupera
+como WebAssembly mediante DecompressionStream. Todos los archivos se
+comprueban frente al límite individual de 25 MiB antes de publicar.
+En móviles utiliza Chrome moderno y orientación horizontal.

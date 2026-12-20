@@ -1,0 +1,149 @@
+class_name AoDMatch
+## Estado completo de una partida: bandos, ronda, fase, registros de comandos
+## y eventos, y punto de control de bloqueo para reanudar peleas interrumpidas.
+
+var rules_version: int = AoDDefs.RULES_VERSION
+var base_seed: int = 0
+var mode: int = AoDDefs.Mode.NORMAL
+var round_number: int = 1
+var phase: int = AoDDefs.Phase.PREP
+var players: Array = []
+var event_log: Array = []
+var command_log: Array = []
+var accepted_command_ids: Dictionary = {}
+var next_uid: int = 1
+var next_offer_id: int = 1
+var next_command_id: int = 1
+var next_event_seq: int = 1
+var resolution_applied: bool = false
+var battle_snapshot: Dictionary = {}
+var match_over: bool = false
+var winner: int = -1
+var last_round_winner: int = -1
+var training: Dictionary = {}
+
+
+static func create_new(p_seed: int, p_mode: int = AoDDefs.Mode.NORMAL) -> AoDMatch:
+	var m := AoDMatch.new()
+	m.base_seed = p_seed
+	m.mode = p_mode
+	for side in 2:
+		var p := AoDPlayerState.new()
+		p.index = side
+		p.shop_seed_state = _derive_shop_seed(p_seed, side)
+		m.players.append(p)
+	return m
+
+
+static func _derive_shop_seed(seed: int, side: int) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("age-of-darkness:tienda:%d:%d" % [seed, side])
+	return rng.state
+
+
+func new_command_id() -> int:
+	var id := next_command_id
+	next_command_id += 1
+	return id
+
+
+func emit_event(type: String, data: Dictionary = {}) -> void:
+	var ev := data.duplicate(true)
+	ev["type"] = type
+	ev["step"] = 0
+	ev["seq"] = next_event_seq
+	next_event_seq += 1
+	event_log.append(ev)
+
+
+func get_unit_by_uid(uid: int) -> AoDUnit:
+	for p in players:
+		for u in p.all_units():
+			if u.uid == uid:
+				return u
+	return null
+
+
+func player_units(side: int) -> Array:
+	return players[side].all_units()
+
+
+func deployed_units(side: int) -> Array:
+	return players[side].deployed_units()
+
+
+func is_training() -> bool:
+	return mode == AoDDefs.Mode.TRAINING
+
+
+func to_dict() -> Dictionary:
+	var players_arr: Array = []
+	for p in players:
+		players_arr.append(p.to_dict())
+	return {
+		"rules_version": rules_version,
+		"base_seed": base_seed,
+		"mode": mode,
+		"round_number": round_number,
+		"phase": phase,
+		"players": players_arr,
+		"command_log": command_log.duplicate(true),
+		"next_uid": next_uid,
+		"next_offer_id": next_offer_id,
+		"next_command_id": next_command_id,
+		"next_event_seq": next_event_seq,
+		"resolution_applied": resolution_applied,
+		"battle_snapshot": battle_snapshot.duplicate(true),
+		"match_over": match_over,
+		"winner": winner,
+		"last_round_winner": last_round_winner,
+		"training": training.duplicate(true),
+	}
+
+
+static func from_dict(d: Dictionary) -> AoDMatch:
+	var m := AoDMatch.new()
+	m.rules_version = int(d.get("rules_version", AoDDefs.RULES_VERSION))
+	m.base_seed = int(d.get("base_seed", 0))
+	m.mode = int(d.get("mode", AoDDefs.Mode.NORMAL))
+	m.round_number = int(d.get("round_number", 1))
+	m.phase = int(d.get("phase", AoDDefs.Phase.PREP))
+	m.players = []
+	for pd in d.get("players", []):
+		m.players.append(AoDPlayerState.from_dict(pd))
+	m.command_log = []
+	for c in d.get("command_log", []):
+		m.command_log.append(c)
+		var cid := int(c.get("id", 0))
+		if cid != 0:
+			m.accepted_command_ids[cid] = true
+	m.next_uid = int(d.get("next_uid", 1))
+	m.next_offer_id = int(d.get("next_offer_id", 1))
+	m.next_command_id = int(d.get("next_command_id", 1))
+	m.next_event_seq = int(d.get("next_event_seq", 1))
+	m.resolution_applied = bool(d.get("resolution_applied", false))
+	m.battle_snapshot = d.get("battle_snapshot", {}).duplicate(true)
+	m.match_over = bool(d.get("match_over", false))
+	m.winner = int(d.get("winner", -1))
+	m.last_round_winner = int(d.get("last_round_winner", -1))
+	m.training = d.get("training", {}).duplicate(true)
+	return m
+
+
+## Huella determinista del estado para comparar repeticiones.
+func state_hash() -> String:
+	var parts: Array = []
+	parts.append("r%d_p%d_o%d_w%d" % [round_number, phase, 1 if match_over else 0, winner])
+	for p in players:
+		parts.append("P%d_hp%d_g%d_l%d_x%d_s%d" % [p.index, p.hp, p.gold, p.level, p.xp, p.seal_uid])
+		var units: Array = []
+		for u in p.all_units():
+			units.append("%d:%s:%d:%d:%d:%d:%d" % [u.uid, u.hero_id, u.star, u.copies, u.location, u.bench_index, u.board_pos.x * 10 + u.board_pos.y])
+		units.sort()
+		parts.append("|".join(units))
+		var offers: Array = []
+		for o in p.shop:
+			offers.append("%d:%s:%d" % [o.offer_id, o.hero_id, 1 if o.sold else 0])
+		offers.sort()
+		parts.append(";".join(offers))
+	return "|".join(parts)
