@@ -16,6 +16,27 @@ func _run() -> void:
 		var art := AoDArenaArt.new()
 		viewport.add_child(art)
 		camera_rig.zoom_changed.connect(art.set_zoom)
+		var board := AoDBoardView.new()
+		viewport.add_child(board)
+		for active in [false, true]:
+			board.set_tactical_grid(active)
+			if board.tactical_grid.visible == active:
+				count += 1
+			else:
+				errors += 1
+		board.set_combat(true)
+		board.set_tactical_grid(true)
+		if not board.tactical_grid.visible:
+			count += 1
+		else:
+			errors += 1
+		board.set_combat(false)
+		board.set_tactical_grid(true)
+		board.clear_highlights()
+		if not board.tactical_grid.visible:
+			count += 1
+		else:
+			errors += 1
 		for combat in [false, true]:
 			camera_rig.set_combat_zoom(combat, false)
 			await process_frame
@@ -43,7 +64,7 @@ func _run() -> void:
 			# Compare independent calibrated reference corners with projected
 			# geometry: the painted trapezoid is not stretched on ultrawide.
 			var corners := [Vector3(-0.5, 0, -0.5), Vector3(7.5, 0, -0.5), Vector3(-0.5, 0, 7.5), Vector3(7.5, 0, 7.5)]
-			var pixels := [Vector2(590,259), Vector2(1102,259), Vector2(468,581), Vector2(1212,581)]
+			var pixels := [Vector2(584,259), Vector2(1096,259), Vector2(435,650), Vector2(1245,650)]
 			for i in 4:
 				var expected: Vector2 = plate.position + pixels[i] / Vector2(1672,941) * plate.size
 				if camera.unproject_position(corners[i]).distance_to(expected) > 20.0:

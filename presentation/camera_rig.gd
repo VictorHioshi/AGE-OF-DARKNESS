@@ -2,8 +2,8 @@ class_name AoDCameraRig extends Node3D
 ## Calibrated perspective. The zoom signal keeps the painted plate and the
 ## entire interactive 8x8 plane in exactly the same projection.
 signal zoom_changed(factor: float)
-const PREP_ZOOM := 1.36
-const COMBAT_ZOOM := 1.30
+const PREP_ZOOM := 1.30
+const COMBAT_ZOOM := 1.26
 var _focal := 0.0
 var _requested_zoom := PREP_ZOOM
 var _zoom_tween: Tween
@@ -18,12 +18,12 @@ func _ready() -> void:
 	camera.near = 0.1
 	camera.far = 100.0
 	add_child(camera)
-	position = Vector3(3.43, 0.0, 0.0)
+	position = Vector3(3.46, 0.0, 0.0)
 	# Fit the 8 x 8 world plane to the reference's trapezoid in the 1920 x 1080 viewport.
 	var far_width := 512.0 * 1920.0 / 1672.0
-	var near_width := 744.0 * 1920.0 / 1672.0
+	var near_width := 810.0 * 1920.0 / 1672.0
 	var far_y := 259.0 * 1080.0 / 941.0
-	var near_y := 581.0 * 1080.0 / 941.0
+	var near_y := 650.0 * 1080.0 / 941.0
 	var sine := (near_y - 540.0) / near_width - (far_y - 540.0) / far_width
 	var cosine := sqrt(1.0 - sine * sine)
 	var focal := cosine / (1.0 / far_width - 1.0 / near_width)

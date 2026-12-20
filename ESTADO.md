@@ -1,7 +1,7 @@
 # ESTADO del proyecto
 
 Última actualización: 2026-12-20
-Versión de reglas: 2 · Versión del prototipo: 0.6.4 · Motor: Godot 4.3 stable
+Versión de reglas: 2 · Versión del prototipo: 0.6.5 · Motor: Godot 4.3 stable
 
 ## Último hito que funciona
 
@@ -191,3 +191,11 @@ prueba desde una instalación limpia de Godot 4.3. Los cuatro hitos están cubie
 - Velocidad ×1/×2 en combate; vínculo sigue las posiciones interpoladas, sin anillos de unidades caídas.
 - Forja: selecciona héroe y abre Equipo. Cada componente cuesta 2 oro, dos combinan en seis recetas. Retirar devuelve 1 oro por pieza; las fusiones conservan dos componentes y reembolsan el excedente. Filo del Ocaso añade un crítico cada cuatro básicos. El resto modifica vida, armadura, maná o ataque.
 - Las ilustraciones existentes se reutilizan: Yura tiene fotogramas propios; los demás usan poses animadas por clase, VFX y arma/aura de despertar, no nuevas hojas de animación completas.
+
+## 0.6.5 — Atrio de piedra lunar
+
+- Suelo continuo de losas irregulares sobre la ilustración original; se conserva el sello lunar y el entorno anime.
+- Superficie ampliada hasta la antigua fila ornamental (512/810 px de ancho y 391 px de profundidad en la referencia); tablero lógico inalterado de 64 casillas, líneas visibles exclusivamente durante selección/arrastre en preparación.
+- Sombras de contacto suaves, cámara recalibrada en paisaje 16:9, 20:9 y 21:9; reserva y HUD permanecen separados del campo.
+- No se modifican reglas, economía, IA, Pacto del Eclipse, Despertar ni Forja de 0.6.4.
+- Pruebas automatizadas: 196 reglas/recursos, 426 viewport, 105 HUD. Validación web táctil con Chromium, sin sustituir la prueba física Android.

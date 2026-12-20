@@ -809,6 +809,7 @@ func _drag_motion(screen: Vector2) -> void:
 		_hold_candidate = false
 	var world = _screen_to_world(screen)
 	board_view.clear_highlights()
+	board_view.set_tactical_grid(true)
 	if world == null:
 		return
 	var tile := board_view.world_to_tile(world)
@@ -900,6 +901,7 @@ func _refresh_range() -> void:
 	var unit := game_match.get_unit_by_uid(selected_uid)
 	if unit == null:
 		return
+	board_view.set_tactical_grid(true)
 	var player: AoDPlayerState = game_match.players[0]
 	for y in AoDDefs.PLAYER_ROWS:
 		for x in AoDDefs.BOARD_SIZE:

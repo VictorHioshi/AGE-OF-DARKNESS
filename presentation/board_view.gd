@@ -10,6 +10,7 @@ var bench_slots: Array = []
 var link_arc: Node3D
 var link_active := false
 var combat_active := false
+var tactical_grid: MeshInstance3D
 var _time := 0.0
 var _highlight_mesh: BoxMesh
 var _highlight_materials: Dictionary = {}
@@ -33,7 +34,7 @@ func _build_tactical_grid() -> void:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.16, 0.09, 0.20, 0.75)
+	mat.albedo_color = Color(0.76, 0.83, 0.95, 0.66)
 	mat.no_depth_test = false
 	grid.surface_begin(Mesh.PRIMITIVE_LINES, mat)
 	for i in range(9):
@@ -43,9 +44,14 @@ func _build_tactical_grid() -> void:
 		grid.surface_add_vertex(Vector3(-0.5, 0.015, x))
 		grid.surface_add_vertex(Vector3(7.5, 0.015, x))
 	grid.surface_end()
-	var node := MeshInstance3D.new()
-	node.mesh = grid
-	add_child(node)
+	tactical_grid = MeshInstance3D.new()
+	tactical_grid.mesh = grid
+	tactical_grid.hide()
+	add_child(tactical_grid)
+
+func set_tactical_grid(active: bool) -> void:
+	if is_instance_valid(tactical_grid):
+		tactical_grid.visible = active and not combat_active
 
 func _build_bench() -> void:
 	for i in AoDDefs.BENCH_SIZE:
@@ -96,6 +102,7 @@ func _highlight_material(color: Color) -> ShaderMaterial:
 
 
 func clear_highlights() -> void:
+	set_tactical_grid(false)
 	for pos in highlights:
 		var node: Node3D = highlights[pos]
 		if is_instance_valid(node):
@@ -158,6 +165,8 @@ func hide_link() -> void:
 
 func set_combat(active: bool) -> void:
 	combat_active = active
+	if active:
+		clear_highlights()
 
 
 func set_bench_highlight(index: int, color: Color) -> void:

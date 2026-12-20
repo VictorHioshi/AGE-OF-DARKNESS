@@ -22,6 +22,7 @@ var mana_bg: MeshInstance3D
 var mana_fill: MeshInstance3D
 var _hp_band := -1
 var base_ring: MeshInstance3D
+var contact_shadow: MeshInstance3D
 var faction_marker: MeshInstance3D
 var star_label: Node3D
 var visual_speed := 1.0
@@ -34,7 +35,7 @@ var seal_marker: Node3D = null
 const SPRITE_PIXEL_SIZE := 0.0034125
 const SPRITE_HEIGHT := 0.54
 const BAR_HEIGHT := 1.61
-const CAMERA_UP := Vector3(0.0, 0.827606, -0.561309)
+const CAMERA_UP := Vector3(0.0, 0.773043, -0.634354)
 
 var anim_state := "idle"
 var state_time := 0.0
@@ -169,7 +170,7 @@ func _build_bars() -> void:
 	mana_bg.hide()
 	mana_fill.hide()
 	star_label = Node3D.new()
-	star_label.rotation.x = -0.595967
+	star_label.rotation.x = -0.687172
 	add_child(star_label)
 	_draw_stars()
 	_apply_bars()
@@ -209,7 +210,7 @@ func _bar(color: Color, width: float, height: float) -> MeshInstance3D:
 	mi.mesh = mesh
 	mi.material_override = AoDMaterials.unshaded(color)
 	mi.position = CAMERA_UP * BAR_HEIGHT
-	mi.rotation.x = -0.55
+	mi.rotation.x = -0.687172
 	add_child(mi)
 	return mi
 
@@ -229,6 +230,17 @@ func _apply_bars() -> void:
 
 
 func _build_base() -> void:
+	contact_shadow = MeshInstance3D.new()
+	var shadow_quad := QuadMesh.new()
+	shadow_quad.size = Vector2(0.93, 0.64)
+	contact_shadow.mesh = shadow_quad
+	var shadow_mat := ShaderMaterial.new()
+	shadow_mat.shader = preload("res://shaders/contact_shadow.gdshader")
+	shadow_mat.render_priority = -2
+	contact_shadow.material_override = shadow_mat
+	contact_shadow.rotation.x = -PI / 2.0
+	contact_shadow.position = Vector3(0.06, -0.020, 0.035)
+	add_child(contact_shadow)
 	base_ring = MeshInstance3D.new()
 	var mesh := TorusMesh.new()
 	mesh.inner_radius = 0.16
@@ -333,6 +345,7 @@ func play_state(p_state: String) -> void:
 		"death":
 			dead = true
 			base_ring.hide()
+			contact_shadow.hide()
 			faction_marker.hide()
 			star_label.hide()
 			if seal_marker != null:
@@ -423,6 +436,7 @@ func reset_for_preparation() -> void:
 	hp_bar_bg.show()
 	hp_bar_fill.show()
 	base_ring.show()
+	contact_shadow.show()
 	faction_marker.show()
 	star_label.show()
 	if seal_marker != null:
