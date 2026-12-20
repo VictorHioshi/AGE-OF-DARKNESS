@@ -35,6 +35,57 @@ data = html.read_text(encoding="utf-8")
 marker = '<script src="index.js">'
 assert marker in data, "Godot cambió la plantilla HTML"
 data = data.replace(marker, '<script src="wasm-loader.js"></script>\n\t' + marker, 1)
+# Fullscreen is requested only from a user gesture (Android browser policy).
+fullscreen = root / "fullscreen.js"
+fullscreen.write_text("""(() => {
+  function init() {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "⛶";
+    button.title = "Pantalla completa";
+    button.setAttribute("aria-label", "Pantalla completa");
+    Object.assign(button.style, {
+      position: "fixed", right: "max(8px, env(safe-area-inset-right))",
+      bottom: "max(64px, calc(env(safe-area-inset-bottom) + 56px))",
+      zIndex: "10000", width: "44px", height: "44px",
+      border: "1px solid #a98a55", borderRadius: "9px",
+      background: "#141827dd", color: "#fff", fontSize: "24px",
+      touchAction: "manipulation", cursor: "pointer"
+    });
+    const active = () => document.fullscreenElement || document.webkitFullscreenElement;
+    const refresh = () => {
+      button.textContent = active() ? "↙" : "⛶";
+      button.title = active() ? "Salir de pantalla completa" : "Pantalla completa";
+      button.setAttribute("aria-label", button.title);
+    };
+    button.addEventListener("click", async () => {
+      try {
+        if (active()) {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exit) await exit.call(document);
+        } else {
+          const el = document.documentElement;
+          const request = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (!request) throw new Error("No compatible");
+          await request.call(el);
+          try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (_) {}
+        }
+        refresh();
+      } catch (_) {
+        button.title = "El navegador no permite pantalla completa aquí. Abre el juego en una pestaña normal.";
+        button.setAttribute("aria-label", button.title);
+        alert(button.title);
+      }
+    });
+    document.addEventListener("fullscreenchange", refresh);
+    document.addEventListener("webkitfullscreenchange", refresh);
+    document.body.appendChild(button);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();\n""", encoding="utf-8")
+assert "</body>" in data
+data = data.replace("</body>", '<script src="fullscreen.js"></script>\n</body>', 1)
 html.write_text(data, encoding="utf-8")
 wasm.unlink()
 (root / "_headers").write_text(f"""/*
