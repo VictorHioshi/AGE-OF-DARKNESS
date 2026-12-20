@@ -18,7 +18,7 @@ const GOLD := Color(0.95, 0.80, 0.35)
 static func build() -> Theme:
 	var theme := Theme.new()
 	theme.default_font = preload("res://assets/fonts/AtriumSans.ttf")
-	theme.default_font_size = 19
+	theme.default_font_size = 26
 
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = INK
@@ -109,5 +109,5 @@ static func chip(text: String, color: Color = TEXT) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_font_size_override("font_size", 22)
 	return label

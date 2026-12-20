@@ -1,7 +1,7 @@
 # ESTADO del proyecto
 
 Última actualización: 2026-12-20
-Versión de reglas: 1 · Versión del prototipo: 0.6.1 · Motor: Godot 4.3 stable
+Versión de reglas: 1 · Versión del prototipo: 0.6.2 · Motor: Godot 4.3 stable
 
 ## Último hito que funciona
 
@@ -177,3 +177,7 @@ prueba desde una instalación limpia de Godot 4.3. Los cuatro hitos están cubie
 - Escenario original con zoom sincronizado de cámara e ilustración (1,36 en preparación y 1,44 en combate); viewport expandido para móviles panorámicos.
 - HUD adaptado al ancho y centrado de reserva, diálogos y combate; héroes ilustrados ampliados, animación de ataque, marcha y lanzamiento reforzada.
 - Efecto de habilidad por evento real, sin cambios en reglas, costes, daño ni catálogo. Godot 4.3, renderizador Android Mobile y exportación web Compatibility sin hilos.
+
+## 0.6.2 — Interfaz del comandante
+- HUD propio con XP restante, oro, capacidad, vida y rival real; tienda, reserva y estadísticas táctiles legibles.
+- Héroes reducidos al 75 % de 0.6.1; barras de maná de la simulación. Equipamiento identificado como pendiente, sin economía de objetos ficticia.

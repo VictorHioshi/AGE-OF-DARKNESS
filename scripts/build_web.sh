@@ -46,6 +46,7 @@ PY
 if grep -E "SCRIPT ERROR:|Parse Error:|Shader compilation failed" "$STAGE/import.log"; then exit 1; fi
 "$GODOT" --headless --path "$STAGE" --script res://tests/test_runner.gd
 "$GODOT" --headless --path "$STAGE" --script res://tests/test_viewport.gd
+"$GODOT" --headless --path "$STAGE" --script res://tests/test_hud.gd
 mkdir -p "$STAGE/build/web"
 "$GODOT" --headless --path "$STAGE" --export-release Web "$STAGE/build/web/index.html" 2>&1 | tee "$STAGE/export.log"
 if grep -E "SCRIPT ERROR:|Parse Error:|Shader compilation failed" "$STAGE/export.log"; then exit 1; fi

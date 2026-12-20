@@ -379,8 +379,7 @@ func _process_combat(delta: float) -> void:
 			break
 	_update_battle_views(delta)
 	hud.set_timer(float(AoDDefs.MAX_COMBAT_STEPS - battle.step) * PREP_STEP)
-	hud.set_combat_stats("Ronda %d · Combate %d/%d · Vivos %d vs %d · Carga del pacto %d%%" % [
-		game_match.round_number, battle.step, AoDDefs.MAX_COMBAT_STEPS,
+	hud.set_combat_stats("Aliados %d  ·  Rivales %d  ·  Pacto del Eclipse %d%%" % [
 		battle._living_count(0), battle._living_count(1),
 		int(battle.pacts[0]["charge"]),
 	])
@@ -495,6 +494,7 @@ func _update_battle_views(delta: float) -> void:
 		view.set_moving(distance > 0.08)
 		var shield: int = unit.barrier_total()
 		view.set_hp_ratio(float(unit.hp) / float(unit.max_hp), float(shield) / float(unit.max_hp))
+		view.set_mana_ratio(float(unit.mana) / float(AoDDefs.MANA_MAX))
 		if unit.awakened and not view.awakened:
 			view.set_awakened(true)
 		# El portador del pacto conserva su marca de sello.

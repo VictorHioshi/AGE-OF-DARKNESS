@@ -18,12 +18,15 @@ var orbit: Node3D = null
 var hp_bar_bg: MeshInstance3D
 var hp_bar_fill: MeshInstance3D
 var shield_bar: MeshInstance3D
+var mana_bg: MeshInstance3D
+var mana_fill: MeshInstance3D
+var _hp_band := -1
 var base_ring: MeshInstance3D
 var seal_marker: Node3D = null
 
-const SPRITE_PIXEL_SIZE := 0.00455
-const SPRITE_HEIGHT := 0.72
-const BAR_HEIGHT := 2.01
+const SPRITE_PIXEL_SIZE := 0.0034125
+const SPRITE_HEIGHT := 0.54
+const BAR_HEIGHT := 1.53
 
 var anim_state := "idle"
 var state_time := 0.0
@@ -138,6 +141,12 @@ func _build_bars() -> void:
 	hp_bar_fill = _bar(Color(0.35, 0.85, 0.55), 0.40, 0.035)
 	shield_bar = _bar(Color(0.55, 0.75, 1.0), 0.40, 0.02)
 	shield_bar.visible = false
+	mana_bg = _bar(Color("#151426"), 0.42, 0.045)
+	mana_fill = _bar(Color("#a48df9"), 0.40, 0.033)
+	mana_bg.position.y = BAR_HEIGHT - 0.065
+	mana_fill.position.y = BAR_HEIGHT - 0.065
+	mana_bg.hide()
+	mana_fill.hide()
 	_apply_bars()
 
 
@@ -156,8 +165,8 @@ func _bar(color: Color, width: float, height: float) -> MeshInstance3D:
 func _apply_bars() -> void:
 	if hp_bar_fill == null:
 		return
-	hp_bar_fill.scale.x = 0.5
-	hp_bar_fill.position.x = -0.10
+	hp_bar_fill.scale.x = 1.0
+	hp_bar_fill.position.x = 0.0
 	shield_bar.position = Vector3(0, BAR_HEIGHT + 0.06, 0)
 	hp_bar_bg.position = Vector3(0, BAR_HEIGHT, 0)
 
@@ -226,13 +235,24 @@ func set_hp_ratio(ratio: float, shield_ratio: float = 0.0) -> void:
 	ratio = clampf(ratio, 0.0, 1.0)
 	hp_bar_fill.scale.x = maxf(0.001, ratio)
 	hp_bar_fill.position.x = -0.20 * (1.0 - ratio)
-	hp_bar_fill.material_override = AoDMaterials.unshaded(
-		Color(0.35, 0.85, 0.55) if ratio > 0.5 else (Color(0.92, 0.75, 0.25) if ratio > 0.25 else Color(0.9, 0.25, 0.3))
-	)
+	var band := 2 if ratio > 0.5 else (1 if ratio > 0.25 else 0)
+	if band != _hp_band:
+		_hp_band = band
+		hp_bar_fill.material_override = AoDMaterials.unshaded([Color(0.9, 0.25, 0.3), Color(0.92, 0.75, 0.25), Color(0.35, 0.85, 0.55)][band])
 	shield_bar.visible = shield_ratio > 0.001
 	if shield_bar.visible:
 		shield_bar.scale.x = clampf(shield_ratio, 0.001, 1.0)
 		shield_bar.position.x = -0.20 * (1.0 - clampf(shield_ratio, 0.0, 1.0))
+
+
+func set_mana_ratio(ratio: float, active: bool = true) -> void:
+	if mana_fill == null:
+		return
+	ratio = clampf(ratio, 0.0, 1.0)
+	mana_bg.visible = active and not dead
+	mana_fill.visible = active and not dead and ratio > 0.001
+	mana_fill.scale.x = maxf(0.001, ratio)
+	mana_fill.position.x = -0.20 * (1.0 - ratio)
 
 
 func play_state(p_state: String) -> void:
@@ -251,6 +271,7 @@ func play_state(p_state: String) -> void:
 			attack_side = (attack_side + 1) % 2
 		"death":
 			dead = true
+			set_mana_ratio(0.0, false)
 			death_time = 0.0
 			if hp_bar_bg != null:
 				hp_bar_bg.visible = false
@@ -314,6 +335,7 @@ func reset_for_preparation() -> void:
 	hp_bar_bg.show()
 	hp_bar_fill.show()
 	set_hp_ratio(1.0, 0.0)
+	set_mana_ratio(0.0, false)
 
 
 func _animate_common(delta: float) -> void:
