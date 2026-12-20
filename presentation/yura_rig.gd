@@ -92,8 +92,14 @@ func _part(bone: int, tint: Color) -> void:
 func _vertex(p: Vector3, n: Vector3) -> void:
 	_surface.set_color(_color)
 	_surface.set_normal(n.normalized())
-	_surface.set_bones(PackedInt32Array([_bone,0,0,0]))
-	_surface.set_weights(PackedFloat32Array([1,0,0,0]))
+	if _bone == 17:
+		# Distributed skin through the cape hinge, preventing detached panels.
+		var lower := smoothstep(.12, 1.15, 1.35 - p.y)
+		_surface.set_bones(PackedInt32Array([17,18,0,0]))
+		_surface.set_weights(PackedFloat32Array([1.0-lower,lower,0,0]))
+	else:
+		_surface.set_bones(PackedInt32Array([_bone,0,0,0]))
+		_surface.set_weights(PackedFloat32Array([1,0,0,0]))
 	_surface.add_vertex(p)
 
 func _tri(a: Vector3,b: Vector3,c: Vector3,na: Vector3 = Vector3.ZERO,nb: Vector3 = Vector3.ZERO,nc: Vector3 = Vector3.ZERO) -> void:
@@ -289,17 +295,9 @@ func _author() -> void:
 		_ellipsoid(Vector3(x*.245,.87,.023),Vector3(.034,.054,.028),12,6)
 		_part(hand,trim)
 		_ellipsoid(Vector3(x*.245,.88,.047),Vector3(.024,.025,.009),8,5)
-	# Cape: sculpted folds, two independently animated sections.
-	for i in 7:
-		var f := (i-3.0)/3.0
-		var a := f*.085+.052
-		var b := f*.14+.15
-		var c := f*.23+.26
-		var shade := DARK.lightened(.045 if i%2==0 else 0.0)
-		_part(17,shade)
-		_patch([Vector3(a-.025,1.34,-.087),Vector3(a+.025,1.34,-.087),Vector3(b+.033,.955,-.23+absf(f)*.03),Vector3(b-.033,.955,-.23+absf(f)*.03)],.009)
-		_part(18,RED_DARK.lightened(.045 if i%2==0 else 0.0))
-		_patch([Vector3(b-.033,.955,-.23+absf(f)*.03),Vector3(b+.033,.955,-.23+absf(f)*.03),Vector3(c+.043,.38+absf(f)*.12,-.33),Vector3(c-.043,.43+absf(f)*.12,-.30)],.009)
+	# A continuous floor-length mantle, with a red lining and weighted folds.
+	# No isolated stiff triangular plaques or gaps between cape bones.
+	_build_cape(trim, accent)
 	# Face, jaw sculpt and actual eyes/brows, not an untextured sphere.
 	_part(2,SKIN)
 	_loft([[1.476,.023,.031,0,.021],[1.501,.054,.055,0,.014],[1.55,.076,.069,0,.004],[1.61,.090,.078,0,0],[1.675,.087,.076,0,-.002],[1.72,.060,.064,0,-.007],[1.749,.002,.002,0,-.007]],20)
@@ -382,6 +380,39 @@ func _author() -> void:
 			_part(3 if side==-1 else 6,Color("#e85c82"))
 			_tube([Vector3(x*.218,1.36,-.006),Vector3(x*.295,1.43,-.01),Vector3(x*.31,1.51,-.026)],[.036,.026,.001],.65,5)
 
+func _cape_point(u: float, t: float, inside: bool = false) -> Vector3:
+	t = clampf(t,0.0,1.0)
+	var flare := lerpf(.145, .37 if eclipse else .31, pow(t,.78))
+	var hem := .10 + .12 * pow(absf(u),1.5)
+	var y := lerpf(1.34,hem,t)
+	var fold := sin(u*PI*3.4 + t*1.1)*(.009+.022*t)
+	var z := -.083 - .30 * pow(t,.72) + .08*u*u + fold
+	return Vector3(u*flare + .035*t, y, z+(.008 if inside else 0.0))
+
+func _build_cape(trim: Color, accent: Color) -> void:
+	var rows := 16
+	var cols := 24
+	for lining in [false,true]:
+		for j in rows:
+			var t0 := float(j)/rows
+			var t1 := float(j+1)/rows
+			for i in cols:
+				var u0 := -1.0 + 2.0*float(i)/cols
+				var u1 := -1.0 + 2.0*float(i+1)/cols
+				var a := _cape_point(u0,t0,lining)
+				var b := _cape_point(u1,t0,lining)
+				var c := _cape_point(u1,t1,lining)
+				var d := _cape_point(u0,t1,lining)
+				var hem := i==0 or i==cols-1 or j==rows-1
+				var fabric := accent.darkened(.22) if lining else Color("#321d34")
+				_part(17,trim.darkened(.18) if hem else fabric)
+				# Smooth neighboring folds; lining has the reverse normal.
+				var sign_n := 1.0 if lining else -1.0
+				var n0 := (_cape_point(u0+.012,t0,lining)-_cape_point(u0-.012,t0,lining)).cross(_cape_point(u0,t0+.005,lining)-_cape_point(u0,t0-.005,lining) if t0>.005 else _cape_point(u0,t0+.005,lining)-a).normalized()*sign_n
+				var n1 := (_cape_point(u1+.012,t1,lining)-_cape_point(u1-.012,t1,lining)).cross(_cape_point(u1,t1+.005,lining)-_cape_point(u1,t1-.005,lining)).normalized()*sign_n
+				_tri(a,b,c,n0,n0,n1)
+				_tri(a,c,d,n0,n1,n1)
+
 func _rot(i: int,x: float=0.0,y: float=0.0,z: float=0.0) -> void:
 	skeleton.set_bone_pose_rotation(i,Quaternion.from_euler(Vector3(x,y,z)))
 
@@ -415,8 +446,8 @@ func pose(state: String,state_time: float,clock: float,moving: bool,facing: floa
 	_rot(14,.18*walk)
 	_rot(15,.10*breath+.10*walk,.12*sin(clock*3.1),.08*walk+.08*attack)
 	_rot(16,.16*sin(clock*3.0),.12*walk,.12*breath)
-	_rot(17,-.05-.14*absf(walk)-.16*attack,0,.04*breath)
-	_rot(18,-.14*absf(walk),.06*walk,.06*sin(clock*3.2))
+	_rot(17,-.08-.20*absf(walk)-.19*attack,.025*breath,.035*breath)
+	_rot(18,-.16*absf(walk)-.07*cast,.08*walk,.075*sin(clock*3.2))
 	position.y = .025*absf(walk)+.033*cast+.03*awaken
 	if state == "death":
 		var t := clampf(state_time/.72,0,1)

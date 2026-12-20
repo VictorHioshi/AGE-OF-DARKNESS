@@ -113,7 +113,7 @@ func _draw() -> void:
 			draw_circle(point, 3.0, Color(color, 0.9))
 	if art != null:
 		var breathe := sin(elapsed * 2.5) * (1.0 if compact else 3.0)
-		var extent := (132.0 if compact else 332.0) + breathe
+		var extent := (116.0 if compact else 316.0) + breathe
 		var target := Rect2(center.x - extent * 0.5, center.y - extent + 5.0, extent, extent)
 		if not compact:
 			# Feathered rarity aura under the hero, not a solid tile.
@@ -130,12 +130,12 @@ func _draw() -> void:
 	if compact:
 		_caption(title, size.y - 5, 23, color.lightened(0.17))
 	else:
-		_caption(title, center.y + 40, 37, color.lightened(0.15))
-		_caption(cost, center.y + 70, 30, AoDTheme.GOLD if affordable else Color("#ff9d95"))
+		_caption(title, center.y + 40, 39, color.lightened(0.15))
+		_caption(cost, center.y + 72, 32, AoDTheme.GOLD if affordable else Color("#ff9d95"))
 		var traits := subtitle.split(" · ")
 		if traits.size() == 2:
-			_caption(traits[0], center.y + 98, 26, Color("#f0e5f2"))
-			_caption(traits[1], center.y + 125, 26, Color("#cdb8e5"))
+			_caption(traits[0], center.y + 101, 28, Color("#f0e5f2"))
+			_caption(traits[1], center.y + 130, 28, Color("#cdb8e5"))
 		else:
-			_caption(subtitle, center.y + 98, 26, Color("#f0e5f2"))
+			_caption(subtitle, center.y + 101, 28, Color("#f0e5f2"))
 		_caption(detail, center.y + 151, 23, Color("#9bf0be"))

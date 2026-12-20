@@ -3,6 +3,8 @@ class_name AoDBoardView extends Node3D
 ## La lógica de casillas, reserva y vínculo conserva sus coordenadas.
 
 const TILE := 1.0
+const X_SPACING := 1.26
+const X_CENTER := 3.46
 
 var tiles: Dictionary = {}
 var highlights: Dictionary = {}
@@ -18,7 +20,7 @@ var _highlight_materials: Dictionary = {}
 
 func _ready() -> void:
 	_highlight_mesh = BoxMesh.new()
-	_highlight_mesh.size = Vector3(0.94, 0.02, 0.94)
+	_highlight_mesh.size = Vector3(0.94 * X_SPACING, 0.02, 0.94)
 	_build_tactical_grid()
 	_build_bench()
 	link_arc = Node3D.new()
@@ -39,10 +41,10 @@ func _build_tactical_grid() -> void:
 	grid.surface_begin(Mesh.PRIMITIVE_LINES, mat)
 	for i in range(9):
 		var x := float(i) - 0.5
-		grid.surface_add_vertex(Vector3(x, 0.015, -0.5))
-		grid.surface_add_vertex(Vector3(x, 0.015, 7.5))
-		grid.surface_add_vertex(Vector3(-0.5, 0.015, x))
-		grid.surface_add_vertex(Vector3(7.5, 0.015, x))
+		grid.surface_add_vertex(Vector3(world_x(x), 0.015, -0.5))
+		grid.surface_add_vertex(Vector3(world_x(x), 0.015, 7.5))
+		grid.surface_add_vertex(Vector3(world_x(-0.5), 0.015, x))
+		grid.surface_add_vertex(Vector3(world_x(7.5), 0.015, x))
 	grid.surface_end()
 	tactical_grid = MeshInstance3D.new()
 	tactical_grid.mesh = grid
@@ -73,16 +75,24 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- API
 
+static func world_x(x: float) -> float:
+	return X_CENTER + (x - X_CENTER) * X_SPACING
+
+
+static func logical_x(x: float) -> float:
+	return X_CENTER + (x - X_CENTER) / X_SPACING
+
+
 func tile_world(pos: Vector2i) -> Vector3:
-	return Vector3(float(pos.x), 0.04, float(pos.y))
+	return Vector3(world_x(float(pos.x)), 0.04, float(pos.y))
 
 
 func bench_world(index: int) -> Vector3:
-	return Vector3(float(index), 0.04, 8.45)
+	return Vector3(world_x(float(index)), 0.04, 8.45)
 
 
 func world_to_tile(world: Vector3) -> Vector2i:
-	var x := int(roundf(world.x))
+	var x := int(roundf(logical_x(world.x)))
 	var y := int(roundf(world.z))
 	return Vector2i(x, y) if AoDDefs.in_board(Vector2i(x, y)) else Vector2i(-1, -1)
 
@@ -90,7 +100,7 @@ func world_to_tile(world: Vector3) -> Vector2i:
 func world_to_bench(world: Vector3) -> int:
 	if world.z < 7.9 or world.z > 9.0:
 		return -1
-	var index := int(roundf(world.x))
+	var index := int(roundf(logical_x(world.x)))
 	return index if index >= 0 and index < AoDDefs.BENCH_SIZE else -1
 
 

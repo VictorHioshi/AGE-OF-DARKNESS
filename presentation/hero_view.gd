@@ -12,7 +12,7 @@ var awakened: bool = false
 
 var anime_sprite: AnimatedSprite3D
 var yura_rig: AoDYuraRig
-static var use_yura_3d := true
+static var use_yura_3d := false
 var model_root: Node3D
 var aura: Node3D = null
 var orbit: Node3D = null
@@ -37,7 +37,8 @@ var seal_marker: Node3D = null
 
 const SPRITE_PIXEL_SIZE := 0.0034125
 const SPRITE_HEIGHT := 0.54
-const BAR_HEIGHT := 1.61
+const BAR_HEIGHT := 1.22
+const BOARD_MODEL_SCALE := 0.75
 const CAMERA_UP := Vector3(0.0, 0.773043, -0.634354)
 
 var anim_state := "idle"
@@ -145,9 +146,9 @@ func _setup_anime_sprite() -> void:
 func _scale_for_star() -> float:
 	# Escala constante entre poses; ligero crecimiento por estrellas.
 	match star:
-		2: return 1.5
-		3: return 1.56
-		_: return 1.44
+		2: return 1.5 * BOARD_MODEL_SCALE
+		3: return 1.56 * BOARD_MODEL_SCALE
+		_: return 1.44 * BOARD_MODEL_SCALE
 
 
 func set_star(p_star: int) -> void:
@@ -245,7 +246,7 @@ func _apply_bars() -> void:
 func _build_base() -> void:
 	contact_shadow = MeshInstance3D.new()
 	var shadow_quad := QuadMesh.new()
-	shadow_quad.size = Vector2(0.93, 0.64)
+	shadow_quad.size = Vector2(0.74, 0.52)
 	contact_shadow.mesh = shadow_quad
 	var shadow_mat := ShaderMaterial.new()
 	shadow_mat.shader = preload("res://shaders/contact_shadow.gdshader")
@@ -256,8 +257,8 @@ func _build_base() -> void:
 	add_child(contact_shadow)
 	base_ring = MeshInstance3D.new()
 	var mesh := TorusMesh.new()
-	mesh.inner_radius = 0.16
-	mesh.outer_radius = 0.21
+	mesh.inner_radius = 0.14
+	mesh.outer_radius = 0.18
 	mesh.rings = 20
 	base_ring.mesh = mesh
 	var color := Color(0.25, 0.65, 0.95) if side == 0 else Color(0.85, 0.25, 0.35)
@@ -267,8 +268,8 @@ func _build_base() -> void:
 	add_child(base_ring)
 	evolution_ring = MeshInstance3D.new()
 	var rim := TorusMesh.new()
-	rim.inner_radius = 0.245
-	rim.outer_radius = 0.27
+	rim.inner_radius = 0.21
+	rim.outer_radius = 0.23
 	rim.rings = 16
 	rim.ring_segments = 8
 	evolution_ring.mesh = rim

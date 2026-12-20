@@ -856,7 +856,7 @@ func _hero_at_screen(screen: Vector2) -> AoDUnit:
 		if view == null or not view.visible:
 			continue
 		var feet := camera.unproject_position(view.global_position)
-		var head := camera.unproject_position(view.global_position + AoDHeroView.CAMERA_UP * 1.5)
+		var head := camera.unproject_position(view.global_position + AoDHeroView.CAMERA_UP * (AoDHeroView.BAR_HEIGHT + 0.12))
 		var height := feet.y - head.y
 		if Rect2(Vector2(feet.x - height * 0.32, head.y), Vector2(height * 0.64, height + 9.0)).has_point(screen):
 			var distance := camera.global_position.distance_to(view.global_position)
@@ -956,7 +956,7 @@ func _apply_graphics_profile() -> void:
 	if menu == null:
 		return
 	var profile := str(menu.settings.get("profile", "alto"))
-	AoDHeroView.use_yura_3d = profile != "bajo"
+	AoDHeroView.use_yura_3d = bool(menu.settings.get("yura_3d", false)) and profile != "bajo"
 	for view in hero_views.values():
 		view.refresh_visual_mode()
 	for view in menu_views:

@@ -15,6 +15,7 @@ func run() -> Dictionary:
 			else:
 				failed += 1
 				messages.append("Textura no válida: " + path)
+	AoDHeroView.use_yura_3d = true
 	var piece := AoDHeroView.new()
 	piece.setup("yura", 1, 0)
 	piece.play_state("death")
@@ -55,5 +56,6 @@ func run() -> Dictionary:
 		else:
 			failed += 1
 			messages.append("Yura 3D: comprobación %d fallida" % i)
+	AoDHeroView.use_yura_3d = false
 	piece.free()
 	return {"passed": passed, "failed": failed, "messages": messages}

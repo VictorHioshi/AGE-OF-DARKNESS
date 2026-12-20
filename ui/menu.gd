@@ -25,6 +25,7 @@ var settings: Dictionary = {
 	"reduce_flash": false,
 	"vibration": true,
 	"profile": "alto",
+	"yura_3d": false,
 	"key_reroll": KEY_R,
 	"key_xp": KEY_X,
 	"key_lock": KEY_L,
@@ -92,7 +93,7 @@ func _build_title() -> void:
 	title_box.add_child(subtitle)
 
 	var tagline := Label.new()
-	tagline.text = "Fortaleza de la Luna Roja · Versión 0.7.0"
+	tagline.text = "Fortaleza de la Luna Roja · Versión 0.7.1"
 	tagline.add_theme_font_size_override("font_size", 18)
 	tagline.add_theme_color_override("font_color", AoDTheme.TEXT_DIM)
 	title_box.add_child(tagline)
@@ -189,7 +190,7 @@ func _build_settings() -> void:
 	vbox.add_child(profile_row)
 	profile_row.add_child(AoDTheme.chip("Perfil gráfico"))
 	var option := OptionButton.new()
-	for label in ["Alto · 3D", "Medio · 3D", "Bajo · 2D"]:
+	for label in ["Alto", "Medio", "Bajo"]:
 		option.add_item(label)
 	option.item_selected.connect(func(index):
 		settings["profile"] = ["alto", "medio", "bajo"][index]
@@ -197,6 +198,12 @@ func _build_settings() -> void:
 		settings_changed.emit())
 	profile_row.add_child(option)
 	_panels.append(option)
+
+	var yura_option := CheckBox.new()
+	yura_option.text = "Yura 3D experimental"
+	yura_option.toggled.connect(func(on): settings["yura_3d"] = on; save_settings(); settings_changed.emit())
+	vbox.add_child(yura_option)
+	_panels.append(yura_option)
 
 	vbox.add_child(HSeparator.new())
 	var keys_title := Label.new()
@@ -279,7 +286,7 @@ func _apply_settings() -> void:
 	var index := 0
 	for node in _panels:
 		if node is CheckBox:
-			node.button_pressed = bool(settings["reduce_flash"]) if index == 0 else bool(settings["vibration"])
+			node.set_pressed_no_signal(bool(settings["reduce_flash"]) if index == 0 else (bool(settings["vibration"]) if index == 1 else bool(settings["yura_3d"])))
 		elif node is OptionButton:
 			node.selected = ["alto", "medio", "bajo"].find(str(settings["profile"]))
 		index += 1

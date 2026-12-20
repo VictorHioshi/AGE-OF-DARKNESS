@@ -1,7 +1,7 @@
 # ESTADO del proyecto
 
 Última actualización: 2026-12-20
-Versión de reglas: 2 · Versión del prototipo: 0.7.0 · Motor: Godot 4.3 stable
+Versión de reglas: 2 · Versión del prototipo: 0.7.1 · Motor: Godot 4.3 stable
 
 ## Último hito que funciona
 
@@ -216,3 +216,10 @@ prueba desde una instalación limpia de Godot 4.3. Los cuatro hitos están cubie
 - Poses procedurales articuladas de espera, marcha, ataque, lanzamiento, impacto, Despertar y caída. Se respetan la duración de eventos, x1/x2, selección y las reglas de combate. El suelo ilustrado conserva sombras de contacto.
 - El resultado es un primer modelo estilizado de baja geometría, no una escultura comercial: pesos rígidos por segmento, sin texturas faciales pintadas de alta resolución ni animaciones capturadas. Los otros once héroes mantienen su arte 2.5D.
 - 206 comprobaciones de reglas/recursos, 426 de encuadre, 117 de HUD; validación táctil en navegador. No se ha probado en un teléfono físico.
+
+
+## 0.7.1 — Arena panorámica y dirección artística
+- Separación horizontal de las 64 casillas +26%, cámara +4.6% en preparación y +6.3% en combate; ampliación proyectada sin agrandar los héroes. El fondo y la selección usan la misma transformación.
+- Héroes del campo -25% en escala, HP/maná/estrellas y hitbox ajustados. Tienda y reserva más separadas, nombres y precios más grandes.
+- Yura ilustrada 2.5D por defecto; el modelo tridimensional se puede activar en Ajustes > Yura 3D experimental (perfiles alto/medio). La capa continua está ponderada entre dos huesos, con forro rojo, ribete y ondulación. No es una malla esculpida comercial; se conserva el estilo ilustrado hasta obtener un modelo de mayor calidad.
+- Conserva las reglas, equipamiento, Pacto del Eclipse, exportación y recursos originales.

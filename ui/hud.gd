@@ -129,11 +129,11 @@ func _ready() -> void:
 func _fit_layout() -> void:
 	var extra := root.size - Vector2(1920, 1080)
 	# Five open-air display stands aligned to the central illustrated courtyard.
-	shop_panel.size = Vector2(1180, 474)
-	shop_panel.position = Vector2((root.size.x - shop_panel.size.x) * 0.5, root.size.y * 0.245)
+	shop_panel.size = Vector2(1400, 474)
+	shop_panel.position = Vector2((root.size.x - shop_panel.size.x) * 0.5, root.size.y * 0.242)
 	dock.size = Vector2(minf(root.size.x - 24, 1510), dock.get_combined_minimum_size().y)
 	dock.position = Vector2((root.size.x - dock.size.x) * 0.5, root.size.y - dock.size.y - 10)
-	bench_panel.size = Vector2(1260, bench_panel.get_combined_minimum_size().y)
+	bench_panel.size = Vector2(1400, bench_panel.get_combined_minimum_size().y)
 	bench_panel.position = Vector2((root.size.x - bench_panel.size.x) * 0.5, dock.position.y - bench_panel.size.y - 8)
 	combat_bar.position = Vector2(500 + extra.x * 0.5, root.size.y - 100)
 	training_panel.position.x = root.size.x - maxf(398, training_panel.get_combined_minimum_size().x) - 12
