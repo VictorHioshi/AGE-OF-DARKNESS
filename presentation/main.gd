@@ -299,6 +299,8 @@ func _finish_prep() -> void:
 		return
 	# El bot completa su preparación aunque el jugador pulse Listo de inmediato.
 	bot.act(game_match)
+	# Reconcile views after the AI purchases/deploys, before freezing combat.
+	_refresh_prep_views()
 	AoDPhases.lock_formation(game_match)
 	battle = AoDBattle.create_from_snapshot(game_match.battle_snapshot)
 	event_index = 0
@@ -326,6 +328,7 @@ func _refresh_battle_views_start() -> void:
 			if not hero_views.has(u.uid):
 				continue
 			var view: AoDHeroView = hero_views[u.uid]
+			view.visible = u.is_deployed()
 			view.set_hp_ratio(1.0, 0.0)
 			view.set_awakened(false)
 			view.dead = false
@@ -610,7 +613,7 @@ func _refresh_prep_views() -> void:
 			var view: AoDHeroView = hero_views[u.uid]
 			view.set_star(u.star)
 			view.position = _unit_world(u)
-			view.visible = true
+			view.visible = side == 0 or u.is_deployed()
 			view.set_seal_marker(u.uid == player.seal_uid)
 	for uid in hero_views.keys():
 		if not seen.has(uid):
