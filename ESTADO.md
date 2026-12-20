@@ -1,0 +1,157 @@
+# ESTADO del proyecto
+
+Última actualización: 2026-12-20
+Versión de reglas: 1 · Versión del prototipo: 0.4.0 · Motor: Godot 4.3 stable
+
+## Último hito que funciona
+
+**Hito 4 — Entrega para Android y PC (código fuente).** El proyecto se abre, importa, ejecuta y
+prueba desde una instalación limpia de Godot 4.3. Los cuatro hitos están cubiertos en el código:
+
+1. **Primera pelea**: Atrio de la Luna Rota, Yura e Iori contra dos guardianes, combate real,
+   pacto en ambas posiciones y reinicio sin cerrar el juego.
+2. **Partida completa**: tienda, economía, niveles, reserva, fusiones, bot, fases, vida, resultados
+   y revancha. Yura, Iori, Sair y Rika son funcionales desde el primer hito.
+3. **Contenido del prototipo**: las doce unidades, sus doce habilidades, las siete sinergias, el
+   aspecto de cada evolución, los cuatro patrones de Burst y el registro de eventos.
+4. **Entrega**: interacción táctil (objetivo 48 dp), guardado, pausa, sonido, perfiles gráficos y
+   ajustes de exportación sin secretos.
+
+## Funcionalidades implementadas
+
+### Dominio (`core/`)
+- Partida local contra bot, 100 de vida por bando, tablero 8 × 8, filas 4-7 para el jugador y 0-3
+  para el rival.
+- Economía: 6 de oro iniciales, tienda de cinco ofertas, actualización por 2, bloqueo con consumo
+  al abrir, compra de 4 XP por 4 de oro, subidas encadenadas con excedente, interés
+  `min(5, ⌊oro/10⌋)` antes de ingresos, +2 XP por ronda y bono de +1 al ganador.
+- Probabilidades de tienda 65/30/5, 45/40/15 y 25/45/30 por nivel, con sorteo uniforme por coste.
+- Reserva de ocho huecos, despliegue limitado por nivel (máximo ocho), intercambios y retorno.
+- Fusiones encadenadas hasta 3★ con destino priorizado (portador del sello → desplegada → menor
+  índice de reserva), conservación del sello y simulación previa de compra con reserva llena.
+- Sinergias por identidades distintas: facciones 2/4 y clases 2/3, con tramo más alto alcanzado.
+- Comandos con ID único, actor, ronda y fase; rechazo de duplicados, caducados e ilegales sin
+  mutar el estado. Registro de comandos y eventos para repetición.
+- Fases: preparación, bloqueo, combate y resolución; daño `4 + ronda + 2 × supervivientes`,
+  empate a `3 + ronda`, vida mínima cero, liquidación única y final por vida en la ronda 15.
+- Guardado en `user://` con versión y escritura segura (ConfigFile + JSON).
+
+### Combate (`combat/`)
+- Simulación a pasos fijos de 50 ms (20 pasos/s), tope de 900 pasos, reloj separado del render.
+- Navegación BFS en cuatro direcciones, reserva de casillas con prioridad alternada por paso y ID,
+  un paso cada 5 pasos y recálculo de rutas bloqueadas.
+- Selección de objetivos por menos pasos para entrar en rango, menor porcentaje de vida y menor ID;
+  conservación del blanco mientras sea válido y alcanzable.
+- Daño `floor(bruto × 100 / (100 + armadura))` con mínimo 1; barreras ordenadas por caducidad;
+  curación limitada a la vida máxima; efectos temporales que renuevan sin acumular.
+- Maná: 20 por básico acertado, 10 por acción enemiga que quite vida (una vez por acción y
+  receptor), habilidad prioritaria al llegar a 100 y consumo solo con objetivo válido.
+- Las doce habilidades originales, incluidas zonas persistentes, aturdimiento, reducción de
+  armadura, robo de vida y curación.
+- Pacto del Eclipse: sello único por bando, vínculo ortogonal de facción, 20 de carga por acción
+  básica conectada (una vez por acción), despertar automático al llegar a 100 si el portador vive,
+  una vez por bando y combate, y cuatro patrones de Burst por clase.
+
+### Bot (`ai/`)
+- Usa los mismos comandos, costes y límites que el jugador; sin oro extra ni lectura de ofertas
+  futuras. Compras limitadas por ronda, experiencia, actualización, colocación por filas
+  (guardianes delante, tiradores detrás), búsqueda de pareja para el sello y registro de motivos.
+
+### Presentación (`presentation/`, `ui/`)
+- Atrio de la Luna Rota: obsidiana azul con juntas de latón, luna de porcelana partida, estandartes,
+  ruinas animadas, motas de polvo y fragmentos del eclipse que se alinean al empezar el combate.
+- Cámara ortográfica elevada en tres cuartos con encuadre que mantiene visibles las cuatro
+  esquinas y deja libres las casillas.
+- Héroes articulados procedurales con cel shading, contorno selectivo, proporciones de siete
+  cabezas, armas ancladas a la mano y evolución visual por estrellas (hombrera de porcelana,
+  media luna en la guarda, segunda hoja y fragmentos orbitales en Yura).
+- Animación procedural: reposo, desplazamiento, ataque, habilidad, daño, caída y despertar.
+- VFX: cortes, impactos, curación, barreras, aturdimiento, zonas, vínculo y despertar.
+- Audio original sintetizado (compra, venta, fusión, vínculo, despertar, impacto, arco, victoria,
+  derrota, ronda, error y colocación) con volumen configurable.
+- Interfaz en español: franja superior (vidas, ronda, fase, reloj, oro, nivel), sinergias
+  plegables, reserva, tienda con retrato/coste/clase/facción/aviso de fusión, ficha de unidad,
+  pistas descartables, resultado de ronda con daño y despertares, entrenamiento y ajustes.
+- Arrastrar y soltar, tocar y destino, ficha con clic derecho o toque largo, confirmación de venta
+  de piezas evolucionadas, atajos configurables y respeto de áreas seguras.
+
+### Pruebas (`tests/`)
+- Ejecutor headless con código de salida distinto de cero ante cualquier fallo.
+- Suites de datos, economía, fusiones, formación, pacto, combate, repetición y prueba prolongada.
+- Prueba prolongada: 100 partidas bot contra bot con semillas registradas; todas terminan, ninguna
+  casilla contiene dos unidades, el oro nunca es negativo y cada ronda se liquida una sola vez.
+- Herramienta de captura (`tests/capture.tscn`) para verificación visual con xvfb.
+
+## Errores conocidos
+
+- **Binarios generados en este entorno, no instalados en dispositivo**: se instalaron las
+  plantillas de exportación 4.3 y se generaron `build/windows/age-of-darkness.exe` (con su `.pck`)
+  y `build/android/age-of-darkness.apk` (firmado con un almacén de depuración local, no incluido).
+  El ejecutable de Windows es un PE32+ válido producido por el exportador oficial y el APK verifica
+  firma y manifiesto (`com.aod.autochess`, minSdk 21) con `apksigner` y `aapt`; **no se han instalado
+  ni arrancado en un dispositivo real**, que queda pendiente.
+- **Rendimiento móvil no medido**: no se dispone de dispositivo ni emulador Android. Quedan
+  pendientes el FPS mediano y el percentil 95 en 8 contra 8 con habilidades simultáneas.
+- **Arte provisional**: los modelos son piezas estilizadas generadas en el motor. La silueta, el
+  arma y la paleta distinguen a cada héroe, pero no sustituyen a modelado final.
+- **Retratos generados**: los bustos de tienda son ilustraciones procedurales simples.
+- **Sin música**: solo efectos de sonido; la banda sonora queda pendiente.
+- **El bot no reordena piezas ya desplegadas**: coloca desde la reserva y marca el sello, pero no
+  reubica unidades veteranas para mejorar sinergias.
+- **El guardado se escribe al cerrar la aplicación y al cambiar de ronda**; no hay menú de pausa
+  con guardado manual.
+
+## Tareas pendientes (ordenadas)
+
+1. Instalar y arrancar el APK ya generado en un dispositivo Android real; repetir la prueba con el
+   ejecutable de Windows en un PC.
+2. Medir rendimiento en Android de gama media (8 contra 8, habilidades simultáneas): FPS mediano,
+   percentil 95, memoria y pausas; ajustar partículas y sombras según el perfil.
+3. Sustituir los modelos provisionales por modelos finales articulados con esqueleto y animaciones
+   importadas, manteniendo la interfaz de `AoDHeroView`.
+4. Añadir música original y mezclar el bus de música.
+5. Reordenación de piezas del bot y política de reserva de oro más fina.
+6. Partidas de ocho jugadores, siete bots locales, cuarenta héroes, objetos, incursiones y PvP con
+   servidor autoritativo (fuera del menú jugable hasta que funcionen).
+7. Menú de pausa con guardado manual y reanudación explícita.
+
+## Comandos realmente ejecutados y resultados
+
+| Comando | Resultado |
+| --- | --- |
+| `godot --headless --path . --import` | Importación limpia sin errores; caché de clases generada |
+| `godot --headless --path . --script res://tests/test_runner.gd` | **73 pruebas aprobadas, 0 fallidas** (incluye 100 partidas bot contra bot) |
+| `AOD_SUITE=test_pact godot --headless --path . --script res://tests/test_runner.gd` | 9 pruebas del pacto aprobadas; despertar en el paso 37 |
+| `xvfb-run godot --path . --rendering-driver opengl3 res://tests/capture.tscn` | 7 capturas reales (menú, preparación, combate, despertar, resultado) |
+| `godot --headless --path . --export-debug "Windows Desktop" build/windows/age-of-darkness.exe` | Ejecutable PE32+ x86-64 generado (84 MB) con su `.pck` |
+| `godot --headless --path . --export-debug "Android" build/android/age-of-darkness.apk` | APK firmado generado (48 MB), verificado con `apksigner` y `aapt` |
+| Verificación desde el ZIP extraído | `--import` + suite completa: 73 aprobadas, 0 fallidas |
+
+## Punto exacto de continuación
+
+1. Abre el proyecto en Godot 4.3 y ejecuta `godot --headless --path . --import` seguido de
+   `godot --headless --path . --script res://tests/test_runner.gd`.
+2. Instala el APK generado en un dispositivo y ábrelo; si falla, revisa los ajustes de exportación
+   del README (plantillas 4.3 y almacén de depuración).
+3. Mide el rendimiento en el dispositivo y anota los valores en este archivo.
+4. Para continuar el contenido, empieza por `data/hero_data.gd` y `combat/abilities.gd`; no hace
+   falta tocar la tienda ni el simulador.
+
+## Archivos terminados
+
+- Núcleo: `core/defs.gd`, `core/unit.gd`, `core/shop_offer.gd`, `core/player_state.gd`,
+  `core/board.gd`, `core/shop.gd`, `core/synergies.gd`, `core/fusion.gd`, `core/match_state.gd`,
+  `core/commands.gd`, `core/phases.gd`, `core/replay.gd`.
+- Combate: `combat/battle_unit.gd`, `combat/navigation.gd`, `combat/abilities.gd`,
+  `combat/battle.gd`.
+- Datos: `data/hero_data.gd`.
+- Bot: `ai/bot.gd`.
+- Presentación: `presentation/main.gd`, `board_view.gd`, `hero_factory.gd`, `hero_view.gd`,
+  `vfx.gd`, `audio.gd`, `camera_rig.gd`, `materials.gd`.
+- Interfaz: `ui/theme.gd`, `ui/hud.gd`, `ui/menu.gd`.
+- Escena y shaders: `scenes/main.tscn`, `shaders/cel.gdshader`, `outline.gdshader`,
+  `additive.gdshader`.
+- Recursos: `audio/*.wav`, `audio/default_bus_layout.tres`, `assets/portraits/*.png`, `icon.svg`.
+- Pruebas: `tests/test_runner.gd` y `tests/cases/*.gd`, más `tests/capture.gd` y
+  `tests/flow_capture.gd` para verificación visual.
+- Documentación: `README.md`, `ESTADO.md`, `LICENCIAS.md`, `.gitignore`, `export_presets.cfg`.

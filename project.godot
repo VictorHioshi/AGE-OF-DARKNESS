@@ -1,0 +1,40 @@
+; Engine configuration file.
+; Age of Darkness: Auto Chess - Godot 4.3
+
+config_version=5
+
+[application]
+
+config/name="Age of Darkness: Auto Chess"
+config/description="Estrategia automática de fantasía oscura anime. Duelo del Eclipse: 8x8, 12 héroes, sinergias y el Pacto del Eclipse."
+config/version="0.4.0"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.3", "Mobile")
+config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.043, 0.047, 0.078, 1)
+boot_splash/show_image=false
+
+[audio]
+
+buses/default_bus_layout="res://audio/default_bus_layout.tres"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[filesystem]
+
+import/blender/enabled=false
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=1
