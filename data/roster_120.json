@@ -1,0 +1,966 @@
+{
+  "version": 1,
+  "estado": "catalogo de expansion; no altera la tienda activa",
+  "heroes": [
+    {
+      "id": "iori",
+      "nombre": "Iori",
+      "faccion": "Abisales",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "existente"
+    },
+    {
+      "id": "yura",
+      "nombre": "Yura",
+      "faccion": "Abisales",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "existente"
+    },
+    {
+      "id": "veyra",
+      "nombre": "Veyra",
+      "faccion": "Abisales",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "existente"
+    },
+    {
+      "id": "kael",
+      "nombre": "Kael",
+      "faccion": "Abisales",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "existente"
+    },
+    {
+      "id": "nyx",
+      "nombre": "Nyx",
+      "faccion": "Abisales",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "morgath",
+      "nombre": "Morgath",
+      "faccion": "Abisales",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "lilith",
+      "nombre": "Lilith",
+      "faccion": "Abisales",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "azrhael",
+      "nombre": "Azrhael",
+      "faccion": "Abisales",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "sena",
+      "nombre": "Sena",
+      "faccion": "Celestiales",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "existente"
+    },
+    {
+      "id": "ruen",
+      "nombre": "Ruen",
+      "faccion": "Celestiales",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "existente"
+    },
+    {
+      "id": "airi",
+      "nombre": "Airi",
+      "faccion": "Celestiales",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "existente"
+    },
+    {
+      "id": "orien",
+      "nombre": "Orien",
+      "faccion": "Celestiales",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "existente"
+    },
+    {
+      "id": "selene",
+      "nombre": "Selene",
+      "faccion": "Celestiales",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "seraphiel",
+      "nombre": "Seraphiel",
+      "faccion": "Celestiales",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "astraya",
+      "nombre": "Astraya",
+      "faccion": "Celestiales",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "aetherion",
+      "nombre": "Aetherion",
+      "faccion": "Celestiales",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "nami",
+      "nombre": "Nami",
+      "faccion": "Espectrales",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "existente"
+    },
+    {
+      "id": "sair",
+      "nombre": "Sair",
+      "faccion": "Espectrales",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "existente"
+    },
+    {
+      "id": "rika",
+      "nombre": "Rika",
+      "faccion": "Espectrales",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "existente"
+    },
+    {
+      "id": "eiden",
+      "nombre": "Eiden",
+      "faccion": "Espectrales",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "existente"
+    },
+    {
+      "id": "noctis",
+      "nombre": "Noctis",
+      "faccion": "Espectrales",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "vespera",
+      "nombre": "Vespera",
+      "faccion": "Espectrales",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "mortheus",
+      "nombre": "Mortheus",
+      "faccion": "Espectrales",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "thanarion",
+      "nombre": "Thanarion",
+      "faccion": "Espectrales",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "draven",
+      "nombre": "Draven",
+      "faccion": "Dracónicos",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "ryuka",
+      "nombre": "Ryuka",
+      "faccion": "Dracónicos",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "ignar",
+      "nombre": "Ignar",
+      "faccion": "Dracónicos",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "valther",
+      "nombre": "Valther",
+      "faccion": "Dracónicos",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "shyra",
+      "nombre": "Shyra",
+      "faccion": "Dracónicos",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "baharon",
+      "nombre": "Baharon",
+      "faccion": "Dracónicos",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "zerynth",
+      "nombre": "Zerynth",
+      "faccion": "Dracónicos",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "azhard",
+      "nombre": "Azhard",
+      "faccion": "Dracónicos",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "nex",
+      "nombre": "Nex",
+      "faccion": "Tecnomantes",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "kira",
+      "nombre": "Kira",
+      "faccion": "Tecnomantes",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "volt",
+      "nombre": "Volt",
+      "faccion": "Tecnomantes",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "axion",
+      "nombre": "Axion",
+      "faccion": "Tecnomantes",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "cyra",
+      "nombre": "Cyra",
+      "faccion": "Tecnomantes",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "omega",
+      "nombre": "Omega",
+      "faccion": "Tecnomantes",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "xelion",
+      "nombre": "Xelion",
+      "faccion": "Tecnomantes",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "deus_prime",
+      "nombre": "Deus Prime",
+      "faccion": "Tecnomantes",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "gaia",
+      "nombre": "Gaia",
+      "faccion": "Primordiales",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "teron",
+      "nombre": "Teron",
+      "faccion": "Primordiales",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "flora",
+      "nombre": "Flora",
+      "faccion": "Primordiales",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "sylvara",
+      "nombre": "Sylvara",
+      "faccion": "Primordiales",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "grom",
+      "nombre": "Grom",
+      "faccion": "Primordiales",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "titania",
+      "nombre": "Titania",
+      "faccion": "Primordiales",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "eldrak",
+      "nombre": "Eldrak",
+      "faccion": "Primordiales",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "origin",
+      "nombre": "Origin",
+      "faccion": "Primordiales",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "yuki",
+      "nombre": "Yuki",
+      "faccion": "Glaciales",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "frey",
+      "nombre": "Frey",
+      "faccion": "Glaciales",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "neva",
+      "nombre": "Neva",
+      "faccion": "Glaciales",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "glacius",
+      "nombre": "Glacius",
+      "faccion": "Glaciales",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "eira",
+      "nombre": "Eira",
+      "faccion": "Glaciales",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "skadia",
+      "nombre": "Skadia",
+      "faccion": "Glaciales",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "boreas",
+      "nombre": "Boreas",
+      "faccion": "Glaciales",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "nivareth",
+      "nombre": "Nivareth",
+      "faccion": "Glaciales",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "pyra",
+      "nombre": "Pyra",
+      "faccion": "Infernal",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "dantek",
+      "nombre": "Dantek",
+      "faccion": "Infernal",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "ember",
+      "nombre": "Ember",
+      "faccion": "Infernal",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "ignatia",
+      "nombre": "Ignatia",
+      "faccion": "Infernal",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "vulkar",
+      "nombre": "Vulkar",
+      "faccion": "Infernal",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "ifryon",
+      "nombre": "Ifryon",
+      "faccion": "Infernal",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "malzara",
+      "nombre": "Malzara",
+      "faccion": "Infernal",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "ragnarok",
+      "nombre": "Ragnarok",
+      "faccion": "Infernal",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "raiko",
+      "nombre": "Raiko",
+      "faccion": "Tempestarios",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "zephyr",
+      "nombre": "Zephyr",
+      "faccion": "Tempestarios",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "raina",
+      "nombre": "Raina",
+      "faccion": "Tempestarios",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "raiden",
+      "nombre": "Raiden",
+      "faccion": "Tempestarios",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "storma",
+      "nombre": "Storma",
+      "faccion": "Tempestarios",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "aeralis",
+      "nombre": "Aeralis",
+      "faccion": "Tempestarios",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "thundar",
+      "nombre": "Thundar",
+      "faccion": "Tempestarios",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "tempestrion",
+      "nombre": "Tempestrion",
+      "faccion": "Tempestarios",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "mizu",
+      "nombre": "Mizu",
+      "faccion": "Oceánicos",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "nerea",
+      "nombre": "Nerea",
+      "faccion": "Oceánicos",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "kairos",
+      "nombre": "Kairos",
+      "faccion": "Oceánicos",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "thalassa",
+      "nombre": "Thalassa",
+      "faccion": "Oceánicos",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "nerion",
+      "nombre": "Nerion",
+      "faccion": "Oceánicos",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "maridia",
+      "nombre": "Maridia",
+      "faccion": "Oceánicos",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "tritaros",
+      "nombre": "Tritaros",
+      "faccion": "Oceánicos",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "leviathor",
+      "nombre": "Leviathor",
+      "faccion": "Oceánicos",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "luna",
+      "nombre": "Luna",
+      "faccion": "Astrales",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "astra",
+      "nombre": "Astra",
+      "faccion": "Astrales",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "solen",
+      "nombre": "Solen",
+      "faccion": "Astrales",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "cosmia",
+      "nombre": "Cosmia",
+      "faccion": "Astrales",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "orionis",
+      "nombre": "Orionis",
+      "faccion": "Astrales",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "nebula",
+      "nombre": "Nebula",
+      "faccion": "Astrales",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "solaris",
+      "nombre": "Solaris",
+      "faccion": "Astrales",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "cosmion",
+      "nombre": "Cosmion",
+      "faccion": "Astrales",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "vladek",
+      "nombre": "Vladek",
+      "faccion": "Sanguinarios",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "carmilla",
+      "nombre": "Carmilla",
+      "faccion": "Sanguinarios",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "vayne",
+      "nombre": "Vayne",
+      "faccion": "Sanguinarios",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "scarlet",
+      "nombre": "Scarlet",
+      "faccion": "Sanguinarios",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "drakos",
+      "nombre": "Drakos",
+      "faccion": "Sanguinarios",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "bloodria",
+      "nombre": "Bloodria",
+      "faccion": "Sanguinarios",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "alucen",
+      "nombre": "Alucen",
+      "faccion": "Sanguinarios",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "crimson_rex",
+      "nombre": "Crimson Rex",
+      "faccion": "Sanguinarios",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "tiko",
+      "nombre": "Tiko",
+      "faccion": "Cronomantes",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "chrona",
+      "nombre": "Chrona",
+      "faccion": "Cronomantes",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "aion",
+      "nombre": "Aion",
+      "faccion": "Cronomantes",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "tempora",
+      "nombre": "Tempora",
+      "faccion": "Cronomantes",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "zerion",
+      "nombre": "Zerion",
+      "faccion": "Cronomantes",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "kairosa",
+      "nombre": "Kairosa",
+      "faccion": "Cronomantes",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "aeonis",
+      "nombre": "Aeonis",
+      "faccion": "Cronomantes",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "eternum",
+      "nombre": "Eternum",
+      "faccion": "Cronomantes",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "kage",
+      "nombre": "Kage",
+      "faccion": "Umbríos",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "shade",
+      "nombre": "Shade",
+      "faccion": "Umbríos",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "akira",
+      "nombre": "Akira",
+      "faccion": "Umbríos",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "umbra",
+      "nombre": "Umbra",
+      "faccion": "Umbríos",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "reiven",
+      "nombre": "Reiven",
+      "faccion": "Umbríos",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "erebus",
+      "nombre": "Erebus",
+      "faccion": "Umbríos",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "nythera",
+      "nombre": "Nythera",
+      "faccion": "Umbríos",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "nullaris",
+      "nombre": "Nullaris",
+      "faccion": "Umbríos",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "rune",
+      "nombre": "Rune",
+      "faccion": "Arcanos",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "elara",
+      "nombre": "Elara",
+      "faccion": "Arcanos",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "merlin",
+      "nombre": "Merlin",
+      "faccion": "Arcanos",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "arkania",
+      "nombre": "Arkania",
+      "faccion": "Arcanos",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "zafiel",
+      "nombre": "Zafiel",
+      "faccion": "Arcanos",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "magnus",
+      "nombre": "Magnus",
+      "faccion": "Arcanos",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "mystara",
+      "nombre": "Mystara",
+      "faccion": "Arcanos",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "pendiente_integracion"
+    },
+    {
+      "id": "arcanion",
+      "nombre": "Arcanion",
+      "faccion": "Arcanos",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "pendiente_integracion"
+    }
+  ]
+}
