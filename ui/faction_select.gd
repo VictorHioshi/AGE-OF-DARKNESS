@@ -44,7 +44,7 @@ func _ready() -> void:
 	counter.add_theme_color_override("font_color",AoDTheme.GOLD)
 	column.add_child(counter)
 	var grid := GridContainer.new()
-	grid.columns = 5
+	grid.columns = 6
 	grid.add_theme_constant_override("h_separation",16)
 	grid.add_theme_constant_override("v_separation",16)
 	grid.size_flags_vertical = SIZE_EXPAND_FILL
@@ -54,12 +54,12 @@ func _ready() -> void:
 		var id := str(f[0])
 		var button := Button.new()
 		button.toggle_mode = true
-		button.text = name
+		button.text = "Destructores\nSolares" if id=="solar" else name
 		button.icon = AoDTheme.emblem(id)
 		button.expand_icon = true
 		button.add_theme_constant_override("icon_max_width",64)
-		button.add_theme_font_size_override("font_size",27)
-		button.custom_minimum_size = Vector2(280,130)
+		button.add_theme_font_size_override("font_size",25)
+		button.custom_minimum_size = Vector2(245,130)
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
 		button.size_flags_vertical = SIZE_EXPAND_FILL
 		button.tooltip_text = str(AoDHeroData.faction_data(id).get("bono",""))

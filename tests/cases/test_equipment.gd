@@ -62,12 +62,12 @@ func run() -> Dictionary:
 	checks.append(AoDEquipment.catalog().size() == 9)
 	# Additional items have unique stocked IDs, real buffs and deterministic refunds.
 	var expanded_catalog := AoDEquipment.catalog(true)
-	checks.append(expanded_catalog.size() == 16 and AoDEquipment.keys(true).size() == 16)
+	checks.append(expanded_catalog.size() == 22 and AoDEquipment.keys(true).size() == 22)
 	checks.append(AoDEquipment.keys() == AoDEquipment.CLASSIC_ORDER and not AoDEquipment.available("chronal_spur"))
 	for key in AoDEquipment.EXPANSION_ITEMS:
 		var item := AoDEquipment.item(key)
 		checks.append(AoDEquipment.available(key, true) and not AoDEquipment.available(key))
-		checks.append(AoDEquipment.price(key) in [3,4,5] and AoDEquipment.refund([key]) == int(AoDEquipment.price(key)/2))
+		checks.append(AoDEquipment.price(key) in [3,4,5,6,7,8,9] and AoDEquipment.refund([key]) == int(AoDEquipment.price(key)/2))
 		checks.append(not str(item["desc"]).is_empty() and AoDEquipment.icon(key) in ["blade","plate","gem"])
 	checks.append(AoDEquipment.clean(["fake","thorn_quiver","dawn_lantern","seal_prism","gem"]) == ["thorn_quiver","dawn_lantern","seal_prism"])
 	checks.append(AoDEquipment.recipe(["thorn_quiver","violet_talisman"]).is_empty())
@@ -93,9 +93,10 @@ func run() -> Dictionary:
 	eu.board_pos = Vector2i(3,4)
 	ep.board[eu.board_pos] = eu
 	ep.gold = 13
-	checks.append(Kit.cmd(em,0,"equip",{"uid":eu.uid,"part":"chronal_spur"})["ok"] and ep.gold == 8)
-	checks.append(Kit.cmd(em,0,"equip",{"uid":eu.uid,"part":"dawn_lantern"})["ok"] and ep.gold == 4)
-	checks.append(Kit.cmd(em,0,"equip",{"uid":eu.uid,"part":"lunar_harness"})["ok"] and ep.gold == 0)
+	ep.armory = ["chronal_spur","dawn_lantern","lunar_harness"]
+	checks.append(Kit.cmd(em,0,"equip",{"uid":eu.uid,"part":"chronal_spur"})["ok"] and ep.gold == 13)
+	checks.append(Kit.cmd(em,0,"equip",{"uid":eu.uid,"part":"dawn_lantern"})["ok"] and ep.gold == 13)
+	checks.append(Kit.cmd(em,0,"equip",{"uid":eu.uid,"part":"lunar_harness"})["ok"] and ep.gold == 13)
 	checks.append(AoDUnit.from_dict(eu.to_dict()).equipment == eu.equipment)
 	AoDPhases.lock_formation(em)
 	em.battle_snapshot.erase("captain_ids")
@@ -108,7 +109,7 @@ func run() -> Dictionary:
 	checks.append(equipped.mana == mini(AoDDefs.MANA_MAX, standard.mana + 32))
 	checks.append(equipped.interval == maxi(1,AoDDefs.round_half_up(standard.interval * .88)))
 	em.phase = AoDDefs.Phase.PREP
-	checks.append(Kit.cmd(em,0,"unequip",{"uid":eu.uid})["ok"] and ep.gold == 6)
+	checks.append(Kit.cmd(em,0,"unequip",{"uid":eu.uid})["ok"] and ep.gold == 13 and ep.armory.size()==3)
 	var messages := []
 	for i in checks.size():
 		if not checks[i]:

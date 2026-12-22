@@ -78,9 +78,9 @@ static func description(offer: Dictionary) -> String:
 			var title := str(AoDHeroData.hero(str(offer.get("hero_id", ""))).get("nombre","Héroe"))
 			return "%s · %s. Si no cabe ni fusiona, +%d oro." % [title, "★★" if int(offer["stars"]) == 2 else "★", fallback]
 		"equip":
-			return "%s. Equipa al primer héroe con hueco; si no, +%d oro." % [str(AoDEquipment.item(str(offer.get("item_id",""))).get("name","Equipo")), fallback]
+			return "%s. Equipa al primer héroe con hueco; si no, queda en la armería." % str(AoDEquipment.item(str(offer.get("item_id",""))).get("name","Equipo"))
 		"upgrade":
-			return "Mejora un componente básico de tu ejército; si no hay, entrega %s en un hueco libre. Sin espacio, +%d oro." % [str(AoDEquipment.item(str(offer.get("item_id",""))).get("name","una reliquia")),fallback]
+			return "Mejora un componente básico; si no hay, equipa %s o lo guarda en la armería." % str(AoDEquipment.item(str(offer.get("item_id",""))).get("name","una reliquia"))
 		"shop": return "+%d oro y una renovación de tienda gratis." % gold
 		"bundle": return "+%d oro y +%d EXP. La EXP sobrante al nivel máximo se cambia por oro." % [gold,xp]
 	return ""

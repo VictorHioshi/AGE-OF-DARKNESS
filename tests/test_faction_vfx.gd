@@ -10,7 +10,7 @@ func _run() -> void:
 	var fx = cls.new()
 	root.add_child(fx)
 	fx.visual_speed = 20.0
-	var kinds := ["blood","bloodstorm","light","nature","water","time","dragon","fire","star","ice","tech","wind","arcane","void","shadow"]
+	var kinds := ["blood","bloodstorm","light","nature","water","time","dragon","fire","star","ice","tech","wind","arcane","void","shadow","moon","solar"]
 	var counts := {}
 	for kind in kinds:
 		var mesh = fx._sigil_mesh(kind)
@@ -31,7 +31,7 @@ func _run() -> void:
 		fx.passive_effect(id,Vector3.ZERO,Vector3.LEFT,3)
 		if not await _wait_for_cleanup(fx):
 			print("FAIL lingering nodes ",fx.get_child_count());quit(1);return
-	print("PASS unique sigil geometries ",counts.size(),"; 14 hero windups/attacks/actives/passives plus 15 EX themes invoked")
+	print("PASS unique sigil geometries ",counts.size(),"; 14 hero windups/attacks/actives/passives plus 17 EX themes invoked")
 	fx.free()
 	quit()
 

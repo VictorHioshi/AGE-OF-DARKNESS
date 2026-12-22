@@ -22,7 +22,7 @@ static func start_match(m: AoDMatch) -> void:
 ## Congela la formación, calcula sinergias y vínculos y crea una copia
 ## independiente para la pelea. La copia jamás modifica las piezas compradas.
 static func lock_formation(m: AoDMatch) -> void:
-	if m.pending_card(0) or m.pending_card(1):
+	if m.pending_card(0) or m.pending_card(1) or m.pending_armory(0) or m.pending_armory(1):
 		return
 	m.phase = AoDDefs.Phase.LOCK
 	var snapshot := {"round": m.round_number, "sides": []}
@@ -165,6 +165,7 @@ static func open_next_round(m: AoDMatch) -> void:
 		p.ready = false
 	m.phase = AoDDefs.Phase.PREP
 	_open_card_drafts(m)
+	_open_armory_drafts(m)
 	m.emit_event("round_start", {"round": m.round_number, "interest": true})
 
 
@@ -212,6 +213,7 @@ static func setup_expansion_practice(m: AoDMatch, id: String, star: int, diagona
 		player.bench = []
 		player.bench.resize(AoDDefs.BENCH_SIZE)
 		player.shop.clear()
+		player.armory = ["blade","plate","gem"] if player.index==0 else []
 		player.gold = 0
 		player.hp = 100
 		player.level = 4
@@ -243,3 +245,9 @@ static func _open_card_drafts(m: AoDMatch) -> void:
 		return
 	for side in 2:
 		m.card_drafts[side] = AoDCardSystem.open(m,side,AoDDefs.stage(m.round_number))
+
+static func _open_armory_drafts(m: AoDMatch) -> void:
+	if m.mode != AoDDefs.Mode.EXPANSION or m.round_number % 2 != 0:
+		return
+	for side in 2:
+		m.armory_drafts[side] = AoDArmorySystem.open(m,side)

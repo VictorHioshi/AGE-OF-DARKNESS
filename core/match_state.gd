@@ -26,6 +26,7 @@ var preferred_factions: Array = []
 var captain_ids: Array = ["",""]
 var captain_chosen: Array = [false,false]
 var card_drafts: Array = [{},{}]
+var armory_drafts: Array = [{},{}]
 
 
 static func create_new(p_seed: int, p_mode: int = AoDDefs.Mode.NORMAL, preferred: Array = []) -> AoDMatch:
@@ -144,6 +145,7 @@ func to_dict() -> Dictionary:
 		"captain_ids":captain_ids.duplicate(),
 		"captain_chosen":captain_chosen.duplicate(),
 		"card_drafts":card_drafts.duplicate(true),
+		"armory_drafts":armory_drafts.duplicate(true),
 	}
 
 
@@ -178,6 +180,7 @@ static func from_dict(d: Dictionary) -> AoDMatch:
 	m.captain_ids = d.get("captain_ids", ["",""]).duplicate()
 	m.captain_chosen = d.get("captain_chosen", [false,false]).duplicate()
 	m.card_drafts = d.get("card_drafts", [{},{}]).duplicate(true)
+	m.armory_drafts = d.get("armory_drafts", [{},{}]).duplicate(true)
 	if m.mode == AoDDefs.Mode.EXPANSION and m.expansion_factions.is_empty():
 		m.expansion_factions = pick_factions(m.base_seed,m.preferred_factions)
 	if m.mode == AoDDefs.Mode.EXPANSION and str(m.captain_ids[0]).is_empty():
@@ -194,6 +197,8 @@ func state_hash() -> String:
 		parts.append(",".join(expansion_factions))
 		parts.append(",".join(captain_ids))
 		parts.append(JSON.stringify(card_drafts,"",true))
+		parts.append(JSON.stringify(armory_drafts,"",true))
+		for player in players: parts.append(",".join(player.armory))
 	for p in players:
 		parts.append("P%d_hp%d_g%d_l%d_x%d_s%d" % [p.index, p.hp, p.gold, p.level, p.xp, p.seal_uid])
 		var units: Array = []
@@ -210,3 +215,6 @@ func state_hash() -> String:
 
 func pending_card(side: int) -> bool:
 	return mode == AoDDefs.Mode.EXPANSION and side >= 0 and side < card_drafts.size() and AoDCardSystem.pending(card_drafts[side])
+
+func pending_armory(side: int) -> bool:
+	return mode == AoDDefs.Mode.EXPANSION and side >= 0 and side < armory_drafts.size() and AoDArmorySystem.pending(armory_drafts[side])

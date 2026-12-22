@@ -1,11 +1,11 @@
 extends RefCounted
-var suite_name := "Expansión experimental: 120 héroes"
+var suite_name := "Expansión experimental: 136 héroes"
 const Kit = preload("res://tests/cases/test_helpers.gd")
 func run() -> Dictionary:
 	var passed := 0
 	var failed := 0
 	var messages := []
-	var costs := [15,30,30,30,15]
+	var costs := [17,34,34,34,17]
 	for n in range(1,6):
 		if AoDHeroData.heroes_of_cost(n,true).size() == costs[n-1]:
 			passed += 1
@@ -69,7 +69,7 @@ func run() -> Dictionary:
 	for seed in 40:
 		var rotated := AoDMatch.pick_factions(seed)
 		for faction in rotated: pool_coverage[faction] = true
-	checks.append(pool_coverage.size() == 15)
+	checks.append(pool_coverage.size() == 17)
 	checks.append(AoDMatch.pick_factions(1234)==m.expansion_factions)
 	checks.append(AoDMatch.from_dict(m.to_dict()).expansion_factions==m.expansion_factions)
 	var buy := Kit.cmd(m,0,"buy",{"offer_id":p.shop[0].offer_id})

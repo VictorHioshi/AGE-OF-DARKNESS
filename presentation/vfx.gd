@@ -662,6 +662,17 @@ func _sigil_mesh(kind:String) -> ImmediateMesh:
 	var m := ImmediateMesh.new()
 	m.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	match kind:
+		"moon":
+			_sigil_ring(m,.86,-2.6,4.6,.052)
+			_sigil_ring(m,.57,-1.8,3.1,.035)
+			_sigil_polygon(m,4,.20,PI/4.)
+		"solar":
+			_sigil_ring(m,.52,0.,TAU,.038)
+			_sigil_ring(m,.67,0.,TAU,.020)
+			for i in 12:
+				var a := TAU*float(i)/12.
+				var d := Vector2(cos(a),sin(a))
+				_sigil_line(m,d*.72,d*(.98 if i%2==0 else .83),.040)
 		"blood":
 			_sigil_ring(m,.81,-2.6,4.4,.045)
 			_sigil_ring(m,.49,-2.1,3.85,.035)
@@ -778,6 +789,14 @@ func kit_skill(origin: Vector3,target: Vector3,tint: Color,kind: String,ex: bool
 	var radius := 1.05 if ex else .76
 	_sigil(target,tint,kind,radius,.82 if ex else .60,PI*.35 if kind in ["time","wind","void"] else .08)
 	match kind:
+		"moon":
+			_sweep(t,Color("#d9edff"),radius,.25,0.)
+			_sweep(t,Color("#9ea6ff"),radius*.78,-.18,PI,.08)
+			_energy_stream(o+Vector3.UP*.55,t,bright,.065,.55,0.,.50)
+		"solar":
+			_energy_stream(t+Vector3.UP*1.8,t,Color("#ffcf74"),.19,.10,0.,.56)
+			_sweep(t,Color("#ff7b38"),radius,.35,PI/2.)
+			_spawn_burst(t,bright,12,2.8,.06,.41)
 		"blood":
 			_sweep(t,tint,.88,.66,0.)
 			_energy_stream(t,o,bright,.065,.32,.20,.54)

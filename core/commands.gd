@@ -18,6 +18,8 @@ static func apply(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
 	var type := str(cmd.get("type", ""))
 	if m.pending_card(actor) and type not in ["card_pick","card_refresh","captain_pick"]:
 		return _fail("elige_carta")
+	if m.pending_armory(actor) and type != "armory_pick":
+		return _fail("elige_armamento")
 	var result: Dictionary = {}
 	match type:
 		"buy": result = _buy(m, actor, cmd)
@@ -33,6 +35,7 @@ static func apply(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
 		"card_pick": result = _card_pick(m,actor,cmd)
 		"card_refresh": result = _card_refresh(m,actor)
 		"captain_pick": result = _captain_pick(m,actor,cmd)
+		"armory_pick": result = AoDArmorySystem.pick(m,actor,m.armory_drafts[actor],str(cmd.get("item_id","")))
 		_: result = _fail("comando_desconocido")
 	if result["ok"]:
 		if cmd_id != 0:
@@ -127,6 +130,7 @@ static func _clone_player(player: AoDPlayerState) -> AoDPlayerState:
 	clone.gold = player.gold
 	clone.level = player.level
 	clone.xp = player.xp
+	clone.armory = player.armory.duplicate()
 	clone.bench = []
 	for u in player.bench:
 		clone.bench.append(null if u == null else _clone_unit(u))
@@ -162,7 +166,10 @@ static func _sell(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
 		return _fail("unidad_invalida")
 	if unit.star > 1 and not bool(cmd.get("confirm", false)):
 		return _fail("confirmacion_requerida")
-	var refund := unit.sell_value()
+	var free := AoDDefs.expanded(m.mode)
+	var refund := unit.sell_value(free)
+	if free:
+		player.armory.append_array(unit.equipment)
 	if unit.location == AoDDefs.UnitLocation.BOARD:
 		player.board.erase(unit.board_pos)
 	elif unit.bench_index >= 0 and unit.bench_index < player.bench.size():
@@ -366,9 +373,14 @@ static func _equip(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
 		return _fail("objeto_invalido")
 	if unit.equipment.size() >= AoDEquipment.MAX_COMPONENTS:
 		return _fail("equipo_lleno")
-	if player.gold < AoDEquipment.price(part):
-		return _fail("oro_insuficiente")
-	player.gold -= AoDEquipment.price(part)
+	if AoDDefs.expanded(m.mode):
+		if part not in player.armory:
+			return _fail("objeto_no_disponible")
+		player.armory.erase(part)
+	else:
+		if player.gold < AoDEquipment.price(part):
+			return _fail("oro_insuficiente")
+		player.gold -= AoDEquipment.price(part)
 	unit.equipment.append(part)
 	m.emit_event("equip", {"actor": actor, "uid": unit.uid, "part": part, "combo": AoDEquipment.recipe(unit.equipment).get("name", "")})
 	return {"ok": true}
@@ -380,7 +392,10 @@ static func _unequip(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
 	var unit := _owned_unit(player, int(cmd.get("uid", -1)))
 	if unit == null or unit.equipment.is_empty():
 		return _fail("objeto_invalido")
-	player.gold += AoDEquipment.refund(unit.equipment)
+	if AoDDefs.expanded(m.mode):
+		player.armory.append_array(unit.equipment)
+	else:
+		player.gold += AoDEquipment.refund(unit.equipment)
 	unit.equipment.clear()
 	m.emit_event("unequip", {"actor": actor, "uid": unit.uid})
 	return {"ok": true}

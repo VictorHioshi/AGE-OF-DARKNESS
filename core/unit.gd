@@ -26,8 +26,8 @@ func base_cost() -> int:
 	return purchase_cost if purchase_cost > 0 else AoDHeroData.cost_of(hero_id)
 
 
-func sell_value() -> int:
-	return base_cost() * copies + AoDEquipment.refund(equipment)
+func sell_value(free_gear: bool = false) -> int:
+	return base_cost() * copies + (0 if free_gear else AoDEquipment.refund(equipment))
 
 
 func display_name() -> String:

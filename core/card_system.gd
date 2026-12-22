@@ -123,7 +123,8 @@ static func _apply(m: AoDMatch, p: AoDPlayerState, offer: Dictionary) -> Diction
 		"equip", "upgrade":
 			var result := _gear(p,str(offer["item_id"]),kind == "upgrade")
 			if result.is_empty():
-				p.gold += fallback
+				p.armory.append(str(offer["item_id"]))
+				reward["armory_item"] = str(offer["item_id"])
 			else:
 				reward.merge(result,true)
 	reward["gold"] = p.gold - gold_before

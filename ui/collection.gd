@@ -31,7 +31,7 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	column.add_child(header)
 	var title := Label.new()
-	title.text = "COLECCIÓN · 120 HÉROES"
+	title.text = "COLECCIÓN · 136 HÉROES"
 	title.add_theme_font_size_override("font_size",48)
 	title.add_theme_color_override("font_color",AoDTheme.GOLD)
 	title.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -42,7 +42,7 @@ func _ready() -> void:
 	close.pressed.connect(func(): dismiss(); close_requested.emit())
 	header.add_child(close)
 	var help := Label.new()
-	help.text = "15 facciones · Elige un héroe y pruébalo a 1, 2 o 3 estrellas."
+	help.text = "17 facciones · Elige un héroe y pruébalo a 1, 2 o 3 estrellas."
 	help.add_theme_font_size_override("font_size",26)
 	column.add_child(help)
 	var body := HBoxContainer.new()
@@ -147,6 +147,8 @@ func _refresh_details() -> void:
 	var data: Array = AoDHeroData.expansion_roster().filter(func(e): return e["id"] == id)
 	var rank := str(data[0]["rango"]).capitalize() if not data.is_empty() else ""
 	details.text = "[b]%s  %d★[/b]\n%s · %s · %s\n" % [h["nombre"],star,fac,role,rank]
+	var st := AoDSpecialtyData.combat_stats(id,star)
+	details.append_text("[b]%s[/b] · Vida %d · ATQ %d · DEF %d\nCrítico %d%% · Daño crítico %d%% · %.2f ataques/s\nReg. PV %.2f%%/s · Reg. maná %.2f/s\n%s\n" % [st["name"],st["hp"],st["atk"],st["armor"],st["crit_chance"],st["crit_damage"],st["attack_speed"],st["hp_regen"],st["mana_regen"],st["passive"]])
 	if AoDHeroData.is_new_hero(id):
 		details.append_text("[color=#cdb9a1]Modelo provisional articulado[/color]\n")
 	details.append_text("\n[b]ACTIVAS[/b]\n")

@@ -82,7 +82,7 @@ func run() -> Dictionary:
 			safe = safe and u.hp>=0 and u.hp<=u.max_hp and u.mana>=0 and u.mana<=100 and u.damage_done==0 and u.damage_taken==0
 		check(safe,id+" invalid health/mana/damage/unit count")
 	check(unique_ids.size()==36 and unique_ex.size()==36,"IDs/EX designs must be unique")
-	check(factions.size()==15,"Faction coverage missing")
+	check(factions.size()==AoDHeroData.EXPANSION_FACTIONS.size(),"Faction coverage missing")
 	check(AoDCaptainData.get_captain("does_not_exist").is_empty(),"Invalid ID accepted")
 	check(AoDCaptainData.pick(81)==AoDCaptainData.pick(81),"Bot pick is not deterministic")
 	var first := AoDCaptainData.pick(81)

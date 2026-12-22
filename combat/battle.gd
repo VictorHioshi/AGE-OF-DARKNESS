@@ -15,6 +15,7 @@ var burst_count: Array = [0, 0]
 var links: Array = []
 var link_count: Array = [0,0]
 var captain_system: AoDCaptainSystem = null
+var specialty_system: AoDSpecialtySystem = null
 
 var _next_event_seq: int = 1
 var _mana_granted: Dictionary = {}
@@ -48,6 +49,9 @@ static func create_from_snapshot(snapshot: Dictionary) -> AoDBattle:
 	for side in 2:
 		b.links.append_array(AoDResonance.pairs_for(b.living_allies(side)))
 	b._emit("battle_start", {"units": b.units.size()})
+	if bool(snapshot.get("expanded_kits",false)):
+		b.specialty_system = AoDSpecialtySystem.new()
+		b.specialty_system.begin(b)
 	if snapshot.has("captain_ids"):
 		b.captain_system = AoDCaptainSystem.new()
 		b.captain_system.begin(b,snapshot["captain_ids"])
@@ -64,7 +68,7 @@ static func _make_unit(data: Dictionary, side: int, syn: Dictionary, expanded: b
 	u.class_id = AoDHeroData.class_of(u.hero_id)
 	u.faction_id = AoDHeroData.faction_of(u.hero_id)
 	u.ability_id = str(AoDHeroData.hero(u.hero_id)["habilidad"]["id"])
-	var cls: Dictionary = AoDHeroData.stats(u.hero_id)
+	var cls: Dictionary = AoDSpecialtyData.stats(u.hero_id,u.star) if expanded else AoDHeroData.stats(u.hero_id)
 	var mult: float = AoDDefs.STAR_MULT[clampi(u.star - 1, 0, 2)]
 	# Etapa 1: estrellas.
 	u.max_hp = AoDDefs.round_half_up(float(cls["vida"]) * mult)
@@ -73,7 +77,7 @@ static func _make_unit(data: Dictionary, side: int, syn: Dictionary, expanded: b
 	u.range = int(cls["alcance"])
 	u.interval = int(cls["intervalo"])
 	# Etapa 2: bonificaciones de clase y facción.
-	var ctier := _tier(syn["classes"], u.class_id, AoDHeroData.CLASS_THRESHOLDS)
+	var ctier := 0 if expanded else _tier(syn["classes"], u.class_id, AoDHeroData.CLASS_THRESHOLDS)
 	var ftier := _tier(syn["factions"], u.faction_id, AoDHeroData.FACTION_THRESHOLDS)
 	if u.class_id == "guardian" and ctier > 0:
 		u.armor += int(AoDHeroData.CLASS_SYNERGY["guardian"]["niveles"][ctier - 1])
@@ -102,6 +106,12 @@ static func _make_unit(data: Dictionary, side: int, syn: Dictionary, expanded: b
 		var value := int(fac.get("niveles",[0,0])[ftier-1])
 		match str(fac.get("tipo","")):
 			"attack": u.atk = AoDDefs.round_half_up(u.atk * (100 + value) / 100.0)
+			"moon_mana":
+				u.mana = mini(AoDDefs.MANA_MAX,u.mana+value)
+				u.barriers.append({"amount":AoDDefs.pct(u.max_hp,6 if ftier==1 else 12),"expires":-1,"source":u.uid,"kind":"lunar"})
+			"solar_fury":
+				u.atk = AoDDefs.round_half_up(u.atk * (100 + value) / 100.0)
+				u.mana_on_hit += 2 if ftier==1 else 4
 			"health": u.max_hp = AoDDefs.round_half_up(u.max_hp * (100 + value) / 100.0)
 			"armor": u.armor += value
 			"haste": u.interval = maxi(1,AoDDefs.round_half_up(u.interval * (100 - value) / 100.0))
@@ -156,6 +166,9 @@ func step_once() -> void:
 		return
 	step += 1
 	_expire_effects()
+	if specialty_system != null:
+		specialty_system.tick(self)
+		_confirm_deaths()
 	_decide_intentions()
 	_resolve_moves()
 	_resolve_impacts()
@@ -291,11 +304,16 @@ func _resolve_basic(u: AoDBattleUnit, target: AoDBattleUnit, pending: Dictionary
 		pct = 75
 	u.basic_count += 1
 	var critical := u.critical_every > 0 and u.basic_count % u.critical_every == 0
+	var multiplier := 150
+	if specialty_system != null:
+		var crit: Dictionary = specialty_system.before_basic(self,u,target)
+		critical = bool(crit["critical"])
+		multiplier = int(crit["multiplier"])
 	var hp_removed_total := 0
 	for i in hits:
 		if target.hp <= 0:
 			break
-		hp_removed_total += apply_damage(u, target, AoDDefs.pct(u.effective_atk(), pct * 150 / 100 if critical else pct), action_key, "basic", critical)
+		hp_removed_total += apply_damage(u, target, AoDDefs.pct(u.effective_atk(), pct * multiplier / 100 if critical else pct), action_key, "basic", critical)
 	# Maná del atacante: una vez por acción básica acertada.
 	if u.alive:
 		u.mana = mini(AoDDefs.MANA_MAX, u.mana + AoDDefs.BASIC_MANA + u.mana_on_hit)
@@ -310,6 +328,8 @@ func _resolve_basic(u: AoDBattleUnit, target: AoDBattleUnit, pending: Dictionary
 		_apply_awakened_basic(u, target, action_key)
 	if u.kit_enabled:
 		AoDSkillKit.on_basic(self,u,target,action_key)
+	if specialty_system != null:
+		specialty_system.after_basic(self,u,target,action_key,hp_removed_total)
 
 
 func _apply_awakened_basic(u: AoDBattleUnit, target: AoDBattleUnit, action_key: String) -> void:
@@ -353,6 +373,8 @@ func _resolve_ability(u: AoDBattleUnit, target: AoDBattleUnit, pending: Dictiona
 	else:
 		AoDAbilities.execute(self, u, target, action_key)
 	_charge_link(u)
+	if specialty_system != null:
+		specialty_system.after_ability(self,u,target,action_key,slot)
 
 
 func _confirm_deaths() -> void:

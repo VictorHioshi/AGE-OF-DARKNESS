@@ -25,7 +25,7 @@ func _run() -> void:
 	await process_frame
 	main.menu.collection.open()
 	await process_frame
-	if main.menu.collection.faction_keys.size()!=15 or main.menu.collection.hero_ids.size()!=8:
+	if main.menu.collection.faction_keys.size()!=17 or main.menu.collection.hero_ids.size()!=8:
 		print("FAIL colección")
 		quit(1)
 		return
@@ -110,6 +110,27 @@ func _run() -> void:
 			print("FAIL kit")
 			quit(1)
 			return
+	if main.battle.specialty_system == null or main.battle.specialty_system.profiles.size()!=main.battle.units.size():
+		print("FAIL especializaciones de combate")
+		quit(1)
+		return
+	main.battle.run()
+	main._on_battle_finished()
+	main._continue_after_result()
+	await process_frame
+	if main.game_match.round_number!=2 or not main.hud.armory_draft.visible or main.hud.armory_draft.cards.get_child_count()!=5:
+		print("FAIL selección gratuita ronda 2")
+		quit(1)
+		return
+	var gold := p.gold
+	var choice: String = str(main.game_match.armory_drafts[0]["offers"][0]["id"])
+	main.hud.armory_pick_requested.emit(choice)
+	await process_frame
+	if main.hud.armory_draft.visible or p.gold!=gold or choice not in p.armory:
+		print("FAIL armamento elegido")
+		quit(1)
+		return
+	print("Armería: 5 opciones ronda 2, elección gratuita y guardada.")
 	print("UI expansion: compra, despliegue, ficha 5 poderes y combate correctos.")
 	main.queue_free()
 	await process_frame

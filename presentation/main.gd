@@ -126,6 +126,7 @@ func _connect_hud() -> void:
 	hud.shop_visibility_changed.connect(_on_shop_visibility)
 	hud.card_refresh_requested.connect(func(): _command({"type":"card_refresh"}))
 	hud.card_pick_requested.connect(func(id): _command({"type":"card_pick","card_id":id}))
+	hud.armory_pick_requested.connect(func(id): _command({"type":"armory_pick","item_id":id}))
 	hud.buy_requested.connect(func(offer_id): _command({"type": "buy", "offer_id": offer_id}))
 	hud.sell_requested.connect(func(uid, confirmed): _command({"type": "sell", "uid": uid, "confirm": confirmed}))
 	hud.place_requested.connect(_on_place_requested)
@@ -362,6 +363,8 @@ func _error_text(error: String) -> String:
 		"fase_invalida": return "La fase actual no permite esa acción."
 		"nivel_maximo": return "Ya has alcanzado el nivel máximo."
 		"elige_carta": return "Elige una carta para comenzar la etapa."
+		"elige_armamento": return "Elige un objeto gratuito."
+		"objeto_no_disponible": return "Ese objeto no está en tu armería."
 		"carta_invalida": return "Esa carta no está disponible."
 		"renovaciones_agotadas": return "Ya usaste las cuatro renovaciones."
 		"borrador_no_disponible": return "Ya elegiste la carta de esta etapa."
@@ -370,7 +373,7 @@ func _error_text(error: String) -> String:
 
 
 func _finish_prep() -> void:
-	if game_match == null or phase_state != "prep" or game_match.pending_card(0):
+	if game_match == null or phase_state != "prep" or game_match.pending_card(0) or game_match.pending_armory(0):
 		return
 	# El bot completa su preparación aunque el jugador pulse Listo de inmediato.
 	bot.act(game_match)
@@ -417,7 +420,7 @@ func _refresh_battle_views_start() -> void:
 func _process(delta: float) -> void:
 	match phase_state:
 		"prep":
-			if game_match != null and game_match.pending_card(0):
+			if game_match != null and (game_match.pending_card(0) or game_match.pending_armory(0)):
 				return
 			if _hold_candidate and not _hold_fired and not drag_started and drag_uid != -1:
 				_hold_elapsed += delta

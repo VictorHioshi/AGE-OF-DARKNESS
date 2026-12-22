@@ -124,7 +124,7 @@ func run() -> Dictionary:
 	u.equipment = ["thunder","abyss","infernal"]
 	old_gold = p.gold
 	AoDCardSystem.pick(m,0,_offer_draft(m,"ex_equip",{"item_id":"eclipse"}),"ex_equip")
-	_check(p.gold==old_gold+8 and u.equipment.size()==3,"equipo lleno no compensa")
+	_check(p.gold==old_gold and u.equipment.size()==3 and "eclipse" in p.armory,"equipo lleno no guarda en armería")
 	var old_shop_seed := p.shop_seed_state
 	AoDCardSystem.pick(m,0,_offer_draft(m,"rare_trade"),"rare_trade")
 	_check(p.shop.size()==AoDDefs.SHOP_SIZE and p.shop_seed_state!=old_shop_seed,"renovación gratuita no aplicada")

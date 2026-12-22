@@ -33,6 +33,9 @@ func act(m: AoDMatch) -> void:
 			if not _issue(m,{"type":"card_refresh"}).ok: break
 		var card := AoDCardSystem.choose_bot(m,side,m.card_drafts[side])
 		if not card.is_empty(): _issue(m,{"type":"card_pick","card_id":card})
+	if m.pending_armory(side):
+		var item := AoDArmorySystem.choose_bot(m,side,m.armory_drafts[side])
+		if not item.is_empty(): _issue(m,{"type":"armory_pick","item_id":item})
 	# 1. Subir de nivel si sobra oro.
 	if player.level < AoDDefs.level_cap(m.mode) and player.gold >= 8:
 		if _issue(m, {"type": "buy_xp"}).ok:
@@ -65,7 +68,9 @@ func act(m: AoDMatch) -> void:
 	# 5. Sello del pacto sobre una pieza con compañero adyacente.
 	_set_seal(m, player)
 	# Spend only spare gold, at most one item per round; same commands as humans.
-	if m.round_number >= 3 and player.gold >= 6:
+	if AoDDefs.expanded(m.mode):
+		_equip_free_gear(m,player)
+	elif m.round_number >= 3 and player.gold >= 6:
 		for u in player.deployed_units():
 			if u.equipment.size() < AoDEquipment.MAX_COMPONENTS:
 				var part := "plate" if AoDHeroData.class_of(u.hero_id) == "guardian" else "blade"
@@ -184,3 +189,16 @@ func _set_seal(m: AoDMatch, player: AoDPlayerState) -> void:
 	if best != null and player.seal_uid != best.uid:
 		if _issue(m, {"type": "seal", "uid": best.uid}).ok:
 			debug_log.append("Ronda %d: marca el pacto en %s." % [m.round_number, best.hero_id])
+
+func _equip_free_gear(m: AoDMatch,player: AoDPlayerState) -> void:
+	for id in player.armory.duplicate():
+		var best: AoDUnit = null
+		var best_score := -1
+		for u in player.deployed_units():
+			if u.equipment.size() >= AoDEquipment.MAX_COMPONENTS: continue
+			var role := AoDHeroData.class_of(u.hero_id)
+			var item_role := AoDArmoryData.role(str(id))
+			var score: int = 3-u.equipment.size()
+			if (role=="guardian" and item_role=="Defensa") or (role=="mistico" and item_role=="Apoyo") or (role in ["duelista","tirador"] and item_role=="Ofensiva"): score+=3
+			if score>best_score: best_score=score;best=u
+		if best != null: _issue(m,{"type":"equip","uid":best.uid,"part":id})

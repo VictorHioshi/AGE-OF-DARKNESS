@@ -18,7 +18,9 @@ const THEMES := {
 	"sanguinario": ["Cosecha de sangre", "Sed escarlata", "Trono de sangre", "bloodstorm"],
 	"cronomante": ["Instante robado", "Segundos prestados", "Eternidad quebrada", "time"],
 	"umbrio": ["Velo de la noche", "Marca umbría", "Abismo sin luz", "shadow"],
-	"arcano": ["Runa del fulgor", "Resonancia arcana", "Arcanum final", "arcane"]
+	"arcano": ["Runa del fulgor", "Resonancia arcana", "Arcanum final", "arcane"],
+	"luz_lunar": ["Vigilia de Selene","Manto creciente","Marea de luna llena","moon"],
+	"solar": ["Fulgor del cenit","Corazón incandescente","Corona de la supernova","solar"]
 }
 const ROLE_PASSIVES := {
 	"guardian": ["Bastión interior", "+12 de armadura durante el combate."],
@@ -41,7 +43,9 @@ const PASSIVE_DESC := {
 	"bloodstorm":"Se cura 40% del ATQ.",
 	"time":"Gana 10 de maná y actúa 2 pasos antes.",
 	"shadow":"Reduce el ATQ del objetivo un 10% durante 3 s.",
-	"arcane":"Inflige 25% ATQ a enemigos adyacentes al objetivo."
+	"arcane":"Inflige 25% ATQ a enemigos adyacentes al objetivo.",
+	"moon":"Otorga una barrera de 45% ATQ al aliado más herido.",
+	"solar":"Quema al objetivo, 26% ATQ por segundo durante 2 s."
 }
 
 static func kit(id: String) -> Dictionary:
@@ -55,6 +59,7 @@ static func kit(id: String) -> Dictionary:
 	if role == "mistico": power += 8
 	elif role == "guardian": power -= 5
 	var kind := str(theme[3])
+	var focused := AoDSpecialtyData.id_for(id) in ["asesino","duelista"]
 	var first: Dictionary = data["habilidad"]
 	var second_name := "%s · %s" % [theme[0],name]
 	var ex_name := "%s · %s" % [theme[2],name]
@@ -62,11 +67,14 @@ static func kit(id: String) -> Dictionary:
 	if id == "yura":
 		second_name = "Danza de la Luna Sangrienta"
 		ex_name = "Eclipse de la Luna Carmesí"
-	return {"active":[first,{"id":"active2_"+id,"name":second_name,"desc":describe(kind,power),"kind":kind,"power":power}],
+	return {"active":[first,{"id":"active2_"+id,"name":second_name,"desc":describe(kind,power,role,focused),"kind":kind,"power":power}],
 		"passive":[{"name":ROLE_PASSIVES[role][0],"desc":ROLE_PASSIVES[role][1]}, {"name":theme[1],"desc":"Cada tercer ataque básico: "+str(PASSIVE_DESC[kind]),"kind":kind}],
-		"ex":{"id":"ex_"+id,"name":ex_name,"kind":kind,"power":power+55,"desc":"Tras las dos activas, una vez por combate a 3★. "+describe(kind,power+55)+" "+str(ex_role[role])}}
+		"ex":{"id":"ex_"+id,"name":ex_name,"kind":kind,"power":power+55,"desc":"Tras las dos activas, una vez por combate a 3★. "+describe(kind,power+55,role,focused)+" "+str(ex_role[role])}}
 
-static func describe(kind: String, p: int) -> String:
+static func describe(kind: String, p: int, role: String = "mistico", focused: bool = false) -> String:
+	if focused and kind in ["blood","bloodstorm","dragon","fire","ice","star","tech","wind","arcane"]:
+		var extra := " y se cura 25% del daño" if kind in ["blood","bloodstorm"] else (" y quema 24% ATQ/s durante 2 s" if kind in ["dragon","fire"] else (" y aturde 1 s" if kind=="ice" else ""))
+		return "Golpe enfocado de %d%% ATQ al blanco%s." % [p+25,extra]
 	match kind:
 		"blood","bloodstorm": return "Golpea por %d%% ATQ en radio 1 y se cura 25%% del daño." % p
 		"light": return "Cura al aliado más herido %d%% ATQ y lo protege con una barrera de 65%% ATQ." % p
@@ -79,12 +87,19 @@ static func describe(kind: String, p: int) -> String:
 		"star": return "Explosión de %d%% ATQ en radio 2." % p
 		"time": return "Concede %d de maná a hasta tres aliados heridos." % int(p/5.0)
 		"shadow": return "Inflige %d%% ATQ y reduce 18%% el ATQ enemigo durante 3 s." % p
+		"moon":
+			if role in ["guardian","mistico"]: return "Cura al aliado más herido %d%% ATQ y protege a aliados vecinos con barrera de 50%% ATQ." % p
+			return "Inflige %d%% ATQ al blanco y reduce su ataque 15%% durante 3 s." % (p+20)
+		"solar":
+			if role in ["guardian","mistico"]: return "Inflige %d%% ATQ en radio 1 y quema 26%% ATQ durante 2 s." % p
+			return "Inflige %d%% ATQ al blanco y quema 30%% ATQ durante 2 s." % (p+35)
 	return ""
 
 static func active_target_is_ally(unit: AoDBattleUnit) -> bool:
 	if not unit.kit_enabled or unit.active_slot() == 0:
 		return unit.ability_id == "aurora" or (AoDHeroData.is_new_hero(unit.hero_id) and int(AoDHeroData.hero(unit.hero_id)["habilidad"]["tipo"]) == 3)
-	return str(unit.skill_kit["ex"]["kind"]) in ["light","nature","water","time"]
+	var kind := str(unit.skill_kit["ex"]["kind"])
+	return kind in ["light","nature","water","time"] or (kind=="moon" and unit.class_id in ["guardian","mistico"])
 
 static func begin(unit: AoDBattleUnit) -> void:
 	match unit.class_id:
@@ -143,6 +158,9 @@ static func on_basic(b: AoDBattle,u: AoDBattleUnit,target: AoDBattleUnit,action:
 					if kind == "star": break
 		"shadow":
 			if target.hp > 0: b.debuff_atk(target,10,60,u.uid)
+		"moon":
+			if not allies.is_empty(): b.add_barrier(allies[0],AoDDefs.pct(atk,45),40,u.uid,"manto_lunar")
+		"solar": _burn(b,u,target,26)
 	b._emit("passive",{"source":u.uid,"target":target.uid,"name":u.skill_kit["passive"][1]["name"]})
 
 static func execute(b: AoDBattle,u: AoDBattleUnit,target: AoDBattleUnit,action: String,slot: int) -> void:
@@ -155,12 +173,13 @@ static func execute(b: AoDBattle,u: AoDBattleUnit,target: AoDBattleUnit,action: 
 	var atk := u.effective_atk()
 	var amount := AoDDefs.pct(atk,power)
 	var allies := _allies(b,u)
-	var offensive := not kind in ["light","nature","water","time"]
+	var focused := AoDSpecialtyData.id_for(u.hero_id) in ["asesino","duelista"]
+	var offensive := not kind in ["light","nature","water","time"] and not (kind=="moon" and u.class_id in ["guardian","mistico"])
 	match kind:
 		"blood","bloodstorm":
 			var removed := 0
-			for enemy in _enemies(b,u,target,1):
-				removed += b.apply_damage(u,enemy,amount,action,"ability")
+			for enemy in ([target] if focused else _enemies(b,u,target,1)):
+				removed += b.apply_damage(u,enemy,AoDDefs.pct(atk,power+25) if focused else amount,action,"ability")
 			b.heal(u,AoDDefs.pct(removed,25),u)
 		"light":
 			b.heal(target,amount,u)
@@ -169,13 +188,13 @@ static func execute(b: AoDBattle,u: AoDBattleUnit,target: AoDBattleUnit,action: 
 			b.apply_damage(u,target,amount,action,"ability")
 			if target.hp > 0: b.debuff_armor(target,14,60,u.uid)
 		"dragon","fire","ice","star":
-			for enemy in _enemies(b,u,target,2 if kind == "star" else 1):
-				b.apply_damage(u,enemy,amount,action,"ability")
+			for enemy in ([target] if focused else _enemies(b,u,target,2 if kind == "star" else 1)):
+				b.apply_damage(u,enemy,AoDDefs.pct(atk,power+25) if focused else amount,action,"ability")
 				if kind in ["dragon","fire"]: _burn(b,u,enemy,24)
 				if kind == "ice" and enemy.hp > 0: b.stun(enemy,20,u.uid)
 		"tech","wind","arcane":
-			for enemy in _enemies(b,u,target).slice(0,3):
-				b.apply_damage(u,enemy,amount,action,"ability")
+			for enemy in ([target] if focused else _enemies(b,u,target).slice(0,3)):
+				b.apply_damage(u,enemy,AoDDefs.pct(atk,power+25) if focused else amount,action,"ability")
 		"nature":
 			b.heal(target,amount,u)
 			for ally in allies:
@@ -188,6 +207,19 @@ static func execute(b: AoDBattle,u: AoDBattleUnit,target: AoDBattleUnit,action: 
 		"shadow":
 			b.apply_damage(u,target,amount,action,"ability")
 			if target.hp > 0: b.debuff_atk(target,18,60,u.uid)
+		"moon":
+			if offensive:
+				b.apply_damage(u,target,AoDDefs.pct(atk,power+20),action,"ability")
+				if target.hp>0: b.debuff_atk(target,15,60,u.uid)
+			else:
+				b.heal(target,amount,u)
+				for ally in allies:
+					if AoDDefs.manhattan(ally.pos,target.pos)<=1: b.add_barrier(ally,AoDDefs.pct(atk,50),60,u.uid,"vigilia")
+		"solar":
+			var victims := _enemies(b,u,target,1) if u.class_id in ["guardian","mistico"] else [target]
+			for enemy in victims:
+				b.apply_damage(u,enemy,amount if victims.size()>1 or u.class_id in ["guardian","mistico"] else AoDDefs.pct(atk,power+35),action,"ability")
+				_burn(b,u,enemy,26 if u.class_id in ["guardian","mistico"] else 30)
 	if slot == 2:
 		match u.class_id:
 			"guardian":

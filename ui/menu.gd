@@ -117,7 +117,7 @@ func _build_title() -> void:
 	title_box.add_child(subtitle)
 
 	var tagline := Label.new()
-	tagline.text = "Fortaleza de la Luna Roja · Versión 0.9.2 · Expansión beta"
+	tagline.text = "Fortaleza de la Luna Roja · Versión 0.9.3 · Expansión beta"
 	tagline.add_theme_font_size_override("font_size", 18)
 	tagline.add_theme_color_override("font_color", AoDTheme.TEXT_DIM)
 	title_box.add_child(tagline)
@@ -138,14 +138,14 @@ func _build_buttons() -> void:
 	buttons_box.add_child(new_game)
 
 	var expansion := _menu_button("Nueva partida · 48 héroes")
-	expansion.tooltip_text = "6 facciones rotatorias · 48 héroes por partida · 120 en colección."
+	expansion.tooltip_text = "6 facciones rotatorias · 48 héroes por partida · 136 en colección."
 	expansion.pressed.connect(func():
 		_click()
 		faction_selector.open_pool(settings["faction_preferences"]))
 	buttons_box.add_child(expansion)
 	buttons_box.move_child(expansion,0)
 
-	var catalog := _menu_button("Colección · 120 héroes")
+	var catalog := _menu_button("Colección · 136 héroes")
 	catalog.pressed.connect(func():
 		_click()
 		collection.open())

@@ -300,7 +300,7 @@ static func expansion_faction(faction: String) -> Array:
 			result.append(entry)
 	return result
 
-# The 108 new heroes are a playable experimental catalogue, not final art.
+# The new heroes are a playable experimental catalogue, not final art.
 # Presentation reuses a compatible articulated rig until each original GLB arrives.
 const EXPANSION_FACTIONS := {
 	"Abisales":["abisal","#b3283c","oscuridad","lifesteal",[10,22]],
@@ -317,7 +317,9 @@ const EXPANSION_FACTIONS := {
 	"Sanguinarios":["sanguinario","#d1345e","fuego","lifesteal",[8,20]],
 	"Cronomantes":["cronomante","#85c7b1","viento","haste",[12,24]],
 	"Umbríos":["umbrio","#7454a6","oscuridad","attack",[10,21]],
-	"Arcanos":["arcano","#dea5f4","trueno","mana_hit",[5,10]]
+	"Arcanos":["arcano","#dea5f4","trueno","mana_hit",[5,10]],
+	"Luz Lunar":["luz_lunar","#a7c9f8","luz","moon_mana",[12,24]],
+	"Destructores Solares":["solar","#ffad45","fuego","solar_fury",[8,16]]
 }
 const ROLE_RIGS := {
 	"guardian":["iori","orien","sair"],"duelista":["yura","airi","rika"],
@@ -328,6 +330,7 @@ const SKILL_NAMES := ["Bastión","Descarga","Corte","Santuario","Ruptura","Barre
 const BONUS_LABELS := {
 	"lifesteal":"Robo de vida %d/%d%%", "barrier":"Barrera inicial %d/%d%% de vida",
 	"mana":"Maná inicial %d/%d", "attack":"ATQ +%d/%d%%", "mana_hit":"Maná por impacto +%d/%d",
+	"moon_mana":"Maná inicial +%d/%d y barrera inicial", "solar_fury":"ATQ +%d/%d%% y maná por impacto",
 	"health":"Vida +%d/%d%%", "armor":"Armadura +%d/%d", "haste":"Intervalo de ataque -%d/%d%%"
 }
 static var _expansion: Dictionary = {}
@@ -361,6 +364,12 @@ static func _build_expansion() -> void:
 		var visual: Dictionary = HEROES[base]["visual"].duplicate(true)
 		visual["acento"] = accent.to_html()
 		visual["traje"] = accent.darkened(.55).to_html()
+		if fac == "luz_lunar":
+			visual["traje"] = "#19294f"
+			visual["color_pelo"] = "#ccdbff"
+		elif fac == "solar":
+			visual["traje"] = "#572723"
+			visual["color_pelo"] = "#ffd179"
 		var unit_stats: Dictionary = CLASSES[role].duplicate(true)
 		var factor := 1.0 + .065 * (cost - 1)
 		unit_stats["vida"] = roundi(float(unit_stats["vida"]) * factor)

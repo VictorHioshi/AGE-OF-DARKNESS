@@ -99,6 +99,18 @@ func _tune_meshes(node: Node) -> void:
 							m.albedo_color = m.albedo_color.lerp(accent.darkened(.33), .26)
 					elif "hair" in part and not "bow" in part:
 						m.albedo_color = m.albedo_color.lerp(accent.darkened(.5), .18)
+				var faction := AoDHeroData.faction_of(identity)
+				if faction in ["luz_lunar","solar"]:
+					var surface := str(mi.name).to_lower()
+					if "cape" in surface or "coat" in surface or "corset" in surface:
+						m.albedo_color = m.albedo_color.lerp(Color("#263d70" if faction=="luz_lunar" else "#762b22"),.62)
+					elif "hair" in surface and not "bow" in surface:
+						m.albedo_color = m.albedo_color.lerp(Color("#d4e3ff" if faction=="luz_lunar" else "#ffcb74"),.63)
+					elif "pauldron" in surface or "weapon" in surface:
+						m.albedo_color = m.albedo_color.lerp(Color("#b8d2f2" if faction=="luz_lunar" else "#efae4e"),.68)
+						m.emission_enabled=true
+						m.emission=accent
+						m.emission_energy_multiplier=.14
 				m.cull_mode = BaseMaterial3D.CULL_DISABLED if "Cape" in mi.name or "Hair" in mi.name or "Coat" in mi.name else original.cull_mode
 				if rank >= 2 or eclipse:
 					var strength := .12 if rank == 2 else .24

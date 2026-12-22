@@ -3,7 +3,7 @@ class_name AoDDefs
 ## Todos los valores de balance viven aquí o en AoDHeroData para poder editarlos sin tocar lógica.
 
 const RULES_VERSION := 3
-const EXPANSION_RULES_VERSION := 4
+const EXPANSION_RULES_VERSION := 5
 const GAME_TITLE := "Age of Darkness"
 const GAME_SUBTITLE := "Auto Chess"
 

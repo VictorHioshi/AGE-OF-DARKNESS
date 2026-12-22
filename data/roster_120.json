@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "estado": "expansion jugable experimental; tienda clasica intacta; modelos de 108 heroes provisionales",
+  "version": 2,
+  "estado": "expansión jugable experimental; 136 héroes, 124 con arte provisional",
   "heroes": [
     {
       "id": "iori",
@@ -958,6 +958,134 @@
       "id": "arcanion",
       "nombre": "Arcanion",
       "faccion": "Arcanos",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "selkara",
+      "nombre": "Selkara",
+      "faccion": "Luz Lunar",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "neir",
+      "nombre": "Neir",
+      "faccion": "Luz Lunar",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "luneth",
+      "nombre": "Luneth",
+      "faccion": "Luz Lunar",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "aelune",
+      "nombre": "Aelune",
+      "faccion": "Luz Lunar",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "vespara",
+      "nombre": "Vespara",
+      "faccion": "Luz Lunar",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "lyrion",
+      "nombre": "Lyrion",
+      "faccion": "Luz Lunar",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "silvara",
+      "nombre": "Silvara",
+      "faccion": "Luz Lunar",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "noctil",
+      "nombre": "Noctil",
+      "faccion": "Luz Lunar",
+      "rango": "inmortal",
+      "coste_propuesto": 5,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "solkar",
+      "nombre": "Solkar",
+      "faccion": "Destructores Solares",
+      "rango": "comun",
+      "coste_propuesto": 1,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "rahel",
+      "nombre": "Rahel",
+      "faccion": "Destructores Solares",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "ignara",
+      "nombre": "Ignara",
+      "faccion": "Destructores Solares",
+      "rango": "raro",
+      "coste_propuesto": 2,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "helior",
+      "nombre": "Helior",
+      "faccion": "Destructores Solares",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "valkyr",
+      "nombre": "Valkyr",
+      "faccion": "Destructores Solares",
+      "rango": "epico",
+      "coste_propuesto": 3,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "aurek",
+      "nombre": "Aurek",
+      "faccion": "Destructores Solares",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "suryan",
+      "nombre": "Suryan",
+      "faccion": "Destructores Solares",
+      "rango": "legendario",
+      "coste_propuesto": 4,
+      "estado": "jugable_arte_provisional"
+    },
+    {
+      "id": "pyraxis",
+      "nombre": "Pyraxis",
+      "faccion": "Destructores Solares",
       "rango": "inmortal",
       "coste_propuesto": 5,
       "estado": "jugable_arte_provisional"

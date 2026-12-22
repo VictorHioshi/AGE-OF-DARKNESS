@@ -15,7 +15,7 @@ static func run(m: AoDMatch, player: AoDPlayerState, uid_counter: Array) -> Arra
 		var trio := find_trio(player)
 		if trio.is_empty():
 			break
-		merges.append(_merge(player, trio, uid_counter))
+		merges.append(_merge(player, trio, uid_counter,AoDDefs.expanded(m.mode)))
 	return merges
 
 
@@ -36,7 +36,7 @@ static func find_trio(player: AoDPlayerState) -> Array:
 	return []
 
 
-static func _merge(player: AoDPlayerState, trio: Array, uid_counter: Array) -> Dictionary:
+static func _merge(player: AoDPlayerState, trio: Array, uid_counter: Array, free_gear: bool = false) -> Dictionary:
 	var hero_id: String = trio[0].hero_id
 	var star: int = trio[0].star
 	var copies := 0
@@ -59,7 +59,10 @@ static func _merge(player: AoDPlayerState, trio: Array, uid_counter: Array) -> D
 	result.star = star + 1
 	result.copies = copies
 	result.equipment = collected.slice(0, AoDEquipment.MAX_COMPONENTS)
-	player.gold += AoDEquipment.refund(collected.slice(AoDEquipment.MAX_COMPONENTS))
+	if free_gear:
+		player.armory.append_array(collected.slice(AoDEquipment.MAX_COMPONENTS))
+	else:
+		player.gold += AoDEquipment.refund(collected.slice(AoDEquipment.MAX_COMPONENTS))
 	result.location = dest["location"]
 	result.bench_index = dest["bench_index"]
 	result.board_pos = dest["board_pos"]

@@ -8,6 +8,7 @@ var level: int = AoDDefs.START_LEVEL
 var xp: int = 0
 var win_streak := 0
 var loss_streak := 0
+var armory: Array = []
 var bench: Array = []
 var board: Dictionary = {}
 var shop: Array = []
@@ -75,6 +76,7 @@ func to_dict() -> Dictionary:
 		"win_streak": win_streak,
 		"loss_streak": loss_streak,
 		"bench": bench_arr,
+		"armory":armory.duplicate(),
 		"board": board_arr,
 		"shop": shop_arr,
 		"shop_locked": shop_locked,
@@ -95,6 +97,7 @@ static func from_dict(d: Dictionary) -> AoDPlayerState:
 	p.xp = int(d.get("xp", 0))
 	p.win_streak = int(d.get("win_streak",0))
 	p.loss_streak = int(d.get("loss_streak",0))
+	p.armory = d.get("armory", []).filter(func(id): return AoDEquipment.price(str(id))>0)
 	p.bench = []
 	for entry in d.get("bench", []):
 		if entry is Dictionary and not entry.is_empty():

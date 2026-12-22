@@ -7,7 +7,7 @@ const FACTION_COLORS := {
 	"abisal":"#cf4160","celestial":"#ffe6a1","espectral":"#a281ea","draconico":"#f08348",
 	"tecnomante":"#60d7ed","primordial":"#83d69a","glacial":"#a4ecff","infernal":"#ff6d49",
 	"tempestario":"#b8e77f","oceanico":"#67baff","astral":"#e6adff","sanguinario":"#e24773",
-	"cronomante":"#9be1ca","umbrio":"#9173cc","arcano":"#ddbbff"
+	"cronomante":"#9be1ca","umbrio":"#9173cc","arcano":"#ddbbff","luz_lunar":"#b8d8ff","solar":"#ffc466"
 }
 # Names/tactics are authored here. The selector executes only actual combat
 # stat changes, and effects never add additional units or direct damage.
@@ -42,12 +42,12 @@ const CAPTAINS := [
 	["nocthiel","Nocthiel, Señor de la Bruma","umbrio","Control","Niebla de la retaguardia",[["enemy","back",1,"atk_down",8,80]],"Puerta de penumbra",[["enemy","back",2,"atk_down",13,60],["enemy","max_attack",1,"armor_down",8,60]],"night_gate"],
 	["myrren","Myrren, Oráculo de la Amatista","arcano","Maná","Lectura perfecta",[["ally","max_attack",1,"mana",16,0]],"Fulgor de los arcanos",[["ally","low_mana",3,"mana",12,0],["ally","atk_debuff",1,"cleanse_atk",1,0]],"arcane_stars"],
 	["sangriel","Sangriel, Caballero de Rubí","sanguinario","Sanación","Manto de rubí",[["ally","duelista",1,"health",7,0]],"Cáliz bermejo",[["ally","low_hp",2,"heal",11,0],["ally","max_attack",1,"barrier",8,60]],"ruby_chalice"],
-	["morthena","Morthena, Escudo de Ébano","abisal","Vanguardia","Guardia del crepúsculo",[["ally","guardian",2,"armor",5,0]],"Vigilia de la luna negra",[["ally","front",2,"barrier",11,80],["enemy","max_attack",1,"atk_down",12,60]],"black_moon"],
+	["morthena","Morthena, Guardiana Lunar","luz_lunar","Vanguardia","Guardia del crepúsculo",[["ally","guardian",2,"armor",5,0]],"Vigilia de la luna negra",[["ally","front",2,"barrier",11,80],["enemy","max_attack",1,"atk_down",12,60]],"black_moon"],
 	["ilhara","Ilhara, Portadora del Alba","celestial","Sanación","Renuevo de porcelana",[["ally","mistico",1,"health",7,0]],"Círculo de restauración",[["ally","low_hp",2,"heal",11,0],["ally","armor_debuff",1,"cleanse_armor",1,0]],"restoration"],
 	["kryven","Kryven, Custodio de Runas Frías","glacial","Protección","Runas de abrigo",[["ally","back",1,"armor",9,0]],"Catedral de cristal",[["ally","low_armor",2,"barrier",12,70],["enemy","front",1,"delay",6,0]],"crystal_cathedral"],
 	["vexari","Vexari, Cronista del Arsenal","tecnomante","Ofensiva","Pulso de impacto",[["ally","max_attack",2,"atk",4,0]],"Disyuntor de hierro",[["enemy","front",3,"armor_down",8,50],["ally","near_cast",1,"mana",11,0]],"breaker"],
 	["selavyn","Selavyn, Guardiana del Río Celeste","oceanico","Maná","Corriente de mana",[["ally","low_mana",1,"mana",18,0]],"Manantial de estrellas",[["ally","low_hp",3,"heal",7,0],["ally","low_mana",1,"mana",14,0]],"spring"],
-	["solkair","Solkair, Almirante de la Supernova","astral","Ofensiva","Bendición de constelación",[["ally","front",1,"atk",6,0]],"Colapso luminoso",[["enemy","high_mana",2,"drain",12,0],["ally","near_cast",1,"mana",20,0]],"supernova"]
+	["solkair","Solkair, Almirante de la Supernova","solar","Ofensiva","Bendición de constelación",[["ally","front",1,"atk",6,0]],"Colapso luminoso",[["enemy","high_mana",2,"drain",12,0],["ally","near_cast",1,"mana",20,0]],"supernova"]
 ]
 
 static func ids() -> Array:

@@ -20,6 +20,12 @@ const RELICS := {
 # Original expansion relics: distinct role/price trade-offs, not extra recipes.
 # Keep the classic catalogue at nine and use available() at the purchase boundary.
 const EXPANSION_ITEMS := {
+	"granite_aegis":{"name":"Égida de la cordillera","desc":"+22 armadura · +150 vida","armor":22,"hp":150,"rarity":"Legendario","cost":7,"icon":"plate","role":"Guardián"},
+	"luminous_focus":{"name":"Foco de luz perenne","desc":"+7 maná/básico · +20 maná inicial · +65 vida","mana":7,"start_mana":20,"hp":65,"rarity":"Legendario","cost":7,"icon":"gem","role":"Místico"},
+	"nova_bow":{"name":"Arco de supernova","desc":"+20 ATQ · crítico cada 4 golpes","atk":20,"crit":4,"rarity":"Legendario","cost":7,"icon":"blade","role":"Tirador"},
+	"starforged_edge":{"name":"Filo de la estrella eterna","desc":"+24 ATQ · crítico cada 4 golpes · intervalo -10%","atk":24,"crit":4,"haste":10,"rarity":"Mítico","cost":9,"icon":"blade","role":"Duelista"},
+	"sovereign_ward":{"name":"Muro del soberano","desc":"+32 armadura · +170 vida","armor":32,"hp":170,"rarity":"Mítico","cost":9,"icon":"plate","role":"Guardián"},
+	"astral_chronicle":{"name":"Crónica del infinito","desc":"+6 maná/básico · +35 maná inicial · +100 vida","mana":6,"start_mana":35,"hp":100,"rarity":"Mítico","cost":9,"icon":"gem","role":"Apoyo"},
 	"thorn_quiver": {"name": "Carcaj del Espino", "desc": "+12 ATQ · crítico cada 6 básicos", "atk": 12, "crit": 6, "rarity": "Raro", "cost": 3, "icon": "blade", "role": "Tirador"},
 	"lunar_harness": {"name": "Manto de la Media Luna", "desc": "+16 armadura · +100 vida", "armor": 16, "hp": 100, "rarity": "Raro", "cost": 4, "icon": "plate", "role": "Guardián"},
 	"violet_talisman": {"name": "Talismán del Velo", "desc": "+8 ATQ · +7 maná por básico", "atk": 8, "mana": 7, "rarity": "Épico", "cost": 4, "icon": "gem", "role": "Místico"},
@@ -29,7 +35,7 @@ const EXPANSION_ITEMS := {
 	"seal_prism": {"name": "Prisma del Sello", "desc": "+110 vida · +14 maná inicial · +5 Pacto", "hp": 110, "start_mana": 14, "pact": 5, "rarity": "Legendario", "cost": 5, "icon": "gem", "role": "Portador del Pacto"},
 }
 const CLASSIC_ORDER := ["blade", "plate", "gem", "thunder", "abyss", "amulet", "infernal", "scythe", "eclipse"]
-const EXPANSION_ORDER := ["thorn_quiver", "lunar_harness", "violet_talisman", "dawn_lantern", "scarlet_vow", "chronal_spur", "seal_prism"]
+const EXPANSION_ORDER := ["thorn_quiver", "lunar_harness", "violet_talisman", "dawn_lantern", "scarlet_vow", "chronal_spur", "seal_prism","granite_aegis","luminous_focus","nova_bow","starforged_edge","sovereign_ward","astral_chronicle"]
 const MAX_EQUIPMENT_HASTE := 20
 
 const RECIPES := {

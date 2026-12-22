@@ -15,6 +15,7 @@ signal training_scenario_requested(diagonal: bool)
 signal training_repeat_requested
 signal card_refresh_requested
 signal card_pick_requested(id: String)
+signal armory_pick_requested(id: String)
 signal range_toggled(enabled: bool)
 signal unit_selected(uid: int)
 signal unit_inspect_requested(uid: int)
@@ -36,6 +37,7 @@ var hp_label_enemy: Label
 var round_label: Label
 var captain_crest: TextureRect
 var card_draft: AoDCardDraft
+var armory_draft: AoDArmoryDraft
 var phase_label: Label
 var timer_label: Label
 var gold_label: Label
@@ -131,6 +133,9 @@ func _ready() -> void:
 	root.add_child(card_draft)
 	card_draft.refresh_requested.connect(func(): card_refresh_requested.emit())
 	card_draft.pick_requested.connect(func(id): card_pick_requested.emit(id))
+	armory_draft = AoDArmoryDraft.new()
+	root.add_child(armory_draft)
+	armory_draft.pick_requested.connect(func(id): armory_pick_requested.emit(id))
 	_build_toast()
 	_build_confirm_panel()
 	_build_side_panel()
@@ -428,7 +433,7 @@ func _build_top_bar() -> void:
 	upper_buttons.add_theme_constant_override("separation", 6)
 	upper_buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	actions.add_child(upper_buttons)
-	for item in [["Rival", "rival"], ["Forja", "equipment"]]:
+	for item in [["Rival", "rival"], ["Armería", "equipment"]]:
 		var btn := Button.new()
 		btn.text = item[0]
 		btn.custom_minimum_size = Vector2(112, 52)
@@ -535,12 +540,18 @@ func _build_side_panel() -> void:
 
 func _update_gear_page() -> void:
 	var expanded := _match_ref != null and AoDDefs.expanded(_match_ref.mode)
+	var inventory: Array = _match_ref.players[0].armory if expanded else []
 	for i in gear_keys.size():
 		var key: String = gear_keys[i]
 		var rarity := str(AoDEquipment.item(key)["rarity"])
 		var category := 0 if rarity=="Común" else (1 if rarity=="Raro" else (2 if rarity=="Épico" else 3))
-		equipment_buttons[i].visible = category == gear_page and AoDEquipment.available(key,expanded)
+		if expanded:
+			category = ["Defensa","Ofensiva","Apoyo"].find(AoDArmoryData.role(key))
+			equipment_buttons[i].visible = key in inventory and (gear_page == 3 or gear_page == category)
+		else:
+			equipment_buttons[i].visible = category == gear_page and AoDEquipment.available(key,expanded)
 	for i in gear_tabs.size():
+		gear_tabs[i].text = ["Defensa","Ataque","Apoyo","Todos"][i] if expanded else ["Base","Raros","Épicos","Reliquias"][i]
 		gear_tabs[i].disabled = i == gear_page
 	side_panel.reset_size.call_deferred()
 
@@ -560,7 +571,8 @@ func _toggle_side(mode: String) -> void:
 func _update_side() -> void:
 	equipment_actions.visible = side_mode == "equipment"
 	if side_mode == "equipment":
-		side_title.text = "Tienda de objetos"
+		var free_gear := _match_ref != null and AoDDefs.expanded(_match_ref.mode)
+		side_title.text = "Armería gratuita" if free_gear else "Tienda de objetos"
 		var unit: AoDUnit = null
 		gear_target.clear()
 		var all_units: Array = [] if _match_ref == null else _match_ref.players[0].all_units()
@@ -570,7 +582,7 @@ func _update_side() -> void:
 		if unit == null and not all_units.is_empty():
 			unit = all_units[0]
 			gear_uid = unit.uid
-		rival_detail.text = "Compra con oro · equipa hasta 3 objetos"
+		rival_detail.text = ("Objetos en reserva: %d · equipa hasta 3" % _match_ref.players[0].armory.size()) if free_gear else "Compra con oro · equipa hasta 3 objetos"
 		if unit == null:
 			rival_detail.text = "Selecciona un héroe: primero compra uno en la tienda."
 			gear_summary.text = "Sin héroes disponibles"
@@ -581,9 +593,19 @@ func _update_side() -> void:
 "," · ")]
 		for i in equipment_buttons.size():
 			var last := i == equipment_buttons.size()-1
-			equipment_buttons[i].disabled = not _prep_controls or unit == null or (unit.equipment.is_empty() if last else (not AoDEquipment.available(gear_keys[i],AoDDefs.expanded(_match_ref.mode)) or unit.equipment.size() >= 3 or _match_ref.players[0].gold < AoDEquipment.price(gear_keys[i])))
+			var cannot_use := false
+			if not last:
+				var item_key: String = gear_keys[i]
+				cannot_use = (item_key not in _match_ref.players[0].armory) if free_gear else _match_ref.players[0].gold < AoDEquipment.price(item_key)
+				cannot_use = cannot_use or not AoDEquipment.available(item_key,free_gear)
+				var data := AoDEquipment.item(item_key)
+				if free_gear:
+					equipment_buttons[i].text = "%s · ×%d\n%s · %s" % [data["name"],_match_ref.players[0].armory.count(item_key),AoDArmoryData.rarity(item_key),data["desc"]]
+				else:
+					equipment_buttons[i].text = "%s · %d oro\n%s · %s" % [data["name"],data["cost"],data["rarity"],data["desc"]]
+			equipment_buttons[i].disabled = not _prep_controls or unit == null or (unit.equipment.is_empty() if last else (cannot_use or unit.equipment.size() >= 3))
 			if last:
-				equipment_buttons[i].text = "Retirar · +%d oro" % (AoDEquipment.refund(unit.equipment) if unit != null else 0)
+				equipment_buttons[i].text = "Devolver a la armería" if free_gear else "Retirar · +%d oro" % (AoDEquipment.refund(unit.equipment) if unit != null else 0)
 		_update_gear_page()
 	elif side_mode == "rival" and _match_ref != null:
 		var rival: AoDPlayerState = _match_ref.players[1]
@@ -807,7 +829,7 @@ func _build_unit_panel() -> void:
 	heading.add_child(dismiss)
 	unit_info = Label.new()
 	unit_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	unit_info.add_theme_font_size_override("font_size", 29)
+	unit_info.add_theme_font_size_override("font_size", 24)
 	vbox.add_child(unit_info)
 	unit_actions = VBoxContainer.new()
 	unit_actions.add_theme_constant_override("separation", 8)
@@ -995,6 +1017,8 @@ func update_all(match: AoDMatch) -> void:
 	_update_yura_previews()
 	if card_draft != null:
 		card_draft.render_draft(match.card_drafts[0] if match.mode == AoDDefs.Mode.EXPANSION else {})
+	if armory_draft != null:
+		armory_draft.render_draft(match.armory_drafts[0] if match.mode == AoDDefs.Mode.EXPANSION else {})
 
 
 func update_top(match: AoDMatch) -> void:
@@ -1024,7 +1048,7 @@ func update_top(match: AoDMatch) -> void:
 	_update_side()
 	button_lock.text = "Liberar" if p0.shop_locked else "Bloquear"
 	button_reroll.disabled = p0.gold < AoDDefs.REROLL_COST
-	button_ready.disabled = match.phase != AoDDefs.Phase.PREP or match.pending_card(0)
+	button_ready.disabled = match.phase != AoDDefs.Phase.PREP or match.pending_card(0) or match.pending_armory(0)
 
 
 func _phase_name(phase: int) -> String:
@@ -1046,10 +1070,18 @@ func update_synergies(match: AoDMatch) -> void:
 	for fac in pool:
 		var data: Dictionary = AoDHeroData.faction_data(fac)
 		_add_synergy_row(fac, data["nombre"], syn["factions"].get(fac,{"count":0,"tier":0}), AoDHeroData.FACTION_THRESHOLDS, data["color"], data["bono"])
-	for cls in AoDHeroData.CLASSES:
-		var data: Dictionary = AoDHeroData.CLASS_SYNERGY[cls]
-		var colors := {"guardian": Color("#a9b5ca"), "duelista": Color("#ef9ea6"), "tirador": Color("#b4d98e"), "mistico": Color("#c6a0f3")}
-		_add_synergy_row(cls, data["nombre"], syn["classes"][cls], AoDHeroData.CLASS_THRESHOLDS, colors[cls], data["desc"])
+	if AoDDefs.expanded(match.mode):
+		var ids: Array = player.deployed_units().map(func(u): return u.hero_id)
+		var counts := AoDSpecialtyData.count_for_heroes(ids)
+		for cls in counts:
+			var data := AoDSpecialtyData.get_specialty(cls)
+			var tier := AoDSpecialtyData.tier_for_count(int(counts[cls]))
+			_add_synergy_row(cls,data["name"],{"count":counts[cls],"tier":tier},AoDSpecialtyData.THRESHOLDS,Color(data["color"]),AoDSpecialtyData.synergy_description(cls,maxi(1,tier)))
+	else:
+		for cls in AoDHeroData.CLASSES:
+			var data: Dictionary = AoDHeroData.CLASS_SYNERGY[cls]
+			var colors := {"guardian": Color("#a9b5ca"), "duelista": Color("#ef9ea6"), "tirador": Color("#b4d98e"), "mistico": Color("#c6a0f3")}
+			_add_synergy_row(cls, data["nombre"], syn["classes"][cls], AoDHeroData.CLASS_THRESHOLDS, colors[cls], data["desc"])
 	var pairs := AoDResonance.pairs_for(player.deployed_units())
 	for pair in pairs:
 		var recipe: Dictionary = AoDResonance.RECIPES[pair["key"]]
@@ -1147,7 +1179,7 @@ func _fill_card(card: AoDPedestal, hero_id: String, player: AoDPlayerState, offe
 	var extra := AoDResonance.element(hero_id).capitalize() + (" · Fusión" if copies == 2 else (" · %d" % copies if copies > 0 else ""))
 	var price := "%d oro" % offer_cost
 	card.affordable = player.gold >= offer_cost
-	card.present(hero_id, str(data["nombre"]), "%s · %s" % [cls["nombre"], fac["nombre"]], extra, price, AoDPedestal.rarity(offer_cost))
+	card.present(hero_id, str(data["nombre"]), "%s · %s" % [AoDSpecialtyData.stats(hero_id)["name"] if _match_ref != null and AoDDefs.expanded(_match_ref.mode) else cls["nombre"], fac["nombre"]], extra, price, AoDPedestal.rarity(offer_cost))
 
 
 func update_bench(match: AoDMatch) -> void:
@@ -1203,7 +1235,8 @@ func show_unit_panel(unit: AoDUnit, match: AoDMatch) -> void:
 	if _selected_uid != unit.uid:
 		set_selected(unit.uid)
 	var data: Dictionary = AoDHeroData.hero(unit.hero_id)
-	var cls: Dictionary = AoDHeroData.stats(unit.hero_id)
+	var expanded := AoDDefs.expanded(match.mode)
+	var cls: Dictionary = AoDSpecialtyData.stats(unit.hero_id,unit.star) if expanded else AoDHeroData.stats(unit.hero_id)
 	var fac: Dictionary = AoDHeroData.faction_data(data["faccion"])
 	unit_portrait.texture = _portrait_for(unit.hero_id)
 	unit_title.text = "%s %d★" % [data["nombre"], unit.star]
@@ -1222,6 +1255,9 @@ func show_unit_panel(unit: AoDUnit, match: AoDMatch) -> void:
 	]
 	unit_info.text += "
 Elemento: " + AoDResonance.element(unit.hero_id).capitalize()
+	if expanded:
+		var interval := maxi(1,AoDDefs.round_half_up(float(cls["interval"])*(100-int(gear["haste"]))/100.0))
+		unit_info.text += "\n%s · Crítico %d%% / %d%%\nVel. %.2f/s · Reg. PV %.2f%%/s · PM %.2f/s" % [cls["name"],cls["crit_chance"],cls["crit_damage"],20.0/interval,cls["hp_regen"],cls["mana_regen"]]
 	if AoDHeroData.is_new_hero(unit.hero_id):
 		unit_info.text += "\nModelo provisional"
 	for pair in AoDResonance.pairs_for(match.players[0].deployed_units()):
@@ -1245,11 +1281,11 @@ Link: " + AoDResonance.RECIPES[pair["key"]]["name"]
 	seal_button.pressed.connect(func(): seal_requested.emit(unit.uid, -1))
 	unit_actions.add_child(seal_button)
 	var gear_button := Button.new()
-	gear_button.text = "Forja · %d/3" % unit.equipment.size()
+	gear_button.text = "Armería · %d/3" % unit.equipment.size()
 	gear_button.pressed.connect(func(): _toggle_side("equipment"))
 	unit_actions.add_child(gear_button)
 	var sell_button := Button.new()
-	sell_button.text = "Vender (%d)" % unit.sell_value()
+	sell_button.text = "Vender (%d)" % unit.sell_value(_match_ref != null and AoDDefs.expanded(_match_ref.mode))
 	sell_button.pressed.connect(func(): _request_sell(unit))
 	unit_actions.add_child(sell_button)
 	if unit.is_deployed():
@@ -1268,7 +1304,7 @@ Link: " + AoDResonance.RECIPES[pair["key"]]["name"]
 func _request_sell(unit: AoDUnit) -> void:
 	if unit.star > 1:
 		_pending_sell_uid = unit.uid
-		confirm_label.text = "Vas a vender %s %d★ por %d de oro. Las piezas evolucionadas piden confirmación." % [unit.hero_id, unit.star, unit.sell_value()]
+		confirm_label.text = "Vas a vender %s %d★ por %d de oro. Las piezas evolucionadas piden confirmación." % [unit.hero_id, unit.star, unit.sell_value(_match_ref != null and AoDDefs.expanded(_match_ref.mode))]
 		confirm_panel.visible = true
 	else:
 		sell_requested.emit(unit.uid, true)
