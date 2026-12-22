@@ -265,6 +265,25 @@ func damage_number(pos: Vector3, damage: int, absorbed: int, critical: bool, tar
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.58).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func(): floating_labels -= 1; label.queue_free())
 
+func tactical_label(pos: Vector3, text_value: String, tint: Color) -> void:
+	if floating_labels >= 18: return
+	floating_labels += 1
+	var label := Label3D.new()
+	label.text = text_value
+	label.modulate = tint
+	label.font_size = 36
+	label.outline_size = 6
+	label.pixel_size = .0045
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.render_priority = 7
+	add_child(label)
+	label.global_position = pos + Vector3(-.10,1.18,0)
+	var tween := create_tween().set_speed_scale(visual_speed)
+	tween.tween_property(label,"position:y",label.position.y+.30,.8)
+	tween.parallel().tween_property(label,"modulate:a",0.0,.8)
+	tween.tween_callback(func(): floating_labels-=1;label.queue_free())
+
 func _projectile(origin: Vector3, target: Vector3, tint: Color, style: String = "arrow") -> void:
 	if get_child_count() > 84: return
 	var bolt := MeshInstance3D.new()

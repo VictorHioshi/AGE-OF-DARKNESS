@@ -81,7 +81,7 @@ func _run() -> void:
 		hud.update_top(m)
 		checks.append(hud.xp_label.text == "EXP MAX" and hud.button_xp.disabled and is_equal_approx(hud.xp_bar.value, hud.xp_bar.max_value))
 		hud._toggle_side("rival")
-		checks.append(hud.side_panel.visible and hud.rival_detail.text.contains("Vida: 100/100"))
+		checks.append(hud.rival_preview.visible and hud.rival_preview.subtitle.text.contains("Vida 100/100"))
 		hud._toggle_side("equipment")
 		checks.append(hud.rival_detail.text.contains("Selecciona un héroe") or hud.rival_detail.text.contains("3 objetos"))
 		checks.append(hud.phase_panel.size.y < 90)

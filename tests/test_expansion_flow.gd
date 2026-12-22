@@ -81,6 +81,24 @@ func _run() -> void:
 		print("FAIL carta")
 		quit(1)
 		return
+	var rival: AoDPlayerState = main.game_match.players[1]
+	var rival_state := rival.to_dict()
+	if rival.board.is_empty() or not rival.ready or main.scouted_round!=1:
+		print("FAIL rival antes de combate")
+		quit(1)
+		return
+	main._prepare_scoutable_rival()
+	if rival.to_dict()!=rival_state:
+		print("FAIL IA duplicada al explorar")
+		quit(1)
+		return
+	main.hud.rival_preview.show_rival(rival)
+	await process_frame
+	if not main.hud.rival_preview.visible:
+		print("FAIL explorador")
+		quit(1)
+		return
+	main.hud.rival_preview.hide()
 	var previous_count := p.bench_units().size()
 	main.hud.buy_requested.emit(p.shop[0].offer_id)
 	main.hud.buy_requested.emit(p.shop[1].offer_id)
@@ -105,6 +123,10 @@ func _run() -> void:
 		print("FAIL combate")
 		quit(1)
 		return
+	if rival.to_dict()!=rival_state:
+		print("FAIL rival no coincide al bloquear")
+		quit(1)
+		return
 	for unit in main.battle.units:
 		if not unit.kit_enabled:
 			print("FAIL kit")
@@ -116,9 +138,22 @@ func _run() -> void:
 		return
 	main.battle.run()
 	main._on_battle_finished()
+	if not main.hud.combat_report_button.visible:
+		print("FAIL informe")
+		quit(1)
+		return
+	main.hud.combat_report_button.pressed.emit()
+	await process_frame
+	var timer_before: float=main.continue_timer
+	main._process(2.0)
+	if not main.hud.rival_preview.visible or main.continue_timer!=timer_before:
+		print("FAIL informe interrumpido")
+		quit(1)
+		return
+	main.hud.rival_preview.hide()
 	main._continue_after_result()
 	await process_frame
-	if main.game_match.round_number!=2 or not main.hud.armory_draft.visible or main.hud.armory_draft.cards.get_child_count()!=5:
+	if main.game_match.round_number!=2 or main.scouted_round!=2 or main.game_match.pending_armory(1) or not main.hud.armory_draft.visible or main.hud.armory_draft.cards.get_child_count()!=5:
 		print("FAIL selección gratuita ronda 2")
 		quit(1)
 		return

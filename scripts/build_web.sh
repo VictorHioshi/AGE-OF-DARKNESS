@@ -47,6 +47,7 @@ if grep -E "SCRIPT ERROR:|Parse Error:|Shader compilation failed" "$STAGE/import
 "$GODOT" --headless --path "$STAGE" --script res://tests/test_runner.gd
 "$GODOT" --headless --path "$STAGE" --script res://tests/test_viewport.gd
 "$GODOT" --headless --path "$STAGE" --script res://tests/test_hud.gd
+"$GODOT" --headless --path "$STAGE" --script res://tests/test_rival_report.gd
 "$GODOT" --headless --path "$STAGE" --script res://tests/test_expansion_flow.gd
 "$GODOT" --headless --path "$STAGE" --script res://tests/test_attack_motion.gd
 "$GODOT" --headless --path "$STAGE" --script res://tests/test_faction_vfx.gd

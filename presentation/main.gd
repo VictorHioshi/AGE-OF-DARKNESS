@@ -24,6 +24,7 @@ var battle_speed := 1.0
 var battle_accumulator := 0.0
 var battle_result: Dictionary = {}
 var bot: AoDBot
+var scouted_round := -1
 var training := false
 var hints: Array = []
 var selected_uid := -1
@@ -203,6 +204,7 @@ func start_game(seed_value: int, mode: int, practice_id: String = "yura", practi
 		AoDCommands.apply(game_match,0,{"id":game_match.new_command_id(),"round":1,"type":"captain_pick","captain_id":captain_id})
 	AoDPhases.start_match(game_match)
 	bot = AoDBot.new(seed_value * 31 + 7, AoDDefs.Side.ENEMY)
+	scouted_round = -1
 	if mode == AoDDefs.Mode.EXPANSION_PRACTICE:
 		AoDPhases.setup_expansion_practice(game_match,practice_id,practice_star)
 	elif training:
@@ -220,6 +222,7 @@ func start_game(seed_value: int, mode: int, practice_id: String = "yura", practi
 		]
 	elif mode == AoDDefs.Mode.EXPANSION_PRACTICE:
 		hints.clear()
+	_prepare_scoutable_rival()
 	hud.show_game(game_match, training)
 	if mode == AoDDefs.Mode.EXPANSION:
 		hud.toast("6 facciones · Compra y despliega dos héroes.")
@@ -372,11 +375,23 @@ func _error_text(error: String) -> String:
 		_: return "Acción rechazada."
 
 
+func _prepare_scoutable_rival() -> void:
+	# The rival commits to its own real formation at the beginning of each
+	# expansion prep. The player can inspect it without triggering another AI.
+	if game_match == null or game_match.mode != AoDDefs.Mode.EXPANSION or bot == null or scouted_round == game_match.round_number:
+		return
+	bot.act(game_match)
+	scouted_round = game_match.round_number
+
+
 func _finish_prep() -> void:
 	if game_match == null or phase_state != "prep" or game_match.pending_card(0) or game_match.pending_armory(0):
 		return
-	# El bot completa su preparación aunque el jugador pulse Listo de inmediato.
-	bot.act(game_match)
+	# Expansion enemy has already committed; classic/training preserve their previous flow.
+	if game_match.mode == AoDDefs.Mode.EXPANSION:
+		_prepare_scoutable_rival()
+	else:
+		bot.act(game_match)
 	# Reconcile views after the AI purchases/deploys, before freezing combat.
 	_refresh_prep_views()
 	AoDPhases.lock_formation(game_match)
@@ -435,7 +450,7 @@ func _process(delta: float) -> void:
 		"combat":
 			_process_combat(delta)
 		"resolution":
-			if awaiting_continue:
+			if awaiting_continue and not (is_instance_valid(hud.rival_preview) and hud.rival_preview.visible):
 				continue_timer -= delta
 				if continue_timer <= 0.0:
 					_continue_after_result()
@@ -490,6 +505,18 @@ func _handle_battle_event(ev: Dictionary) -> void:
 				if not basic:
 					var tint := Color(str(AoDHeroData.hero(view.hero_id).get("visual",{}).get("acento","#bda2ff")))
 					vfx.skill_charge(view.hero_id,view.global_position,tint,slot)
+		"tactical_target":
+			var flanker: AoDHeroView = hero_views.get(int(ev.get("source",-1)))
+			if flanker != null:
+				vfx.tactical_label(flanker.global_position,"FLANQUEO",Color("#ead1ff"))
+		"tactical_intercept":
+			var defender: AoDHeroView = hero_views.get(int(ev.get("source",-1)))
+			if defender != null:
+				vfx.tactical_label(defender.global_position,"INTERCEPTA",Color("#a8e7ff"))
+		"specialty_proc":
+			if str(ev.get("kind",""))=="pierce":
+				var lancer: AoDHeroView = hero_views.get(int(ev.get("source",-1)))
+				if lancer != null: vfx.tactical_label(lancer.global_position,"PERFORA",Color("#ffe0a2"))
 		"damage":
 			var target_view: AoDHeroView = hero_views.get(int(ev.get("target", -1)))
 			var source_view: AoDHeroView = hero_views.get(int(ev.get("source", -1)))
@@ -703,6 +730,7 @@ func _on_battle_finished() -> void:
 			audio.play("victory")
 		elif int(battle_result["winner"]) == 1:
 			audio.play("defeat")
+	hud.show_combat_report(AoDBattleReport.build(battle))
 	if training:
 		_log_training("Fin del combate en el paso %d. Resultado: %s." % [int(battle_result["steps"]), title])
 
@@ -727,6 +755,7 @@ func _continue_after_result() -> void:
 	hud.set_combat(false)
 	_reset_views_after_combat()
 	AoDPhases.open_next_round(game_match)
+	_prepare_scoutable_rival()
 	phase_state = "prep"
 	camera_rig.set_combat_zoom(false)
 	prep_time = 0.0 if training else AoDDefs.PREP_TIME
@@ -1046,7 +1075,7 @@ func _refresh_range() -> void:
 	board_view.set_tactical_grid(true)
 	var player: AoDPlayerState = game_match.players[0]
 	if unit.is_deployed():
-		var cls: Dictionary = AoDHeroData.CLASSES[AoDHeroData.class_of(unit.hero_id)]
+		var cls: Dictionary = AoDSpecialtyData.stats(unit.hero_id,unit.star) if AoDDefs.expanded(game_match.mode) else AoDHeroData.CLASSES[AoDHeroData.class_of(unit.hero_id)]
 		board_view.show_range(unit.board_pos, int(cls["alcance"]), Color(.35,.8,1.0,.4))
 		board_view.show_direction(unit.board_pos)
 	for y in AoDDefs.PLAYER_ROWS:
@@ -1056,7 +1085,7 @@ func _refresh_range() -> void:
 				if unit.is_deployed() or player.board.size() < player.level or player.board.has(tile):
 					board_view.highlight_tile(tile, Color(0.08, 0.25, 0.13, 0.18))
 	if range_visible and unit.is_deployed():
-		var cls: Dictionary = AoDHeroData.CLASSES[AoDHeroData.class_of(unit.hero_id)]
+		var cls: Dictionary = AoDSpecialtyData.stats(unit.hero_id,unit.star) if AoDDefs.expanded(game_match.mode) else AoDHeroData.CLASSES[AoDHeroData.class_of(unit.hero_id)]
 		board_view.show_range(unit.board_pos, int(cls["alcance"]), Color(0.35, 0.8, 1.0, 0.4))
 
 

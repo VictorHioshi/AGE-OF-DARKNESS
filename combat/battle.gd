@@ -483,6 +483,8 @@ func apply_damage(source: AoDBattleUnit, target: AoDBattleUnit, raw: int, action
 		b["amount"] = amount - used
 		remaining -= used
 		absorbed += used
+		if used>0:
+			_emit("shield_absorbed",{"source":int(b.get("source",target.uid)),"target":target.uid,"amount":used})
 	var hp_removed := mini(remaining, maxi(0,target.hp))
 	target.hp -= hp_removed
 	source.damage_done += hp_removed
@@ -627,7 +629,9 @@ func _current_or_new_target(u: AoDBattleUnit) -> AoDBattleUnit:
 	var current := _find_unit(u.target_uid)
 	if current != null and current.alive and AoDNavigation.can_reach(u, current, occupied):
 		return current
-	var chosen := AoDNavigation.choose_target(u, enemies, occupied)
+	var chosen: AoDBattleUnit = specialty_system.tactical_target(self,u,enemies,occupied) if specialty_system!=null else null
+	if chosen==null:
+		chosen = AoDNavigation.choose_target(u, enemies, occupied)
 	if chosen != null:
 		u.target_uid = chosen.uid
 	return chosen
@@ -668,6 +672,8 @@ func _second_nearest_in_range(u: AoDBattleUnit, primary: AoDBattleUnit) -> AoDBa
 
 func _start_action(u: AoDBattleUnit, kind: String, target: AoDBattleUnit) -> void:
 	var delay := AoDDefs.BASIC_IMPACT_DELAY if kind == "basic" else AoDDefs.ABILITY_IMPACT_DELAY
+	if kind=="basic" and specialty_system!=null:
+		target=specialty_system.intercept_basic(self,u,target)
 	u.pending = {
 		"kind": kind,
 		"target_uid": target.uid,

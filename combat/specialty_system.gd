@@ -9,6 +9,10 @@ var _summons: Array = []
 var _claimed_deaths: Dictionary = {}
 var _last_tick := -1
 var _last_regen_step := 0
+var _formation_origins: Dictionary = {}
+const FLANK_EXTRA_STEPS := 4
+const INTERCEPT_COOLDOWN := 60
+const INTERCEPT_LIMIT := 3
 
 func begin(battle:AoDBattle) -> void:
 	if _started: return
@@ -19,6 +23,7 @@ func begin(battle:AoDBattle) -> void:
 		for u in battle.living_allies(side): ids.append(u.hero_id)
 		counts[side]=AoDSpecialtyData.count_for_heroes(ids)
 	for u in battle.units:
+		_formation_origins[u.uid] = u.pos
 		var stats := AoDSpecialtyData.stats(u.hero_id,u.star)
 		if stats.is_empty(): continue
 		var sid := str(stats["specialty"])
@@ -26,7 +31,7 @@ func begin(battle:AoDBattle) -> void:
 		var p := {"id":sid,"tier":tier,"crit_chance":int(stats["crit_chance"]),"crit_damage":int(stats["crit_damage"]),
 			"hp_regen":float(stats["hp_regen"]),"mana_regen":float(stats["mana_regen"]),
 			"hp_remainder":0.,"mana_remainder":0.,"procs":0,"next_proc":0,"summon_until":0,
-			"summon_bonus":0,"corrosion_bonus":0,"transfer_bonus":0,"last_basic":"","last_ability":""}
+			"summon_bonus":0,"corrosion_bonus":0,"transfer_bonus":0,"last_basic":"","last_ability":"","intercepts":0,"next_intercept":0}
 		profiles[u.uid]=p
 		if tier > 0:
 			var synergy: Array = AoDSpecialtyData.SPECIALTIES[sid]["synergy"]
@@ -54,6 +59,63 @@ func profile_for(unit:AoDBattleUnit) -> Dictionary:
 
 func tier_for(unit:AoDBattleUnit) -> int:
 	return int(profiles.get(unit.uid,{}).get("tier",0)) if unit!=null else 0
+
+## Prefer a reachable backline target without jumping over occupied tiles.
+## A flank is only chosen when its true BFS cost exceeds the nearest route by
+## at most four steps; lock-on in battle prevents oscillation every tick.
+func tactical_target(b:AoDBattle,u:AoDBattleUnit,enemies:Array,occupied:Dictionary) -> AoDBattleUnit:
+	if str(profiles.get(u.uid,{}).get("id",""))!="asesino": return null
+	var dist:=AoDNavigation.reachable_tiles(u.pos,occupied)
+	var candidates:=[]
+	var nearest:=999
+	for e in enemies:
+		if e.hp<=0: continue
+		var steps:=AoDNavigation.steps_to_range(dist,e.pos,u.range)
+		if steps<0: continue
+		nearest=mini(nearest,steps)
+		var origin:Vector2i=_formation_origins.get(e.uid,e.pos)
+		var depth:=origin.y if e.side==AoDDefs.Side.PLAYER else AoDDefs.BOARD_SIZE-1-origin.y
+		var ranged:=1 if e.range>=3 else 0
+		candidates.append({"unit":e,"steps":steps,"score":depth*2+ranged})
+	candidates=candidates.filter(func(c):return int(c["steps"])<=nearest+FLANK_EXTRA_STEPS)
+	candidates.sort_custom(func(a,c):
+		if a["score"]!=c["score"]: return a["score"]>c["score"]
+		if a["steps"]!=c["steps"]: return a["steps"]<c["steps"]
+		if a["unit"].hp_pct()!=c["unit"].hp_pct(): return a["unit"].hp_pct()<c["unit"].hp_pct()
+		return a["unit"].uid<c["unit"].uid)
+	if candidates.is_empty(): return null
+	var chosen:AoDBattleUnit=candidates[0]["unit"]
+	b._emit("tactical_target",{"source":u.uid,"target":chosen.uid,"strategy":"flank","path_steps":candidates[0]["steps"]})
+	return chosen
+
+## Only direct primary basics are redirected. No teleport, second attack,
+## extra damage or interception of AoE, skills, status ticks or summons.
+## Adjacent living guards may step into the attack animation's reach
+## (one-cell tolerance). Cooldown/cap prevents permanent immunity.
+func intercept_basic(b:AoDBattle,attacker:AoDBattleUnit,ally:AoDBattleUnit) -> AoDBattleUnit:
+	if ally==null or attacker.side==ally.side or str(profiles.get(ally.uid,{}).get("id",""))=="defensor": return ally
+	var candidates:=[]
+	for guard in b.living_allies(ally.side):
+		if guard.uid==ally.uid or guard.hp<=0 or guard.is_stunned(b.step): continue
+		var p:Dictionary=profiles.get(guard.uid,{})
+		if str(p.get("id",""))!="defensor": continue
+		if int(p["intercepts"])>=INTERCEPT_LIMIT or b.step<int(p["next_intercept"]): continue
+		if AoDDefs.manhattan(guard.pos,ally.pos)!=1: continue
+		if AoDDefs.manhattan(guard.pos,attacker.pos)>attacker.range+1: continue
+		candidates.append(guard)
+	candidates.sort_custom(func(a,c):
+		var da:=AoDDefs.manhattan(a.pos,attacker.pos)
+		var dc:=AoDDefs.manhattan(c.pos,attacker.pos)
+		if da!=dc: return da<dc
+		if a.hp_pct()!=c.hp_pct(): return a.hp_pct()>c.hp_pct()
+		return a.uid<c.uid)
+	if candidates.is_empty(): return ally
+	var guard:AoDBattleUnit=candidates[0]
+	var p:Dictionary=profiles[guard.uid]
+	p["intercepts"]=int(p["intercepts"])+1
+	p["next_intercept"]=b.step+INTERCEPT_COOLDOWN
+	b._emit("tactical_intercept",{"source":guard.uid,"target":ally.uid,"attacker":attacker.uid,"remaining":INTERCEPT_LIMIT-int(p["intercepts"])})
+	return guard
 
 func before_basic(b:AoDBattle,u:AoDBattleUnit,target:AoDBattleUnit) -> Dictionary:
 	if u==null: return {"critical":false,"multiplier":150}
@@ -92,7 +154,9 @@ func _regenerate(u:AoDBattleUnit,p:Dictionary,cycles:int) -> void:
 	var mana_gain:=floori(mana_sum)
 	p["hp_remainder"]=hp_sum-float(hp_gain) if u.hp<u.max_hp else 0.
 	p["mana_remainder"]=mana_sum-float(mana_gain) if u.mana<AoDDefs.MANA_MAX else 0.
-	u.hp=mini(u.max_hp,u.hp+hp_gain)
+	var real_heal:=mini(hp_gain,maxi(0,u.max_hp-u.hp))
+	u.hp+=real_heal
+	u.healing_done+=real_heal
 	u.mana=mini(AoDDefs.MANA_MAX,u.mana+mana_gain)
 
 func after_basic(b:AoDBattle,u:AoDBattleUnit,target:AoDBattleUnit,action_key:String,hp_removed:int) -> void:
@@ -265,8 +329,14 @@ func _adjacent(b:AoDBattle,u:AoDBattleUnit,primary:AoDBattleUnit) -> AoDBattleUn
 
 func _pierced(b:AoDBattle,u:AoDBattleUnit,primary:AoDBattleUnit) -> AoDBattleUnit:
 	var delta:=primary.pos-u.pos
-	var dir:=Vector2i(signi(delta.x),0) if absi(delta.x)>=absi(delta.y) else Vector2i(0,signi(delta.y))
-	if dir==Vector2i.ZERO: return null
+	if delta==Vector2i.ZERO or (delta.x!=0 and delta.y!=0) or AoDDefs.manhattan(u.pos,primary.pos)>u.range: return null
+	var dir:=Vector2i(signi(delta.x),signi(delta.y))
+	# The entire thrust must be an unobstructed orthogonal line.
+	var t:=u.pos+dir
+	while t!=primary.pos:
+		for blocker in b.living_units():
+			if blocker.pos==t and blocker.hp>0: return null
+		t+=dir
 	var behind:=primary.pos+dir
 	for victim in b.living_enemies(u.side):
 		if victim.pos==behind and victim.hp>0: return victim

@@ -58,6 +58,9 @@ var gear_page := 0
 var gear_tabs: Array[Button] = []
 var gear_summary: Label
 var result_portrait: TextureRect
+var combat_report_button: Button
+var rival_preview: AoDRivalPreview
+var _combat_report: Array = []
 var speed_button: Button
 var speed_multiplier := 1.0
 var phase_panel: PanelContainer
@@ -139,6 +142,8 @@ func _ready() -> void:
 	_build_toast()
 	_build_confirm_panel()
 	_build_side_panel()
+	rival_preview = AoDRivalPreview.new()
+	root.add_child(rival_preview)
 	_apply_language()
 	root.resized.connect(_fit_layout)
 	shop_panel.minimum_size_changed.connect(_fit_layout.call_deferred)
@@ -189,6 +194,7 @@ func _fold_synergies() -> void:
 
 
 func close_for_board() -> void:
+	if rival_preview != null: rival_preview.hide()
 	confirm_panel.hide()
 	_pending_sell_uid = -1
 	set_shop_open(false)
@@ -556,6 +562,10 @@ func _update_gear_page() -> void:
 	side_panel.reset_size.call_deferred()
 
 func _toggle_side(mode: String) -> void:
+	if mode == "rival" and _match_ref != null:
+		close_for_board()
+		rival_preview.show_rival(_match_ref.players[1])
+		return
 	if side_panel.visible and side_mode == mode:
 		side_panel.hide()
 		side_mode = ""
@@ -865,6 +875,12 @@ func _build_result_panel() -> void:
 	result_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	result_buttons.add_theme_constant_override("separation", 12)
 	vbox.add_child(result_buttons)
+	combat_report_button = Button.new()
+	combat_report_button.text = "Informe por héroe"
+	combat_report_button.custom_minimum_size.y = 58
+	combat_report_button.pressed.connect(func(): rival_preview.show_report(_combat_report))
+	vbox.add_child(combat_report_button)
+	combat_report_button.hide()
 	result_panel.visible = false
 
 
@@ -977,6 +993,7 @@ func show_menu() -> void:
 
 
 func show_game(match: AoDMatch, training: bool) -> void:
+	clear_combat_report()
 	_match_ref = match
 	root.visible = true
 	side_panel.hide()
@@ -997,6 +1014,7 @@ func show_game(match: AoDMatch, training: bool) -> void:
 
 
 func set_combat(active: bool) -> void:
+	if active: clear_combat_report()
 	_bench_hold_index = -1
 	_bench_hold_fired = false
 	_prep_controls = not active
@@ -1344,7 +1362,19 @@ func show_result(title: String, lines: Array, buttons: Array, mvp: String = "") 
 	create_tween().tween_property(result_panel,"modulate:a",1.0,.28)
 
 
+func show_combat_report(report: Array) -> void:
+	_combat_report = report.duplicate(true)
+	combat_report_button.visible = not _combat_report.is_empty()
+
+
+func clear_combat_report() -> void:
+	_combat_report.clear()
+	combat_report_button.hide()
+	if rival_preview != null: rival_preview.hide()
+
+
 func hide_result() -> void:
+	if rival_preview != null: rival_preview.hide()
 	result_panel.visible = false
 
 

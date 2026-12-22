@@ -136,6 +136,7 @@ func _apply(b:AoDBattle,u:AoDBattleUnit,effect:Array,commander_side:int) -> bool
 		"cleanse_stun":
 			if not u.is_stunned(b.step): return false
 			u.stuns.clear()
+			b._emit("stun_cleared",{"source":source,"target":u.uid})
 			# Never restart an attack interrupted by the stun.
 			u.next_action_step = mini(u.next_action_step,b.step+1)
 		"cleanse_armor":
