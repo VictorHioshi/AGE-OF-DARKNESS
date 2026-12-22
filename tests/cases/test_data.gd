@@ -40,4 +40,31 @@ func run() -> Dictionary:
 		failed += 1
 		messages.append("La distribución de facciones 4/4/4 no se cumple")
 
+	var roster := AoDHeroData.expansion_roster()
+	var ids := {}
+	var factions := {}
+	var valid := roster.size() == 120
+	var expected := {"comun": 1, "raro": 2, "epico": 2, "legendario": 2, "inmortal": 1}
+	var costs := {"comun": 1, "raro": 2, "epico": 3, "legendario": 4, "inmortal": 5}
+	for entry in roster:
+		var id := str(entry.get("id", ""))
+		var faction := str(entry.get("faccion", ""))
+		var rank := str(entry.get("rango", ""))
+		if id.is_empty() or ids.has(id) or faction.is_empty() or not costs.has(rank) or int(entry.get("coste_propuesto", 0)) != int(costs.get(rank, -1)):
+			valid = false
+		ids[id] = true
+		if not factions.has(faction):
+			factions[faction] = {}
+		factions[faction][rank] = int(factions[faction].get(rank, 0)) + 1
+	if factions.size() != 15:
+		valid = false
+	for faction in factions:
+		if factions[faction] != expected:
+			valid = false
+	if valid:
+		passed += 1
+	else:
+		failed += 1
+		messages.append("Catálogo de expansión inválido: IDs, facciones, rarezas o costes")
+
 	return {"passed": passed, "failed": failed, "messages": messages}
