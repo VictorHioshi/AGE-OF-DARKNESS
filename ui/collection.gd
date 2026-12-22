@@ -50,7 +50,7 @@ func _ready() -> void:
 	body.add_theme_constant_override("separation",25)
 	column.add_child(body)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 500
+	left.custom_minimum_size.x = 465
 	body.add_child(left)
 	factions = OptionButton.new()
 	factions.custom_minimum_size.y = 55
@@ -66,12 +66,12 @@ func _ready() -> void:
 	heroes.fixed_icon_size = Vector2i(45,45)
 	left.add_child(heroes)
 	var center := VBoxContainer.new()
-	center.custom_minimum_size.x = 420
+	center.custom_minimum_size.x = 465
 	body.add_child(center)
 	portrait = TextureRect.new()
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.custom_minimum_size = Vector2(420,490)
+	portrait.custom_minimum_size = Vector2(465,490)
 	portrait.size_flags_vertical = SIZE_EXPAND_FILL
 	center.add_child(portrait)
 	stars = OptionButton.new()
@@ -99,7 +99,7 @@ func _ready() -> void:
 	details.scroll_following = false
 	body.add_child(details)
 	preview_bank = AoDYuraPreviews.new()
-	preview_bank.preview_size = 384
+	preview_bank.preview_size = 448
 	add_child(preview_bank)
 	factions.item_selected.connect(_select_faction)
 	heroes.item_selected.connect(_select_hero)
@@ -149,7 +149,9 @@ func _refresh_details() -> void:
 	details.text = "[b]%s  %d★[/b]\n%s · %s · %s\n" % [h["nombre"],star,fac,role,rank]
 	var st := AoDSpecialtyData.combat_stats(id,star)
 	details.append_text("[b]%s[/b] · Vida %d · ATQ %d · DEF %d\nCrítico %d%% · Daño crítico %d%% · %.2f ataques/s\nReg. PV %.2f%%/s · Reg. maná %.2f/s\n%s\n" % [st["name"],st["hp"],st["atk"],st["armor"],st["crit_chance"],st["crit_damage"],st["attack_speed"],st["hp_regen"],st["mana_regen"],st["passive"]])
-	if AoDHeroData.is_new_hero(id):
+	if AoDHeroArtProfiles.has_profile(id):
+		details.append_text("[color=#a8ddff]Remodelación 3D por identidad · rig base compartido[/color]\n")
+	elif AoDHeroData.is_new_hero(id):
 		details.append_text("[color=#cdb9a1]Modelo provisional articulado[/color]\n")
 	details.append_text("\n[b]ACTIVAS[/b]\n")
 	for a in kit["active"]:

@@ -61,6 +61,8 @@ func setup(id: String, stars: int, awakened: bool) -> void:
 			secondary_rest[bone] = skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_tune_meshes(model)
+	AoDSolarWardrobe.apply(self)
+	AoDLunarWardrobe.apply(self)
 	pose("idle", 0.0, 0.0, false, 0.0)
 
 func _find(node: Node, type: String) -> Node:
@@ -194,6 +196,7 @@ func _signature_pose(clip: String, u: float) -> void:
 	var flow := strike - wind * .55
 	var direction := _motion_swing
 	var shape: Vector3 = SIGNATURES.get(identity,Vector3(.16+_motion_bias,.21-_motion_bias,.12+_motion_tilt))
+	shape = AoDHeroArtProfiles.attack_shape(identity,shape) if clip=="attack" else AoDHeroArtProfiles.cast_shape(identity,shape)
 	if clip == "attack":
 		# Individual weapon articulation layered on the full imported clips:
 		# different torso turns, dominant arm recoil and lower-body balance.
@@ -282,6 +285,12 @@ func _signature_pose(clip: String, u: float) -> void:
 		_joint("clavicle_r",shape * flow * .32)
 		_joint("spine_02",Vector3(_motion_tilt*wind,_motion_bias*flow,_motion_tilt*strike))
 		_joint("upperarm_r",Vector3(_motion_bias*wind,_motion_tilt*flow,0))
+		if AoDHeroArtProfiles.has_profile(identity):
+			# Stronger authored follow-through from the chest and supporting arm.
+			# Ends at zero on the imported pose, not a new clip restart.
+			_joint("spine_02",shape*flow*.55)
+			_joint("clavicle_l",Vector3(-shape.x,shape.y*.5,-shape.z)*wind*.45)
+			_joint("lowerarm_r",Vector3(shape.x,shape.y*.22,shape.z*.45)*recover*.40)
 		return
 
 	# Cast A1, A2 and EX each retain the cast clip but have a different body
@@ -315,3 +324,9 @@ func _signature_pose(clip: String, u: float) -> void:
 	_joint("lowerarm_l",Vector3(.09*wind-.10*strike,0,0))
 	_joint("lowerarm_r",Vector3(.13*wind-.13*strike,0,0))
 	_joint("Head",Vector3(-.09*weight,-shape.y*lateral*weight*.3,0))
+	if AoDHeroArtProfiles.has_profile(identity):
+		var lift := .18*wind if variant==2 else .08*wind
+		_joint("clavicle_r",Vector3(-lift,shape.y*.12*wind,shape.z*.15*weight))
+		_joint("clavicle_l",Vector3(-lift,-shape.y*.12*wind,-shape.z*.15*weight))
+		_joint("spine_03",Vector3(shape.x*.30,shape.y*.28,shape.z*.28)*weight)
+		_joint("lowerarm_r",Vector3(shape.x*.13,-shape.y*.14,shape.z*.26)*recover*force)

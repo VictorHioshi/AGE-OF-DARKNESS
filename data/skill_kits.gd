@@ -64,6 +64,8 @@ static func kit(id: String) -> Dictionary:
 	var second_name := "%s · %s" % [theme[0],name]
 	var ex_name := "%s · %s" % [theme[2],name]
 	var ex_role := {"guardian":"Barrera de 100% ATQ a aliados próximos.","duelista":"Añade 90% ATQ al blanco o cura propia si era soporte.","tirador":"Añade 65% ATQ a hasta dos enemigos.","mistico":"Concede 18 de maná a hasta dos aliados."}
+	if AoDHeroArtProfiles.has_profile(id):
+		ex_name = AoDHeroArtProfiles.ex_name(id)
 	if id == "yura":
 		second_name = "Danza de la Luna Sangrienta"
 		ex_name = "Eclipse de la Luna Carmesí"

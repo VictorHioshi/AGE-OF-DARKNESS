@@ -1276,7 +1276,9 @@ Elemento: " + AoDResonance.element(unit.hero_id).capitalize()
 	if expanded:
 		var interval := maxi(1,AoDDefs.round_half_up(float(cls["interval"])*(100-int(gear["haste"]))/100.0))
 		unit_info.text += "\n%s · Crítico %d%% / %d%%\nVel. %.2f/s · Reg. PV %.2f%%/s · PM %.2f/s" % [cls["name"],cls["crit_chance"],cls["crit_damage"],20.0/interval,cls["hp_regen"],cls["mana_regen"]]
-	if AoDHeroData.is_new_hero(unit.hero_id):
+	if AoDHeroArtProfiles.has_profile(unit.hero_id):
+		unit_info.text += "\nRemodelación 3D"
+	elif AoDHeroData.is_new_hero(unit.hero_id):
 		unit_info.text += "\nModelo provisional"
 	for pair in AoDResonance.pairs_for(match.players[0].deployed_units()):
 		if unit.uid in [pair["a"],pair["b"]]:

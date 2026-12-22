@@ -802,6 +802,7 @@ func _sigil(pos:Vector3,tint:Color,kind:String,radius:float,life:float,spin:floa
 # Secondary spells are faction-specific choreography, with additional
 # class-shaped finish on EX. The gameplay event has already resolved.
 func kit_skill(origin: Vector3,target: Vector3,tint: Color,kind: String,ex: bool,hero: String = "") -> void:
+	if ex and AoDHeroExFX.play(self,hero,origin,target,tint): return
 	var o := origin + Vector3.UP*.66
 	var t := target + Vector3.UP*.66
 	var bright := tint.lightened(.48)

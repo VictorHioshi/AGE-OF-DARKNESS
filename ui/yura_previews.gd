@@ -36,9 +36,10 @@ func texture(id: String, star: int) -> Texture2D:
 		var camera := Camera3D.new()
 		viewport.add_child(camera)
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-		camera.size = 2.05
-		camera.position = Vector3(.12,1.33,3.9)
-		camera.look_at(Vector3(0,.93,0),Vector3.UP)
+		var wardrobe := AoDHeroArtProfiles.has_profile(id)
+		camera.size = 2.55 if wardrobe else 2.05
+		camera.position = Vector3(.12,1.52 if wardrobe else 1.33,3.9)
+		camera.look_at(Vector3(0,1.12 if wardrobe else .93,0),Vector3.UP)
 		camera.current = true
 		views[key]=viewport
 		rigs[key]=rig
