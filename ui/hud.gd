@@ -13,6 +13,8 @@ signal seal_requested(uid: int, partner_uid: int)
 signal ready_requested
 signal training_scenario_requested(diagonal: bool)
 signal training_repeat_requested
+signal card_refresh_requested
+signal card_pick_requested(id: String)
 signal range_toggled(enabled: bool)
 signal unit_selected(uid: int)
 signal unit_inspect_requested(uid: int)
@@ -32,6 +34,8 @@ var hp_bar_enemy: ProgressBar
 var hp_label_player: Label
 var hp_label_enemy: Label
 var round_label: Label
+var captain_crest: TextureRect
+var card_draft: AoDCardDraft
 var phase_label: Label
 var timer_label: Label
 var gold_label: Label
@@ -123,6 +127,10 @@ func _ready() -> void:
 	_build_unit_panel()
 	_build_result_panel()
 	_build_training_panel()
+	card_draft = AoDCardDraft.new()
+	root.add_child(card_draft)
+	card_draft.refresh_requested.connect(func(): card_refresh_requested.emit())
+	card_draft.pick_requested.connect(func(id): card_pick_requested.emit(id))
 	_build_toast()
 	_build_confirm_panel()
 	_build_side_panel()
@@ -319,6 +327,7 @@ func _build_top_bar() -> void:
 	progression.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(progression)
 	var crest := TextureRect.new()
+	captain_crest = crest
 	crest.texture = preload("res://assets/portraits/yura.webp")
 	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -475,29 +484,33 @@ func _build_side_panel() -> void:
 	equipment_actions.add_child(gear_summary)
 	var tabs := HBoxContainer.new()
 	equipment_actions.add_child(tabs)
-	for i in 3:
+	for i in 4:
 		var tab := Button.new()
-		tab.text = ["Componentes","Raros","Reliquias"][i]
+		tab.text = ["Base","Raros","Épicos","Reliquias"][i]
 		tab.add_theme_font_size_override("font_size",20)
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab.custom_minimum_size.y = 44
 		tab.pressed.connect(func(): gear_page=i; _update_gear_page())
 		tabs.add_child(tab)
 		gear_tabs.append(tab)
+	var list_scroll := ScrollContainer.new()
+	list_scroll.custom_minimum_size.y = 304
+	list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	equipment_actions.add_child(list_scroll)
 	var stock := VBoxContainer.new()
 	stock.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	equipment_actions.add_child(stock)
-	for key in ["blade","plate","gem","thunder","abyss","amulet","infernal","scythe","eclipse"]:
+	list_scroll.add_child(stock)
+	for key in AoDEquipment.keys(true):
 		var data := AoDEquipment.item(key)
 		var btn := Button.new()
 		btn.text = "%s · %d oro
 %s · %s" % [data["name"],data["cost"],data["rarity"],data["desc"]]
-		btn.icon = AoDTheme.emblem("blade" if key in ["thunder","scythe"] else ("plate" if key == "infernal" else key))
+		btn.icon = AoDTheme.emblem(AoDEquipment.icon(key))
 		btn.expand_icon = true
 		btn.add_theme_constant_override("icon_max_width", 42)
 		btn.add_theme_font_size_override("font_size",22)
 		var rarity_colors := {"Común":Color("#e7d9ca"),"Raro":Color("#92ccff"),"Épico":Color("#d5abff"),"Legendario":Color("#ffd77d"),"Mítico":Color("#ff9cae")}
-		btn.add_theme_color_override("font_color",rarity_colors[data["rarity"]])
+		btn.add_theme_color_override("font_color",rarity_colors.get(str(data["rarity"]),AoDTheme.GOLD))
 		btn.custom_minimum_size.y = 76
 		btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		btn.tooltip_text = data["desc"]
@@ -521,8 +534,12 @@ func _build_side_panel() -> void:
 
 
 func _update_gear_page() -> void:
+	var expanded := _match_ref != null and AoDDefs.expanded(_match_ref.mode)
 	for i in gear_keys.size():
-		equipment_buttons[i].visible = int(i / 3) == gear_page
+		var key: String = gear_keys[i]
+		var rarity := str(AoDEquipment.item(key)["rarity"])
+		var category := 0 if rarity=="Común" else (1 if rarity=="Raro" else (2 if rarity=="Épico" else 3))
+		equipment_buttons[i].visible = category == gear_page and AoDEquipment.available(key,expanded)
 	for i in gear_tabs.size():
 		gear_tabs[i].disabled = i == gear_page
 	side_panel.reset_size.call_deferred()
@@ -543,7 +560,7 @@ func _toggle_side(mode: String) -> void:
 func _update_side() -> void:
 	equipment_actions.visible = side_mode == "equipment"
 	if side_mode == "equipment":
-		side_title.text = "Forja del Eclipse"
+		side_title.text = "Tienda de objetos"
 		var unit: AoDUnit = null
 		gear_target.clear()
 		var all_units: Array = [] if _match_ref == null else _match_ref.players[0].all_units()
@@ -564,9 +581,10 @@ func _update_side() -> void:
 "," · ")]
 		for i in equipment_buttons.size():
 			var last := i == equipment_buttons.size()-1
-			equipment_buttons[i].disabled = not _prep_controls or unit == null or (unit.equipment.is_empty() if last else (unit.equipment.size() >= 3 or _match_ref.players[0].gold < AoDEquipment.price(gear_keys[i])))
+			equipment_buttons[i].disabled = not _prep_controls or unit == null or (unit.equipment.is_empty() if last else (not AoDEquipment.available(gear_keys[i],AoDDefs.expanded(_match_ref.mode)) or unit.equipment.size() >= 3 or _match_ref.players[0].gold < AoDEquipment.price(gear_keys[i])))
 			if last:
 				equipment_buttons[i].text = "Retirar · +%d oro" % (AoDEquipment.refund(unit.equipment) if unit != null else 0)
+		_update_gear_page()
 	elif side_mode == "rival" and _match_ref != null:
 		var rival: AoDPlayerState = _match_ref.players[1]
 		side_title.text = "Rival"
@@ -975,22 +993,29 @@ func update_all(match: AoDMatch) -> void:
 	update_shop(match)
 	update_bench(match)
 	_update_yura_previews()
+	if card_draft != null:
+		card_draft.render_draft(match.card_drafts[0] if match.mode == AoDDefs.Mode.EXPANSION else {})
 
 
 func update_top(match: AoDMatch) -> void:
 	var p0: AoDPlayerState = match.players[0]
 	var p1: AoDPlayerState = match.players[1]
+	if captain_crest != null and match.mode == AoDDefs.Mode.EXPANSION and not str(match.captain_ids[0]).is_empty():
+		captain_crest.texture = AoDCaptainFX.badge(str(match.captain_ids[0]))
+		captain_crest.tooltip_text = str(AoDCaptainData.get_captain(str(match.captain_ids[0]))["name"])
+	elif captain_crest != null:
+		captain_crest.texture = preload("res://assets/portraits/yura.webp")
 	hp_bar_player.value = p0.hp
 	hp_bar_enemy.value = p1.hp
 	hp_label_player.text = "Vida %d" % p0.hp
 	hp_label_enemy.text = "Rival %d" % p1.hp
-	round_label.text = "R%d" % match.round_number
+	round_label.text = AoDDefs.stage_label(match.round_number) if match.mode == AoDDefs.Mode.EXPANSION else "R%d" % match.round_number
 	phase_label.text = _phase_name(match.phase)
 	gold_label.text = str(p0.gold)
 	level_label.text = "Nv. %d" % p0.level
 	capacity_label.text = "%d/%d" % [p0.board.size(), p0.level]
-	var required := 2 * p0.level
-	var at_max := p0.level >= AoDDefs.MAX_LEVEL
+	var required := maxi(1,AoDDefs.xp_needed(p0.level,match.mode))
+	var at_max := p0.level >= AoDDefs.level_cap(match.mode)
 	xp_label.text = "EXP MAX" if at_max else "%d/%d EXP" % [p0.xp, required]
 	xp_label.tooltip_text = "Nivel máximo" if at_max else "Faltan %d EXP" % maxi(0, required - p0.xp)
 	xp_bar.max_value = required
@@ -999,7 +1024,7 @@ func update_top(match: AoDMatch) -> void:
 	_update_side()
 	button_lock.text = "Liberar" if p0.shop_locked else "Bloquear"
 	button_reroll.disabled = p0.gold < AoDDefs.REROLL_COST
-	button_ready.disabled = match.phase != AoDDefs.Phase.PREP
+	button_ready.disabled = match.phase != AoDDefs.Phase.PREP or match.pending_card(0)
 
 
 func _phase_name(phase: int) -> String:

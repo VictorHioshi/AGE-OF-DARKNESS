@@ -5,8 +5,8 @@ class_name AoDReplay
 
 ## Ejecuta un guion de partida: comandos y transiciones de fase explícitas.
 ## El guion ignora velocidades y cinemáticas porque no forman parte del dominio.
-static func run_script(base_seed: int, mode: int, script: Array) -> Dictionary:
-	var m := AoDMatch.create_new(base_seed, mode)
+static func run_script(base_seed: int, mode: int, script: Array, preferred: Array = []) -> Dictionary:
+	var m := AoDMatch.create_new(base_seed, mode,preferred)
 	AoDPhases.start_match(m)
 	var battle_events: Array = []
 	var battle_results: Array = []

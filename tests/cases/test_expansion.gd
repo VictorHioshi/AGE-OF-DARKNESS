@@ -53,7 +53,15 @@ func run() -> Dictionary:
 	AoDPhases.start_match(m)
 	var p: AoDPlayerState = m.players[0]
 	var checks := [m.expansion_factions.size() == 6,p.shop[0].cost == 1,p.shop[1].cost == 1,p.shop[2].cost == 2]
+	checks.append(m.pending_card(0) and m.pending_card(1))
+	checks.append(not Kit.cmd(m,0,"buy",{"offer_id":p.shop[0].offer_id}).ok)
+	var draft: Dictionary = m.card_drafts[0]
+	var card := str(draft["offers"][0]["id"])
+	checks.append(Kit.cmd(m,0,"card_pick",{"card_id":card}).ok)
+	checks.append(not m.pending_card(0))
 	var first_id: String = p.shop[0].hero_id
+	var first_cost: int = p.shop[0].cost
+	var prior_gold := p.gold
 	var pool_counts := [6,12,12,12,6]
 	for cost in range(1,6):
 		checks.append(AoDHeroData.heroes_of_cost(cost,true,m.expansion_factions).size() == pool_counts[cost-1])
@@ -65,9 +73,9 @@ func run() -> Dictionary:
 	checks.append(AoDMatch.pick_factions(1234)==m.expansion_factions)
 	checks.append(AoDMatch.from_dict(m.to_dict()).expansion_factions==m.expansion_factions)
 	var buy := Kit.cmd(m,0,"buy",{"offer_id":p.shop[0].offer_id})
-	checks.append(buy.ok and p.gold == 5)
-	var u: AoDUnit = p.bench_units()[0]
-	checks.append(u.hero_id == first_id and u.base_cost() == 1)
+	checks.append(buy.ok and p.gold == prior_gold-first_cost)
+	var u: AoDUnit = p.bench_units()[-1]
+	checks.append(u.hero_id == first_id and u.base_cost() == first_cost)
 	checks.append(Kit.cmd(m,0,"place",{"uid":u.uid,"target":"board","x":3,"y":4}).ok)
 	AoDBot.new(777,1).act(m)
 	AoDPhases.lock_formation(m)

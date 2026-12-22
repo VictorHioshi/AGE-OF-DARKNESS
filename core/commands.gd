@@ -16,6 +16,8 @@ static func apply(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
 	if int(cmd.get("round", -1)) != m.round_number:
 		return _fail("comando_caducado")
 	var type := str(cmd.get("type", ""))
+	if m.pending_card(actor) and type not in ["card_pick","card_refresh","captain_pick"]:
+		return _fail("elige_carta")
 	var result: Dictionary = {}
 	match type:
 		"buy": result = _buy(m, actor, cmd)
@@ -28,6 +30,9 @@ static func apply(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
 		"ready": result = _ready(m, actor, cmd)
 		"equip": result = _equip(m, actor, cmd)
 		"unequip": result = _unequip(m, actor, cmd)
+		"card_pick": result = _card_pick(m,actor,cmd)
+		"card_refresh": result = _card_refresh(m,actor)
+		"captain_pick": result = _captain_pick(m,actor,cmd)
 		_: result = _fail("comando_desconocido")
 	if result["ok"]:
 		if cmd_id != 0:
@@ -276,21 +281,27 @@ static func _buy_xp(m: AoDMatch, actor: int, _cmd: Dictionary) -> Dictionary:
 	if m.phase != AoDDefs.Phase.PREP:
 		return _fail("fase_invalida")
 	var player: AoDPlayerState = m.players[actor]
-	if player.level >= AoDDefs.MAX_LEVEL:
+	if player.level >= AoDDefs.level_cap(m.mode):
 		return _fail("nivel_maximo")
 	if player.gold < AoDDefs.XP_COST_GOLD:
 		return _fail("oro_insuficiente")
 	player.gold -= AoDDefs.XP_COST_GOLD
 	player.xp += AoDDefs.XP_AMOUNT
-	apply_level_ups(player)
+	apply_level_ups(player,AoDDefs.expanded(m.mode))
 	m.emit_event("buy_xp", {"actor": actor, "level": player.level, "xp": player.xp, "gold": player.gold})
 	return {"ok": true}
 
 
-static func apply_level_ups(player: AoDPlayerState) -> void:
-	while player.level < AoDDefs.MAX_LEVEL and player.xp >= 2 * player.level:
-		player.xp -= 2 * player.level
+static func apply_level_ups(player: AoDPlayerState, expanded: bool = false) -> void:
+	var mode := AoDDefs.Mode.EXPANSION if expanded else AoDDefs.Mode.NORMAL
+	while player.level < AoDDefs.level_cap(mode):
+		var threshold := AoDDefs.xp_needed(player.level,mode)
+		if threshold <= 0 or player.xp < threshold:
+			break
+		player.xp -= threshold
 		player.level += 1
+	if expanded and player.level >= AoDDefs.level_cap(mode):
+		player.xp = 0
 
 
 # ---------------------------------------------------------------- sello
@@ -351,7 +362,7 @@ static func _equip(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
 	if unit == null:
 		return _fail("unidad_invalida")
 	var part := str(cmd.get("part", ""))
-	if AoDEquipment.price(part) <= 0:
+	if not AoDEquipment.available(part,AoDDefs.expanded(m.mode)):
 		return _fail("objeto_invalido")
 	if unit.equipment.size() >= AoDEquipment.MAX_COMPONENTS:
 		return _fail("equipo_lleno")
@@ -373,3 +384,28 @@ static func _unequip(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
 	unit.equipment.clear()
 	m.emit_event("unequip", {"actor": actor, "uid": unit.uid})
 	return {"ok": true}
+
+static func _card_pick(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
+	if m.mode != AoDDefs.Mode.EXPANSION:
+		return _fail("fase_invalida")
+	return AoDCardSystem.pick(m,actor,m.card_drafts[actor],str(cmd.get("card_id","")))
+
+static func _card_refresh(m: AoDMatch, actor: int) -> Dictionary:
+	if m.mode != AoDDefs.Mode.EXPANSION:
+		return _fail("fase_invalida")
+	return AoDCardSystem.refresh(m,actor,m.card_drafts[actor])
+
+static func _captain_pick(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
+	if m.mode != AoDDefs.Mode.EXPANSION or m.round_number != 1 or m.phase != AoDDefs.Phase.PREP or bool(m.captain_chosen[actor]):
+		return _fail("fase_invalida")
+	if not m.card_drafts[actor].is_empty() and not m.pending_card(actor):
+		return _fail("fase_invalida")
+	var id := str(cmd.get("captain_id",""))
+	if AoDCaptainData.get_captain(id).is_empty():
+		return _fail("capitan_invalido")
+	m.captain_ids[actor] = id
+	m.captain_chosen[actor] = true
+	if m.captain_ids[1-actor] == id and not m.captain_chosen[1-actor]:
+		m.captain_ids[1-actor] = AoDCaptainData.pick(m.base_seed+7,id)
+	m.emit_event("captain_pick",{"actor":actor,"captain_id":id})
+	return {"ok":true}

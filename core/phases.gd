@@ -15,16 +15,21 @@ static func start_match(m: AoDMatch) -> void:
 		# La primera tienda ofrece a Yura e Iori junto a tres ofertas aleatorias.
 		AoDShop.roll(m, m.players[0], ["yura", "iori"])
 	AoDShop.roll(m, m.players[1])
+	_open_card_drafts(m)
 	m.emit_event("round_start", {"round": m.round_number})
 
 
 ## Congela la formación, calcula sinergias y vínculos y crea una copia
 ## independiente para la pelea. La copia jamás modifica las piezas compradas.
 static func lock_formation(m: AoDMatch) -> void:
+	if m.pending_card(0) or m.pending_card(1):
+		return
 	m.phase = AoDDefs.Phase.LOCK
 	var snapshot := {"round": m.round_number, "sides": []}
 	if m.mode in [AoDDefs.Mode.EXPANSION,AoDDefs.Mode.EXPANSION_PRACTICE]:
 		snapshot["expanded_kits"] = true
+	if m.mode == AoDDefs.Mode.EXPANSION:
+		snapshot["captain_ids"] = m.captain_ids.duplicate()
 	for side in 2:
 		var player: AoDPlayerState = m.players[side]
 		var units: Array = []
@@ -89,9 +94,9 @@ static func resolve_round(m: AoDMatch, battle_result: Dictionary) -> Dictionary:
 	var dmg_to_player := 0
 	var dmg_to_enemy := 0
 	if battle_winner == AoDDefs.Side.PLAYER:
-		dmg_to_enemy = AoDDefs.BASE_ROUND_DAMAGE + m.round_number + AoDDefs.SURVIVOR_DAMAGE * int(survivors[0])
+		dmg_to_enemy = AoDDefs.expansion_damage(m.round_number,int(survivors[0])) if m.mode == AoDDefs.Mode.EXPANSION else AoDDefs.BASE_ROUND_DAMAGE + m.round_number + AoDDefs.SURVIVOR_DAMAGE * int(survivors[0])
 	elif battle_winner == AoDDefs.Side.ENEMY:
-		dmg_to_player = AoDDefs.BASE_ROUND_DAMAGE + m.round_number + AoDDefs.SURVIVOR_DAMAGE * int(survivors[1])
+		dmg_to_player = AoDDefs.expansion_damage(m.round_number,int(survivors[1])) if m.mode == AoDDefs.Mode.EXPANSION else AoDDefs.BASE_ROUND_DAMAGE + m.round_number + AoDDefs.SURVIVOR_DAMAGE * int(survivors[1])
 	else:
 		dmg_to_player = AoDDefs.DRAW_ROUND_DAMAGE + m.round_number
 		dmg_to_enemy = AoDDefs.DRAW_ROUND_DAMAGE + m.round_number
@@ -130,7 +135,7 @@ static func _check_match_end(m: AoDMatch) -> void:
 	elif p1.hp <= 0:
 		m.match_over = true
 		m.winner = 0
-	elif m.round_number >= AoDDefs.MAX_ROUNDS:
+	elif m.round_number >= (AoDDefs.EXPANSION_MAX_ROUNDS if m.mode == AoDDefs.Mode.EXPANSION else AoDDefs.MAX_ROUNDS):
 		m.match_over = true
 		if p0.hp > p1.hp:
 			m.winner = 0
@@ -151,12 +156,15 @@ static func open_next_round(m: AoDMatch) -> void:
 		var income := AoDDefs.BASE_INCOME + interest
 		if side == m.last_round_winner:
 			income += AoDDefs.WIN_BONUS
+		if m.mode == AoDDefs.Mode.EXPANSION:
+			income = AoDDefs.expansion_income(m.round_number,p.gold,side == m.last_round_winner,maxi(p.win_streak,p.loss_streak))
 		p.gold += income
-		p.xp += AoDDefs.ROUND_XP
-		AoDCommands.apply_level_ups(p)
+		p.xp += AoDDefs.expansion_round_xp(m.round_number) if m.mode == AoDDefs.Mode.EXPANSION else AoDDefs.ROUND_XP
+		AoDCommands.apply_level_ups(p,AoDDefs.expanded(m.mode))
 		AoDShop.open_for_round(m, p)
 		p.ready = false
 	m.phase = AoDDefs.Phase.PREP
+	_open_card_drafts(m)
 	m.emit_event("round_start", {"round": m.round_number, "interest": true})
 
 
@@ -229,3 +237,9 @@ static func setup_expansion_practice(m: AoDMatch, id: String, star: int, diagona
 	m.phase = AoDDefs.Phase.PREP
 	m.resolution_applied = false
 	m.match_over = false
+
+static func _open_card_drafts(m: AoDMatch) -> void:
+	if m.mode != AoDDefs.Mode.EXPANSION or AoDDefs.wave(m.round_number) != 1:
+		return
+	for side in 2:
+		m.card_drafts[side] = AoDCardSystem.open(m,side,AoDDefs.stage(m.round_number))

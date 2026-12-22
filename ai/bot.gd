@@ -21,8 +21,20 @@ func act(m: AoDMatch) -> void:
 	if m.match_over:
 		return
 	var player: AoDPlayerState = m.players[side]
+	if m.pending_card(side):
+		# Use the same four free renewals when no offer is useful, not hidden information.
+		for attempt in 2:
+			var has_quality := false
+			for offer in m.card_drafts[side]["offers"]:
+				if offer["rarity"] != "Raro" or offer["kind"] == "xp":
+					has_quality = true
+					break
+			if has_quality: break
+			if not _issue(m,{"type":"card_refresh"}).ok: break
+		var card := AoDCardSystem.choose_bot(m,side,m.card_drafts[side])
+		if not card.is_empty(): _issue(m,{"type":"card_pick","card_id":card})
 	# 1. Subir de nivel si sobra oro.
-	if player.level < AoDDefs.MAX_LEVEL and player.gold >= 8:
+	if player.level < AoDDefs.level_cap(m.mode) and player.gold >= 8:
 		if _issue(m, {"type": "buy_xp"}).ok:
 			debug_log.append("Ronda %d: compra experiencia con oro de sobra." % m.round_number)
 	# 2. Compras limitadas por ronda.
@@ -118,6 +130,7 @@ func _deploy_units(m: AoDMatch, player: AoDPlayerState) -> void:
 		if player.board.size() >= player.level:
 			break
 		var preferred: int = row_for_class.get(AoDHeroData.class_of(u.hero_id), 1)
+		if side == AoDDefs.Side.PLAYER: preferred = 7-preferred
 		var pos := _find_free_tile(player, preferred, u)
 		if pos == Vector2i(-1, -1):
 			continue
@@ -132,7 +145,7 @@ func _find_free_tile(player: AoDPlayerState, preferred_row: int, unit: AoDUnit) 
 	var cols := [3, 4, 2, 5, 1, 6, 0, 7]
 	for row_offset in [0, -1, 1, -2, 2, -3, 3]:
 		var row: int = preferred_row + row_offset
-		if row < 0 or row > 3:
+		if not AoDDefs.row_for_side(side,row):
 			continue
 		for col in cols:
 			var pos := Vector2i(col, row)

@@ -60,6 +60,55 @@ func run() -> Dictionary:
 	checks.append(AoDEquipment.bonuses(merged.equipment)["pact"] == 8)
 	checks.append(Kit.cmd(m,0,"unequip",{"uid":merged.uid})["ok"] and p.gold == 4)
 	checks.append(AoDEquipment.catalog().size() == 9)
+	# Additional items have unique stocked IDs, real buffs and deterministic refunds.
+	var expanded_catalog := AoDEquipment.catalog(true)
+	checks.append(expanded_catalog.size() == 16 and AoDEquipment.keys(true).size() == 16)
+	checks.append(AoDEquipment.keys() == AoDEquipment.CLASSIC_ORDER and not AoDEquipment.available("chronal_spur"))
+	for key in AoDEquipment.EXPANSION_ITEMS:
+		var item := AoDEquipment.item(key)
+		checks.append(AoDEquipment.available(key, true) and not AoDEquipment.available(key))
+		checks.append(AoDEquipment.price(key) in [3,4,5] and AoDEquipment.refund([key]) == int(AoDEquipment.price(key)/2))
+		checks.append(not str(item["desc"]).is_empty() and AoDEquipment.icon(key) in ["blade","plate","gem"])
+	checks.append(AoDEquipment.clean(["fake","thorn_quiver","dawn_lantern","seal_prism","gem"]) == ["thorn_quiver","dawn_lantern","seal_prism"])
+	checks.append(AoDEquipment.recipe(["thorn_quiver","violet_talisman"]).is_empty())
+	checks.append(AoDEquipment.recipe(["thorn_quiver","gem","gem"])["name"] == "Lágrima Astral")
+	var mixed := AoDEquipment.bonuses(["thorn_quiver","violet_talisman","dawn_lantern"])
+	checks.append(mixed["atk"] == 20 and mixed["crit"] == 6 and mixed["mana"] == 7 and mixed["start_mana"] == 32 and mixed["hp"] == 60)
+	checks.append(AoDEquipment.bonuses(["chronal_spur","chronal_spur","chronal_spur"])["haste"] == AoDEquipment.MAX_EQUIPMENT_HASTE)
+	checks.append(AoDEquipment.bonuses(["seal_prism","seal_prism","seal_prism"])["pact"] == 12)
+	checks.append(AoDEquipment.bonuses(["scarlet_vow","scarlet_vow","scarlet_vow"])["lifesteal"] == 25)
+	# Verify mode gating and effects in the actual simulation, not only catalogue strings.
+	# Classic unit exists and has enough gold but must not buy Expansion stock.
+	checks.append(not Kit.cmd(m,0,"equip",{"uid":merged.uid,"part":"thorn_quiver"})["ok"] and p.gold == 4)
+	var em := AoDMatch.create_new(665,AoDDefs.Mode.EXPANSION)
+	AoDPhases.start_match(em)
+	if em.pending_card(0):
+		Kit.cmd(em,0,"card_pick",{"card_id":em.card_drafts[0]["offers"][0]["id"]})
+	if em.pending_card(1):
+		Kit.cmd(em,1,"card_pick",{"card_id":em.card_drafts[1]["offers"][0]["id"]})
+	var ep: AoDPlayerState = em.players[0]
+	var eu := AoDUnit.new(em.next_uid,"iori")
+	em.next_uid += 1
+	eu.location = AoDDefs.UnitLocation.BOARD
+	eu.board_pos = Vector2i(3,4)
+	ep.board[eu.board_pos] = eu
+	ep.gold = 13
+	checks.append(Kit.cmd(em,0,"equip",{"uid":eu.uid,"part":"chronal_spur"})["ok"] and ep.gold == 8)
+	checks.append(Kit.cmd(em,0,"equip",{"uid":eu.uid,"part":"dawn_lantern"})["ok"] and ep.gold == 4)
+	checks.append(Kit.cmd(em,0,"equip",{"uid":eu.uid,"part":"lunar_harness"})["ok"] and ep.gold == 0)
+	checks.append(AoDUnit.from_dict(eu.to_dict()).equipment == eu.equipment)
+	AoDPhases.lock_formation(em)
+	em.battle_snapshot.erase("captain_ids")
+	var eb := AoDBattle.create_from_snapshot(em.battle_snapshot)
+	var equipped := eb.find_unit(eu.uid)
+	var baseline_snapshot := em.battle_snapshot.duplicate(true)
+	baseline_snapshot["sides"][0]["units"][0]["equipment"] = []
+	var standard := AoDBattle.create_from_snapshot(baseline_snapshot).find_unit(eu.uid)
+	checks.append(equipped != null and standard != null and equipped.atk == standard.atk + 12 and equipped.max_hp == standard.max_hp + 160 and equipped.armor == standard.armor + 16)
+	checks.append(equipped.mana == mini(AoDDefs.MANA_MAX, standard.mana + 32))
+	checks.append(equipped.interval == maxi(1,AoDDefs.round_half_up(standard.interval * .88)))
+	em.phase = AoDDefs.Phase.PREP
+	checks.append(Kit.cmd(em,0,"unequip",{"uid":eu.uid})["ok"] and ep.gold == 6)
 	var messages := []
 	for i in checks.size():
 		if not checks[i]:

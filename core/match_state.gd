@@ -22,14 +22,22 @@ var winner: int = -1
 var last_round_winner: int = -1
 var training: Dictionary = {}
 var expansion_factions: Array = []
+var preferred_factions: Array = []
+var captain_ids: Array = ["",""]
+var captain_chosen: Array = [false,false]
+var card_drafts: Array = [{},{}]
 
 
-static func create_new(p_seed: int, p_mode: int = AoDDefs.Mode.NORMAL) -> AoDMatch:
+static func create_new(p_seed: int, p_mode: int = AoDDefs.Mode.NORMAL, preferred: Array = []) -> AoDMatch:
 	var m := AoDMatch.new()
 	m.base_seed = p_seed
 	m.mode = p_mode
 	if p_mode == AoDDefs.Mode.EXPANSION:
-		m.expansion_factions = pick_factions(p_seed)
+		m.rules_version = AoDDefs.EXPANSION_RULES_VERSION
+		m.preferred_factions = valid_preferences(preferred)
+		m.expansion_factions = pick_factions(p_seed,m.preferred_factions)
+		m.captain_ids[0] = AoDCaptainData.pick(p_seed)
+		m.captain_ids[1] = AoDCaptainData.pick(p_seed+7,str(m.captain_ids[0]))
 	for side in 2:
 		var p := AoDPlayerState.new()
 		p.index = side
@@ -38,7 +46,18 @@ static func create_new(p_seed: int, p_mode: int = AoDDefs.Mode.NORMAL) -> AoDMat
 	return m
 
 
-static func pick_factions(seed: int) -> Array:
+static func valid_preferences(requested: Array) -> Array:
+	var allowed := []
+	for f in AoDHeroData.EXPANSION_FACTIONS.values():
+		allowed.append(str(f[0]))
+	var out := []
+	for id in requested:
+		if id in allowed and id not in out and out.size() < 6:
+			out.append(id)
+	return out
+
+
+static func pick_factions(seed: int, preferred: Array = []) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("age-of-darkness:facciones:%d" % seed)
 	var factions := []
@@ -50,7 +69,11 @@ static func pick_factions(seed: int) -> Array:
 		var tmp: Variant = factions[i]
 		factions[i] = factions[j]
 		factions[j] = tmp
-	return factions.slice(0,6)
+	var selected := valid_preferences(preferred)
+	for faction in factions:
+		if selected.size() >= 6: break
+		if faction not in selected: selected.append(faction)
+	return selected
 
 
 static func _derive_shop_seed(seed: int, side: int) -> int:
@@ -117,6 +140,10 @@ func to_dict() -> Dictionary:
 		"last_round_winner": last_round_winner,
 		"training": training.duplicate(true),
 		"expansion_factions": expansion_factions.duplicate(),
+		"preferred_factions":preferred_factions.duplicate(),
+		"captain_ids":captain_ids.duplicate(),
+		"captain_chosen":captain_chosen.duplicate(),
+		"card_drafts":card_drafts.duplicate(true),
 	}
 
 
@@ -147,8 +174,15 @@ static func from_dict(d: Dictionary) -> AoDMatch:
 	m.last_round_winner = int(d.get("last_round_winner", -1))
 	m.training = d.get("training", {}).duplicate(true)
 	m.expansion_factions = d.get("expansion_factions", []).duplicate()
+	m.preferred_factions = valid_preferences(d.get("preferred_factions", []))
+	m.captain_ids = d.get("captain_ids", ["",""]).duplicate()
+	m.captain_chosen = d.get("captain_chosen", [false,false]).duplicate()
+	m.card_drafts = d.get("card_drafts", [{},{}]).duplicate(true)
 	if m.mode == AoDDefs.Mode.EXPANSION and m.expansion_factions.is_empty():
-		m.expansion_factions = pick_factions(m.base_seed)
+		m.expansion_factions = pick_factions(m.base_seed,m.preferred_factions)
+	if m.mode == AoDDefs.Mode.EXPANSION and str(m.captain_ids[0]).is_empty():
+		m.captain_ids[0] = AoDCaptainData.pick(m.base_seed)
+		m.captain_ids[1] = AoDCaptainData.pick(m.base_seed+7,str(m.captain_ids[0]))
 	return m
 
 
@@ -158,6 +192,8 @@ func state_hash() -> String:
 	parts.append("r%d_p%d_o%d_w%d" % [round_number, phase, 1 if match_over else 0, winner])
 	if mode == AoDDefs.Mode.EXPANSION:
 		parts.append(",".join(expansion_factions))
+		parts.append(",".join(captain_ids))
+		parts.append(JSON.stringify(card_drafts,"",true))
 	for p in players:
 		parts.append("P%d_hp%d_g%d_l%d_x%d_s%d" % [p.index, p.hp, p.gold, p.level, p.xp, p.seal_uid])
 		var units: Array = []
@@ -171,3 +207,6 @@ func state_hash() -> String:
 		offers.sort()
 		parts.append(";".join(offers))
 	return "|".join(parts)
+
+func pending_card(side: int) -> bool:
+	return mode == AoDDefs.Mode.EXPANSION and side >= 0 and side < card_drafts.size() and AoDCardSystem.pending(card_drafts[side])

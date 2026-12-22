@@ -8,6 +8,9 @@ extends SceneTree
 const SUITES := [
         "res://tests/cases/test_data.gd",
         "res://tests/cases/test_expansion.gd",
+        "res://tests/cases/test_captains.gd",
+        "res://tests/cases/test_card_draft.gd",
+        "res://tests/cases/test_expansion_economy.gd",
         "res://tests/cases/test_skill_kits.gd",
         "res://tests/cases/test_economy.gd",
         "res://tests/cases/test_fusion.gd",
@@ -34,7 +37,7 @@ func _initialize() -> void:
                 if filter != "" and not path.contains(filter):
                         continue
                 var script = load(path)
-                if script == null:
+                if script == null or not script.can_instantiate():
                         push_error("No se pudo cargar la suite: %s" % path)
                         total_fail += 1
                         failed_suites.append(path)
@@ -45,6 +48,9 @@ func _initialize() -> void:
                 var suite_ms := Time.get_ticks_msec() - suite_start
                 var p: int = int(result.get("passed", 0))
                 var f: int = int(result.get("failed", 0))
+                if p + f == 0:
+                        f = 1
+                        print("      - La suite no produjo resultados; revisar errores de ejecución.")
                 total_pass += p
                 total_fail += f
                 var status := "OK" if f == 0 else "FALLO"

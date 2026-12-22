@@ -4,7 +4,7 @@ class_name AoDShop
 
 static func _odds_for_level(level: int, expanded: bool = false) -> Array:
 	if expanded:
-		return AoDDefs.EXPANSION_SHOP_ODDS[clampi(level, 2, 8)]
+		return AoDDefs.EXPANSION_SHOP_ODDS[clampi(level, 2, AoDDefs.EXPANSION_MAX_LEVEL)]
 	return AoDDefs.SHOP_ODDS[clampi(level, 2, 8)]
 
 

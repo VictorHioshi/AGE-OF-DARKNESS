@@ -6,6 +6,8 @@ var hp: int = AoDDefs.START_HP
 var gold: int = AoDDefs.START_GOLD
 var level: int = AoDDefs.START_LEVEL
 var xp: int = 0
+var win_streak := 0
+var loss_streak := 0
 var bench: Array = []
 var board: Dictionary = {}
 var shop: Array = []
@@ -70,6 +72,8 @@ func to_dict() -> Dictionary:
 		"gold": gold,
 		"level": level,
 		"xp": xp,
+		"win_streak": win_streak,
+		"loss_streak": loss_streak,
 		"bench": bench_arr,
 		"board": board_arr,
 		"shop": shop_arr,
@@ -89,6 +93,8 @@ static func from_dict(d: Dictionary) -> AoDPlayerState:
 	p.gold = int(d.get("gold", AoDDefs.START_GOLD))
 	p.level = int(d.get("level", AoDDefs.START_LEVEL))
 	p.xp = int(d.get("xp", 0))
+	p.win_streak = int(d.get("win_streak",0))
+	p.loss_streak = int(d.get("loss_streak",0))
 	p.bench = []
 	for entry in d.get("bench", []):
 		if entry is Dictionary and not entry.is_empty():

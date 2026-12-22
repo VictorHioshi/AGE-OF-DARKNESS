@@ -41,18 +41,56 @@ func _run() -> void:
 		quit(1)
 		return
 	main._go_to_menu()
-	main.start_game(808,AoDDefs.Mode.EXPANSION)
+	var preferred := ["abisal","celestial","espectral","draconico","astral","arcano"]
+	main.menu.faction_selector.open_pool([])
+	for faction in preferred:
+		main.menu.faction_selector._toggle(faction,true)
+	main.menu.faction_selector._toggle("oceanico",true)
+	if main.menu.faction_selector.selected.size()!=6:
+		print("FAIL máximo de facciones")
+		quit(1)
+		return
+	main.menu.faction_selector.pool_selected.emit(preferred)
+	var captain := str(AoDCaptainData.ids()[0])
+	main.menu.captain_selector.captain_selected.emit(captain)
 	await process_frame
+	if main.game_match.mode!=AoDDefs.Mode.EXPANSION or main.game_match.expansion_factions!=preferred or main.game_match.captain_ids[0]!=captain:
+		print("FAIL lobby")
+		quit(1)
+		return
+	if not main.hud.card_draft.visible:
+		print("FAIL oferta de cartas")
+		quit(1)
+		return
+	main.hud.card_refresh_requested.emit()
+	await process_frame
+	if int(main.game_match.card_drafts[0]["refreshes"])!=1:
+		print("FAIL renovación de cartas")
+		quit(1)
+		return
 	var p: AoDPlayerState = main.game_match.players[0]
+	var draft: Dictionary = main.game_match.card_drafts[0]
+	var card: Dictionary = draft["offers"][0]
+	for offer in draft["offers"]:
+		if offer["kind"] in ["gold","xp","heal","bundle","shop"]:
+			card = offer
+			break
+	main.hud.card_pick_requested.emit(str(card["id"]))
+	await process_frame
+	if main.game_match.pending_card(0):
+		print("FAIL carta")
+		quit(1)
+		return
+	var previous_count := p.bench_units().size()
 	main.hud.buy_requested.emit(p.shop[0].offer_id)
 	main.hud.buy_requested.emit(p.shop[1].offer_id)
 	var u: Array = p.bench_units()
-	if u.size()!=2:
+	if u.size()!=2+previous_count:
 		print("FAIL compra")
 		quit(1)
 		return
-	main.hud.place_requested.emit(u[0].uid,"board",3,4,-1)
-	main.hud.place_requested.emit(u[1].uid,"board",4,4,-1)
+	main.hud.place_requested.emit(u[-2].uid,"board",3,4,-1)
+	main.hud.place_requested.emit(u[-1].uid,"board",4,4,-1)
 	if p.board.size()!=2:
 		print("FAIL despliegue")
 		quit(1)

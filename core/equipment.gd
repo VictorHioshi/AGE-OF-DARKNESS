@@ -17,6 +17,21 @@ const RELICS := {
 	"scythe": {"name": "Guadaña Espectral", "desc": "+20 ATQ · 12% robo de vida", "atk": 20, "lifesteal": 12, "rarity": "Legendario", "cost": 5},
 	"eclipse": {"name": "Corazón del Eclipse", "desc": "+120 PV · +30 maná · +8 Pacto", "hp": 120, "start_mana": 30, "pact": 8, "rarity": "Mítico", "cost": 8},
 }
+# Original expansion relics: distinct role/price trade-offs, not extra recipes.
+# Keep the classic catalogue at nine and use available() at the purchase boundary.
+const EXPANSION_ITEMS := {
+	"thorn_quiver": {"name": "Carcaj del Espino", "desc": "+12 ATQ · crítico cada 6 básicos", "atk": 12, "crit": 6, "rarity": "Raro", "cost": 3, "icon": "blade", "role": "Tirador"},
+	"lunar_harness": {"name": "Manto de la Media Luna", "desc": "+16 armadura · +100 vida", "armor": 16, "hp": 100, "rarity": "Raro", "cost": 4, "icon": "plate", "role": "Guardián"},
+	"violet_talisman": {"name": "Talismán del Velo", "desc": "+8 ATQ · +7 maná por básico", "atk": 8, "mana": 7, "rarity": "Épico", "cost": 4, "icon": "gem", "role": "Místico"},
+	"dawn_lantern": {"name": "Farol del Alba", "desc": "+60 vida · +32 maná inicial", "hp": 60, "start_mana": 32, "rarity": "Épico", "cost": 4, "icon": "gem", "role": "Apoyo"},
+	"scarlet_vow": {"name": "Juramento Carmesí", "desc": "+140 vida · 10% robo de vida", "hp": 140, "lifesteal": 10, "rarity": "Legendario", "cost": 5, "icon": "plate", "role": "Vanguardia"},
+	"chronal_spur": {"name": "Espuela Cronal", "desc": "+12 ATQ · intervalo de ataque -12%", "atk": 12, "haste": 12, "rarity": "Legendario", "cost": 5, "icon": "blade", "role": "Duelista"},
+	"seal_prism": {"name": "Prisma del Sello", "desc": "+110 vida · +14 maná inicial · +5 Pacto", "hp": 110, "start_mana": 14, "pact": 5, "rarity": "Legendario", "cost": 5, "icon": "gem", "role": "Portador del Pacto"},
+}
+const CLASSIC_ORDER := ["blade", "plate", "gem", "thunder", "abyss", "amulet", "infernal", "scythe", "eclipse"]
+const EXPANSION_ORDER := ["thorn_quiver", "lunar_harness", "violet_talisman", "dawn_lantern", "scarlet_vow", "chronal_spur", "seal_prism"]
+const MAX_EQUIPMENT_HASTE := 20
+
 const RECIPES := {
 	"blade+blade": {"name": "Filo del Ocaso", "desc": "Crítico cada 4 básicos (150%)", "crit": 4},
 	"blade+plate": {"name": "Juramento de Hierro", "desc": "+100 vida", "hp": 100},
@@ -25,13 +40,34 @@ const RECIPES := {
 	"gem+plate": {"name": "Corazón de Obsidiana", "desc": "+120 vida", "hp": 120},
 	"gem+gem": {"name": "Lágrima Astral", "desc": "+20 maná inicial", "start_mana": 20},
 }
-static func catalog() -> Dictionary:
-	var result := PARTS.duplicate()
-	result.merge(RELICS)
+static func catalog(expanded: bool = false) -> Dictionary:
+	var result := PARTS.duplicate(true)
+	result.merge(RELICS.duplicate(true))
+	if expanded:
+		result.merge(EXPANSION_ITEMS.duplicate(true))
 	return result
 
+static func keys(expanded: bool = false) -> Array:
+	var result := CLASSIC_ORDER.duplicate()
+	if expanded:
+		result.append_array(EXPANSION_ORDER)
+	return result
+
+static func available(id: String, expanded: bool = false) -> bool:
+	return PARTS.has(id) or RELICS.has(id) or (expanded and EXPANSION_ITEMS.has(id))
+
 static func item(id: String) -> Dictionary:
-	return PARTS.get(id, RELICS.get(id, {}))
+	return PARTS.get(id, RELICS.get(id, EXPANSION_ITEMS.get(id, {})))
+
+static func icon(id: String) -> String:
+	if EXPANSION_ITEMS.has(id):
+		return str(EXPANSION_ITEMS[id]["icon"])
+	if id in ["blade", "thunder", "scythe"]:
+		return "blade"
+	if id in ["plate", "infernal"]:
+		return "plate"
+	return "gem"
+
 
 static func price(id: String) -> int:
 	return int(item(id).get("cost", 0))
@@ -61,7 +97,7 @@ static func recipe(items: Array) -> Dictionary:
 	return RECIPES.get("+".join(keys), {})
 
 static func bonuses(items: Array) -> Dictionary:
-	var result := {"atk": 0, "armor": 0, "hp": 0, "mana": 0, "start_mana": 0, "crit": 0, "lifesteal": 0, "pact": 0}
+	var result := {"atk": 0, "armor": 0, "hp": 0, "mana": 0, "start_mana": 0, "crit": 0, "lifesteal": 0, "pact": 0, "haste": 0}
 	var sources: Array = []
 	for id in clean(items):
 		sources.append(item(id))
@@ -76,6 +112,7 @@ static func bonuses(items: Array) -> Dictionary:
 				result[key] += value
 	result["lifesteal"] = mini(result["lifesteal"], 25)
 	result["pact"] = mini(result["pact"], 12)
+	result["haste"] = mini(result["haste"], MAX_EQUIPMENT_HASTE)
 	return result
 
 static func describe(items: Array) -> String:

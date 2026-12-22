@@ -3,6 +3,7 @@ class_name AoDDefs
 ## Todos los valores de balance viven aquí o en AoDHeroData para poder editarlos sin tocar lógica.
 
 const RULES_VERSION := 3
+const EXPANSION_RULES_VERSION := 4
 const GAME_TITLE := "Age of Darkness"
 const GAME_SUBTITLE := "Auto Chess"
 
@@ -18,6 +19,10 @@ const START_GOLD := 6
 const START_LEVEL := 2
 const START_HP := 100
 const MAX_LEVEL := 8
+const EXPANSION_MAX_LEVEL := 12
+const EXPANSION_STAGE_ROUNDS := 6
+const EXPANSION_MAX_ROUNDS := 24
+const EXPANSION_XP := {2:4,3:6,4:8,5:12,6:16,7:22,8:28,9:34,10:42,11:50}
 const REROLL_COST := 2
 const XP_COST_GOLD := 4
 const XP_AMOUNT := 4
@@ -65,7 +70,8 @@ const SHOP_ODDS := {
 # Five-rarity test rotation; the classic table remains untouched.
 const EXPANSION_SHOP_ODDS := {
 	2:[75,25,0,0,0],3:[60,35,5,0,0],4:[45,40,15,0,0],
-	5:[35,35,22,8,0],6:[25,30,27,15,3],7:[18,25,28,22,7],8:[12,21,28,26,13]
+	5:[35,35,22,8,0],6:[25,30,27,15,3],7:[18,25,28,22,7],8:[12,21,28,26,13],
+	9:[8,18,27,29,18],10:[6,14,26,30,24],11:[4,11,22,33,30],12:[3,8,19,34,36]
 }
 
 # --- Daño de resolución ---
@@ -113,3 +119,34 @@ static func row_for_side(side: int, row: int) -> bool:
         if side == Side.PLAYER:
                 return row >= 4 and row <= 7
         return row >= 0 and row <= 3
+
+
+static func expanded(mode: int) -> bool:
+        return mode in [Mode.EXPANSION,Mode.EXPANSION_PRACTICE]
+
+static func level_cap(mode: int) -> int:
+        return EXPANSION_MAX_LEVEL if expanded(mode) else MAX_LEVEL
+
+static func xp_needed(level: int,mode: int) -> int:
+        return int(EXPANSION_XP.get(level,0)) if expanded(mode) else 2*level
+
+static func stage(round: int) -> int:
+        return 1 + int((maxi(1,round)-1)/EXPANSION_STAGE_ROUNDS)
+
+static func wave(round: int) -> int:
+        return 1 + (maxi(1,round)-1)%EXPANSION_STAGE_ROUNDS
+
+static func stage_label(round: int) -> String:
+        return "%d-%d" % [stage(round),wave(round)]
+
+static func expansion_round_xp(round: int) -> int:
+        return mini(5,stage(round)+1)
+
+static func expansion_income(round: int,bank: int,won: bool,streak: int) -> int:
+        var act := stage(round)
+        var base := mini(8,4+act)
+        var interest := mini(mini(5,2+act),int(maxi(0,bank)/10))
+        return base + interest + (1 if won else 0) + mini(2,int(maxi(0,streak)/3))
+
+static func expansion_damage(round: int,survivors: int) -> int:
+        return 2 + 2*stage(round) + mini(10,maxi(0,survivors))

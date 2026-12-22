@@ -3,7 +3,7 @@ class_name AoDMainMenu extends CanvasLayer
 ## Los ajustes se guardan en user://settings.cfg con escritura segura.
 
 signal new_game_requested
-signal expansion_requested
+signal expansion_requested(captain_id: String, preferred: Array)
 signal practice_hero_requested(hero_id: String, star: int)
 signal training_requested
 signal quit_requested
@@ -15,6 +15,8 @@ var root: Control
 var settings_layer: CanvasLayer
 var title_box: VBoxContainer
 var collection: AoDCollection
+var faction_selector: AoDFactionSelect
+var captain_selector: AoDCaptainSelect
 var buttons_box: VBoxContainer
 var settings_panel: PanelContainer
 var _panels: Array = []
@@ -30,6 +32,8 @@ var settings: Dictionary = {
 	"profile": "alto",
 	"yura_3d": true,
 	"colorblind": false,
+	"faction_preferences": [],
+	"captain_choice": "",
 	"key_reroll": KEY_R,
 	"key_xp": KEY_X,
 	"key_lock": KEY_L,
@@ -50,6 +54,19 @@ func _ready() -> void:
 	collection = AoDCollection.new()
 	root.add_child(collection)
 	collection.practice_requested.connect(func(id,star): practice_hero_requested.emit(id,star))
+	faction_selector = AoDFactionSelect.new()
+	root.add_child(faction_selector)
+	captain_selector = AoDCaptainSelect.new()
+	root.add_child(captain_selector)
+	faction_selector.pool_selected.connect(func(pool):
+		settings["faction_preferences"] = pool
+		save_settings()
+		captain_selector.show_selector(str(settings["captain_choice"])))
+	captain_selector.captain_selected.connect(func(id):
+		settings["captain_choice"] = id
+		save_settings()
+		expansion_requested.emit(id,settings["faction_preferences"]))
+	captain_selector.close_requested.connect(func(): faction_selector.open_pool(settings["faction_preferences"]))
 	_build_settings()
 	load_settings()
 	_apply_settings()
@@ -100,7 +117,7 @@ func _build_title() -> void:
 	title_box.add_child(subtitle)
 
 	var tagline := Label.new()
-	tagline.text = "Fortaleza de la Luna Roja · Versión 0.9.1 · Expansión beta"
+	tagline.text = "Fortaleza de la Luna Roja · Versión 0.9.2 · Expansión beta"
 	tagline.add_theme_font_size_override("font_size", 18)
 	tagline.add_theme_color_override("font_color", AoDTheme.TEXT_DIM)
 	title_box.add_child(tagline)
@@ -124,7 +141,7 @@ func _build_buttons() -> void:
 	expansion.tooltip_text = "6 facciones rotatorias · 48 héroes por partida · 120 en colección."
 	expansion.pressed.connect(func():
 		_click()
-		expansion_requested.emit())
+		faction_selector.open_pool(settings["faction_preferences"]))
 	buttons_box.add_child(expansion)
 	buttons_box.move_child(expansion,0)
 
@@ -328,6 +345,8 @@ func show_menu() -> void:
 func hide_menu() -> void:
 	if collection != null:
 		collection.dismiss()
+	if faction_selector != null: faction_selector.hide()
+	if captain_selector != null: captain_selector.dismiss()
 	root.visible = false
 
 

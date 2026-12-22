@@ -114,7 +114,7 @@ func _build_world() -> void:
 	menu.name = "Menu"
 	add_child(menu)
 	menu.new_game_requested.connect(func(): start_game(_random_seed(), AoDDefs.Mode.NORMAL))
-	menu.expansion_requested.connect(func(): start_game(_random_seed(), AoDDefs.Mode.EXPANSION))
+	menu.expansion_requested.connect(func(captain_id,pool): start_game(_random_seed(), AoDDefs.Mode.EXPANSION,"yura",3,captain_id,pool))
 	menu.practice_hero_requested.connect(func(id,star): start_game(808,AoDDefs.Mode.EXPANSION_PRACTICE,id,star))
 	menu.training_requested.connect(func(): start_game(808, AoDDefs.Mode.TRAINING))
 	menu.quit_requested.connect(func(): get_tree().quit())
@@ -124,6 +124,8 @@ func _build_world() -> void:
 
 func _connect_hud() -> void:
 	hud.shop_visibility_changed.connect(_on_shop_visibility)
+	hud.card_refresh_requested.connect(func(): _command({"type":"card_refresh"}))
+	hud.card_pick_requested.connect(func(id): _command({"type":"card_pick","card_id":id}))
 	hud.buy_requested.connect(func(offer_id): _command({"type": "buy", "offer_id": offer_id}))
 	hud.sell_requested.connect(func(uid, confirmed): _command({"type": "sell", "uid": uid, "confirm": confirmed}))
 	hud.place_requested.connect(_on_place_requested)
@@ -144,7 +146,7 @@ func _connect_hud() -> void:
 		if game_match != null and game_match.mode == AoDDefs.Mode.EXPANSION_PRACTICE:
 			_start_training_scenario(false)
 		else:
-			start_game(_random_seed(), game_match.mode if game_match != null else AoDDefs.Mode.NORMAL))
+			_restart_with_preferences())
 	hud.menu_requested.connect(func(): _go_to_menu())
 	hud.settings_requested.connect(func(): menu.open_settings())
 	hud.equip_requested.connect(func(uid, part): _command({"type": "equip", "uid": uid, "part": part}))
@@ -187,7 +189,7 @@ func _go_to_menu() -> void:
 
 # ---------------------------------------------------------------- partida
 
-func start_game(seed_value: int, mode: int, practice_id: String = "yura", practice_star: int = 3) -> void:
+func start_game(seed_value: int, mode: int, practice_id: String = "yura", practice_star: int = 3, captain_id: String = "", preferred: Array = []) -> void:
 	selected_uid = -1
 	drag_uid = -1
 	drag_started = false
@@ -195,7 +197,9 @@ func start_game(seed_value: int, mode: int, practice_id: String = "yura", practi
 	_clear_views()
 	_clear_menu_views()
 	training = mode in [AoDDefs.Mode.TRAINING,AoDDefs.Mode.EXPANSION_PRACTICE]
-	game_match = AoDMatch.create_new(seed_value, mode)
+	game_match = AoDMatch.create_new(seed_value, mode,preferred)
+	if mode == AoDDefs.Mode.EXPANSION and not captain_id.is_empty():
+		AoDCommands.apply(game_match,0,{"id":game_match.new_command_id(),"round":1,"type":"captain_pick","captain_id":captain_id})
 	AoDPhases.start_match(game_match)
 	bot = AoDBot.new(seed_value * 31 + 7, AoDDefs.Side.ENEMY)
 	if mode == AoDDefs.Mode.EXPANSION_PRACTICE:
@@ -357,18 +361,24 @@ func _error_text(error: String) -> String:
 		"confirmacion_requerida": return "Confirma la venta de la pieza evolucionada."
 		"fase_invalida": return "La fase actual no permite esa acción."
 		"nivel_maximo": return "Ya has alcanzado el nivel máximo."
+		"elige_carta": return "Elige una carta para comenzar la etapa."
+		"carta_invalida": return "Esa carta no está disponible."
+		"renovaciones_agotadas": return "Ya usaste las cuatro renovaciones."
+		"borrador_no_disponible": return "Ya elegiste la carta de esta etapa."
 		"comando_duplicado": return "Esa orden ya se aplicó."
 		_: return "Acción rechazada."
 
 
 func _finish_prep() -> void:
-	if game_match == null or phase_state != "prep":
+	if game_match == null or phase_state != "prep" or game_match.pending_card(0):
 		return
 	# El bot completa su preparación aunque el jugador pulse Listo de inmediato.
 	bot.act(game_match)
 	# Reconcile views after the AI purchases/deploys, before freezing combat.
 	_refresh_prep_views()
 	AoDPhases.lock_formation(game_match)
+	if game_match.phase != AoDDefs.Phase.COMBAT:
+		return
 	battle = AoDBattle.create_from_snapshot(game_match.battle_snapshot)
 	event_index = 0
 	battle_accumulator = 0.0
@@ -407,6 +417,8 @@ func _refresh_battle_views_start() -> void:
 func _process(delta: float) -> void:
 	match phase_state:
 		"prep":
+			if game_match != null and game_match.pending_card(0):
+				return
 			if _hold_candidate and not _hold_fired and not drag_started and drag_uid != -1:
 				_hold_elapsed += delta
 				if _hold_elapsed >= 0.45:
@@ -569,6 +581,17 @@ func _handle_battle_event(ev: Dictionary) -> void:
 				var passive_target: AoDHeroView = hero_views.get(int(ev.get("target",-1)))
 				var location := passive_target.global_position if passive_target != null else passive_view.global_position
 				vfx.passive_effect(passive_view.hero_id,passive_view.global_position,location,passive_view.star)
+		"captain_support","captain_ex":
+			var side := int(ev.get("side",0))
+			var captain_id := str(ev.get("captain_id",""))
+			var positions := []
+			for uid in ev.get("targets",[]):
+				var affected: AoDHeroView = hero_views.get(int(uid))
+				if affected != null: positions.append(affected.global_position)
+			var origin := board_view.tile_world(Vector2i(3,6 if side==0 else 1))
+			AoDCaptainFX.play(vfx,captain_id,origin,positions,type=="captain_ex")
+			if type == "captain_ex":
+				hud.toast("EX · %s" % str(ev.get("name","")))
 		"zone_open":
 			var pos := board_view.tile_world(Vector2i(int(ev.get("x", 0)), int(ev.get("y", 0))))
 			vfx.zone_effect(pos)
@@ -662,7 +685,7 @@ func _on_battle_finished() -> void:
 		lines.append("")
 		lines.append(match_title)
 		hud.show_result(title, lines, [
-			{"text": "Revancha", "callback": func(): start_game(_random_seed(), game_match.mode)},
+			{"text": "Revancha", "callback": func(): _restart_with_preferences()},
 			{"text": "Menú", "callback": func(): _go_to_menu()},
 		], mvp)
 		awaiting_continue = false
@@ -1083,3 +1106,9 @@ func _apply_graphics_profile() -> void:
 				get_viewport().scaling_3d_scale = 1.0
 	audio.set_master_volume(float(menu.settings.get("master_volume", 0.8)))
 	audio.set_sfx_volume(float(menu.settings.get("sfx_volume", 0.8)))
+
+func _restart_with_preferences() -> void:
+	if game_match != null and game_match.mode == AoDDefs.Mode.EXPANSION:
+		start_game(_random_seed(),game_match.mode,"yura",3,str(game_match.captain_ids[0]),game_match.preferred_factions)
+	else:
+		start_game(_random_seed(),game_match.mode if game_match != null else AoDDefs.Mode.NORMAL)

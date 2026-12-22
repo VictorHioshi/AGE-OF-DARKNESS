@@ -14,6 +14,7 @@ var survivors: Array = [0, 0]
 var burst_count: Array = [0, 0]
 var links: Array = []
 var link_count: Array = [0,0]
+var captain_system: AoDCaptainSystem = null
 
 var _next_event_seq: int = 1
 var _mana_granted: Dictionary = {}
@@ -47,6 +48,9 @@ static func create_from_snapshot(snapshot: Dictionary) -> AoDBattle:
 	for side in 2:
 		b.links.append_array(AoDResonance.pairs_for(b.living_allies(side)))
 	b._emit("battle_start", {"units": b.units.size()})
+	if snapshot.has("captain_ids"):
+		b.captain_system = AoDCaptainSystem.new()
+		b.captain_system.begin(b,snapshot["captain_ids"])
 	return b
 
 
@@ -110,6 +114,8 @@ static func _make_unit(data: Dictionary, side: int, syn: Dictionary, expanded: b
 	u.max_hp += int(gear["hp"])
 	u.atk += int(gear["atk"])
 	u.armor += int(gear["armor"])
+	if int(gear.get("haste",0)) > 0:
+		u.interval = maxi(1,AoDDefs.round_half_up(u.interval * (100 - int(gear.get("haste",0))) / 100.0))
 	u.mana_on_hit += int(gear["mana"])
 	u.mana = mini(AoDDefs.MANA_MAX, u.mana + int(gear["start_mana"]))
 	u.critical_every = int(gear["crit"])
@@ -157,6 +163,8 @@ func step_once() -> void:
 	_process_awakenings()
 	_process_links()
 	_confirm_deaths()
+	if captain_system != null:
+		captain_system.tick(self)
 	_check_end()
 
 
