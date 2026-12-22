@@ -5,6 +5,8 @@ var rigs: Dictionary = {}
 var elapsed := 0.0
 var enabled := true
 var active_tiers: Dictionary = {}
+# One large collection model can be sharper than the small shop thumbnails.
+var preview_size := 192
 
 func texture(id: String, star: int) -> Texture2D:
 	if DisplayServer.get_name() == "headless":
@@ -12,7 +14,7 @@ func texture(id: String, star: int) -> Texture2D:
 	var key := "%s:%d" % [id,star]
 	if not views.has(key):
 		var viewport := SubViewport.new()
-		viewport.size = Vector2i(192,192)
+		viewport.size = Vector2i(preview_size,preview_size)
 		viewport.transparent_bg = true
 		viewport.own_world_3d = true
 		viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE

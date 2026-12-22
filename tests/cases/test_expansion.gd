@@ -52,11 +52,22 @@ func run() -> Dictionary:
 	var m := AoDMatch.create_new(1234,AoDDefs.Mode.EXPANSION)
 	AoDPhases.start_match(m)
 	var p: AoDPlayerState = m.players[0]
-	var checks := [p.shop[0].hero_id == "draven",p.shop[1].hero_id == "gaia"]
+	var checks := [m.expansion_factions.size() == 6,p.shop[0].cost == 1,p.shop[1].cost == 1,p.shop[2].cost == 2]
+	var first_id: String = p.shop[0].hero_id
+	var pool_counts := [6,12,12,12,6]
+	for cost in range(1,6):
+		checks.append(AoDHeroData.heroes_of_cost(cost,true,m.expansion_factions).size() == pool_counts[cost-1])
+	var pool_coverage := {}
+	for seed in 40:
+		var rotated := AoDMatch.pick_factions(seed)
+		for faction in rotated: pool_coverage[faction] = true
+	checks.append(pool_coverage.size() == 15)
+	checks.append(AoDMatch.pick_factions(1234)==m.expansion_factions)
+	checks.append(AoDMatch.from_dict(m.to_dict()).expansion_factions==m.expansion_factions)
 	var buy := Kit.cmd(m,0,"buy",{"offer_id":p.shop[0].offer_id})
 	checks.append(buy.ok and p.gold == 5)
 	var u: AoDUnit = p.bench_units()[0]
-	checks.append(u.hero_id == "draven" and u.base_cost() == 1)
+	checks.append(u.hero_id == first_id and u.base_cost() == 1)
 	checks.append(Kit.cmd(m,0,"place",{"uid":u.uid,"target":"board","x":3,"y":4}).ok)
 	AoDBot.new(777,1).act(m)
 	AoDPhases.lock_formation(m)
@@ -68,13 +79,16 @@ func run() -> Dictionary:
 	checks.append(battle.finished)
 	# All five rarities can actually appear at top level.
 	var seen := {}
+	var only_pool := true
 	m.phase = AoDDefs.Phase.PREP
 	p.level = 8
 	for roll in 200:
 		AoDShop.roll(m,p)
 		for offer in p.shop:
 			seen[offer.cost] = true
+			only_pool = only_pool and m.expansion_factions.has(AoDHeroData.faction_of(offer.hero_id))
 	checks.append(seen.size() == 5)
+	checks.append(only_pool)
 	# Original economy remains unchanged.
 	checks.append(AoDHeroData.cost_of("yura") == 1 and AoDHeroData.cost_of("yura",true) == 2)
 	var original := AoDMatch.create_new(1234)

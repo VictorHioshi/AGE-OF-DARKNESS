@@ -5,6 +5,9 @@ class_name AoDVFX extends Node3D
 var _time := 0.0
 var _impact_mesh: SphereMesh
 var _projectile_meshes: Dictionary = {}
+var _material_cache: Dictionary = {}
+var _sigil_meshes: Dictionary = {}
+var _slash_mesh: ImmediateMesh
 
 
 func _process(delta: float) -> void:
@@ -12,11 +15,17 @@ func _process(delta: float) -> void:
 
 
 func _effect_material(tint: Color, intensity: float) -> StandardMaterial3D:
+	# Immutable shared material; fades happen via MeshInstance3D.transparency.
+	var key := tint.to_html() + ":" + str(roundi(intensity*100))
+	if _material_cache.has(key):
+		return _material_cache[key]
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.albedo_color = Color(tint.r, tint.g, tint.b, clampf(intensity * 0.55, 0.15, 0.85))
+	if _material_cache.size() < 512:
+		_material_cache[key] = mat
 	return mat
 
 
@@ -69,31 +78,32 @@ func _free_later(node: Node, seconds: float) -> void:
 		node.queue_free()
 
 
-func slash(pos: Vector3, color: Color = Color(1.0, 0.5, 0.6)) -> void:
+func slash(pos: Vector3, color: Color = Color(1.0, 0.5, 0.6), tilt: float = .25, heading: float = 0., size: float = .9) -> void:
+	if get_child_count() >= 85: return
 	var arc := MeshInstance3D.new()
-	var mesh := ImmediateMesh.new()
-	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in range(19):
-		var t := float(i) / 18.0
-		var angle := lerpf(-1.25, 1.25, t)
-		var thickness := sin(t * PI) * 0.13
-		var d := Vector3(cos(angle), sin(angle), 0)
-		mesh.surface_add_vertex(d * (0.54 - thickness))
-		mesh.surface_add_vertex(d * 0.54)
-	mesh.surface_end()
-	arc.mesh = mesh
+	if _slash_mesh == null:
+		_slash_mesh = ImmediateMesh.new()
+		_slash_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for i in range(19):
+			var t := float(i) / 18.0
+			var angle := lerpf(-1.25, 1.25, t)
+			var thickness := sin(t * PI) * 0.13
+			var d := Vector3(cos(angle), sin(angle), 0)
+			_slash_mesh.surface_add_vertex(d * (0.54 - thickness))
+			_slash_mesh.surface_add_vertex(d * 0.54)
+		_slash_mesh.surface_end()
+	arc.mesh = _slash_mesh
 	arc.material_override = _effect_material(color, 0.9)
 	arc.position = pos + Vector3(0, 0.55, 0)
-	arc.rotation.z = randf_range(-0.7, 0.7)
-	arc.rotation.y = randf_range(-0.4, 0.4)
-	arc.scale = Vector3.ONE * 0.9
+	arc.rotation.z = tilt
+	arc.rotation.y = heading
+	arc.scale = Vector3.ONE * size
 	add_child(arc)
 	var tween := create_tween().set_speed_scale(visual_speed)
-	tween.tween_property(arc, "scale", Vector3.ONE * 1.4, 0.17)
-	tween.parallel().tween_property(arc, "rotation:z", arc.rotation.z + 1.1, 0.17)
+	tween.tween_property(arc, "scale", Vector3.ONE * size*1.52, 0.13)
+	tween.parallel().tween_property(arc, "rotation:z", arc.rotation.z + (1.1 if tilt >= 0.0 else -1.1), 0.17)
 	tween.tween_property(arc, "scale", Vector3.ONE * 0.01, 0.1)
 	tween.tween_callback(arc.queue_free)
-
 
 func impact(pos: Vector3, color: Color = Color(1.0, 0.85, 0.5)) -> void:
 	_spawn_burst(pos + Vector3(0, 0.55, 0), color, 10, 2.4, 0.06, 0.35)
@@ -255,42 +265,99 @@ func damage_number(pos: Vector3, damage: int, absorbed: int, critical: bool, tar
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.58).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func(): floating_labels -= 1; label.queue_free())
 
-func _projectile(origin: Vector3, target: Vector3, tint: Color, magical: bool = false) -> void:
+func _projectile(origin: Vector3, target: Vector3, tint: Color, style: String = "arrow") -> void:
+	if get_child_count() > 84: return
 	var bolt := MeshInstance3D.new()
-	if not _projectile_meshes.has(magical):
-		var mesh := SphereMesh.new()
-		mesh.radius = 0.065 if magical else 0.035
-		mesh.height = mesh.radius * 2.0
-		mesh.radial_segments = 8
-		mesh.rings = 4
-		_projectile_meshes[magical] = mesh
-	bolt.mesh = _projectile_meshes[magical]
-	bolt.material_override = _effect_material(tint, 0.95)
+	if not _projectile_meshes.has(style):
+		if style == "dart" or style == "bolt":
+			var dart := BoxMesh.new()
+			dart.size = Vector3(.045,.045,.26 if style == "bolt" else .21)
+			_projectile_meshes[style] = dart
+		else:
+			var mesh := SphereMesh.new()
+			mesh.radius = .067 if style in ["orb","fan","rune"] else .034
+			mesh.height = mesh.radius*2.
+			mesh.radial_segments = 8
+			mesh.rings = 4
+			_projectile_meshes[style] = mesh
+	bolt.mesh = _projectile_meshes[style]
+	bolt.material_override = _effect_material(tint, .95)
 	add_child(bolt)
-	bolt.global_position = origin + Vector3(0, 0.65, 0)
-	var end := target + Vector3(0, 0.6, 0)
-	if bolt.global_position.distance_to(end) > 0.01:
-		bolt.look_at(end)
-	bolt.scale.z = 2.2 if magical else 5.8
+	var start := origin+Vector3.UP*.66
+	var end := target+Vector3.UP*.62
+	bolt.global_position = start
+	if start.distance_to(end) > .01: bolt.look_at(end)
+	bolt.scale.z = 5.8 if style == "arrow" else (1.7 if style in ["orb","rune"] else 1.0)
+	if style == "fan": bolt.scale = Vector3(2.,.45,1.4)
 	var tween := create_tween().set_speed_scale(visual_speed)
-	tween.tween_property(bolt, "global_position", end, 0.16)
+	if style in ["dart","fan"]:
+		tween.tween_method(func(t:float):
+			bolt.global_position = start.lerp(end,t)+Vector3.UP*sin(t*PI)*.33,.0,1.,.20)
+	else:
+		tween.tween_property(bolt,"global_position",end,.20)
 	tween.tween_callback(bolt.queue_free)
 
-func hero_attack(hero: String, origin: Vector3, target: Vector3, awakened: bool) -> void:
-	var visual: Dictionary = AoDHeroData.hero(hero).get("visual", {})
-	var tint := Color(str(visual.get("acento", "#e3c99a"))).lightened(0.3)
-	if awakened:
-		tint = tint.lerp(Color("#ffdc80"), 0.45)
+# Launch on action_start so ranged trails precede the actual impact event.
+func hero_windup(hero: String, origin: Vector3, target: Vector3, awakened: bool) -> void:
+	var role := AoDHeroData.class_of(hero)
+	if role not in ["tirador","mistico"]: return
+	var data := AoDHeroData.hero(hero)
+	var weapon := str(data.get("visual",{}).get("arma",""))
+	var tint := Color(str(data.get("visual",{}).get("acento","#e3c99a"))).lightened(.30)
+	if awakened: tint = tint.lerp(Color("#ffdc80"),.45)
+	match weapon:
+		"ballesta": _projectile(origin,target,tint,"bolt")
+		"daga": _projectile(origin,target,tint,"dart")
+		"abanico": _projectile(origin,target,tint,"fan")
+		"libro": _projectile(origin,target,tint,"rune")
+		"baculo": _projectile(origin,target,tint,"orb")
+		_: _projectile(origin,target,tint,"arrow")
+	if role == "mistico":
+		_sigil(origin,tint,"arcane",.24,.40,.0)
+
+func hero_attack(hero: String, origin: Vector3, target: Vector3, awakened: bool, stars: int = 1) -> void:
+	var visual: Dictionary = AoDHeroData.hero(hero).get("visual",{})
+	var tint := Color(str(visual.get("acento","#e3c99a"))).lightened(.30)
+	if awakened: tint = tint.lerp(Color("#ffdc80"),.45)
+	var weapon := str(visual.get("arma",""))
+	var heading := atan2(target.x-origin.x,target.z-origin.z)
+	var top := target + Vector3.UP*.64
 	match AoDHeroData.class_of(hero):
-		"tirador": _projectile(origin, target, tint)
-		"mistico": _projectile(origin, target, tint, true)
-		"guardian": impact(target, tint)
-		_: slash(target, tint)
+		"tirador":
+			if weapon == "daga":
+				slash(target,tint,-.4,heading,.62)
+			else:
+				_spawn_burst(top,tint,5,1.6,.035,.26)
+		"mistico":
+			_sigil(target,tint,"light" if weapon == "abanico" else ("arcane" if weapon == "libro" else "star"),.38,.38,.1)
+		"guardian":
+			match weapon:
+				"escudo":
+					_sigil(target,tint,"tech",.42,.32,.0)
+					_spawn_burst(top,tint,7,2.4,.045,.32)
+				"lanza":
+					_energy_stream(origin+Vector3.UP*.55,top,tint,.065,.03,0.,.22)
+				_:
+					_sigil(target,tint,"nature",.48,.4,.0)
+					_spawn_burst(top,tint,7,2.5,.05,.3)
+		_:
+			if weapon == "dagas":
+				slash(target,tint,.5,heading,.68)
+				slash(target,tint,-.45,heading,.56)
+			elif weapon == "espadas":
+				slash(target,tint,.62,heading,.82)
+				slash(target,tint,-.6,heading+PI,.80)
+			else:
+				slash(target,tint,.32,heading,.94)
+	if stars >= 3: _sigil(target,tint,"star",.30,.30,heading)
 
 func hero_skill(hero: String, origin: Vector3, target: Vector3, tint: Color) -> void:
 	tint = tint.lightened(.3)
 	var o := origin + Vector3.UP * .60
 	var t := target + Vector3.UP * .60
+	var faction := AoDHeroData.faction_of(hero)
+	var theme: Array = AoDSkillKit.THEMES.get(faction,["","","","arcane"])
+	_sigil(target,tint,str(theme[3]),.70,.56,.0)
 	if AoDHeroData.is_new_hero(hero):
 		var kind := int(AoDHeroData.hero(hero)["habilidad"]["tipo"])
 		match kind:
@@ -496,11 +563,19 @@ func _crystal_burst(p: Vector3,tint: Color,violent: bool = false) -> void:
 		_woven(path,tint,.17,.67,float(i)*.018)
 		_woven(path,Color("#effaff"),.035,.50,float(i)*.018)
 
-func skill_charge(hero: String,p: Vector3,tint: Color) -> void:
-	var style: int = ["yura","iori","veyra","kael","sena","ruen","airi","orien","nami","sair","rika","eiden"].find(hero)
-	_spiral(p,tint,.65+float(style%3)*.25,.30+float(style%4)*.035,.83,.075,float(style)*.81)
-	if style in [2,3,4,5,9,11]:
-		_spiral(p,tint.lightened(.5),-.65,.27,.92,.045,float(style),.09)
+func skill_charge(hero: String,p: Vector3,tint: Color,slot: int = 0) -> void:
+	var faction := AoDHeroData.faction_of(hero)
+	var theme: Array = AoDSkillKit.THEMES.get(faction,["","","","arcane"])
+	var kind := str(theme[3])
+	_sigil(p,tint,kind,.48 if slot < 2 else .75,.50 if slot < 2 else .70,.0)
+	if slot == 2:
+		_spiral(p,tint,1.28,.45,1.18,.11,.0)
+		_spiral(p,tint.lightened(.5),-.95,.42,1.15,.065,PI,.09)
+	elif slot == 1:
+		_spiral(p,tint,-.70,.34,.90,.078,PI)
+	else:
+		var style := posmod(hero.hash(),12)
+		_spiral(p,tint,.65+float(style%3)*.25,.30+float(style%4)*.035,.83,.075,float(style)*.81)
 
 func link_impact(key: String,origin: Vector3,target: Vector3,tint: Color) -> void:
 	var p := target+Vector3.UP*.06
@@ -556,23 +631,233 @@ func hero_awaken(hero: String,p: Vector3) -> void:
 	skill_charge(hero,p,tint)
 	_spawn_burst(p+Vector3.UP*.88,tint,12,2.1,.06,.8)
 
-# Secondary skills and EX use coherent faction-colored ribbons and effects,
-# with bounded node counts. Gameplay is already resolved before the VFX.
-func kit_skill(origin: Vector3,target: Vector3,tint: Color,kind: String,ex: bool) -> void:
-	var o := origin + Vector3.UP*.7
-	var t := target + Vector3.UP*.7
+# Faction crests use cached geometry instead of dynamic textures: shape, not
+# only tint, encodes the spell. Each sigil is one ground-plane mesh instance.
+func _sigil_line(m: ImmediateMesh, a: Vector2, b: Vector2, width: float = .022) -> void:
+	if a.distance_squared_to(b) < .00001: return
+	var n := (b-a).orthogonal().normalized()*width
+	for p in [a-n,b-n,b+n,a-n,b+n,a+n]:
+		m.surface_add_vertex(Vector3(p.x,0.,p.y))
+
+func _sigil_path(m:ImmediateMesh, points:PackedVector2Array,width:float = .022) -> void:
+	for i in range(1,points.size()):
+		_sigil_line(m,points[i-1],points[i],width)
+
+func _sigil_ring(m:ImmediateMesh,r:float, start:float = 0.,span:float = TAU, width:float = .022) -> void:
+	var p := Vector2(cos(start),sin(start))*r
+	for i in range(1,25):
+		var a := start+span*float(i)/24.
+		var q := Vector2(cos(a),sin(a))*r
+		_sigil_line(m,p,q,width)
+		p = q
+
+func _sigil_polygon(m:ImmediateMesh,n:int,r:float,rotation_offset:float = 0.) -> void:
+	for i in n:
+		var a := rotation_offset+TAU*float(i)/float(n)
+		var b := rotation_offset+TAU*float(i+1)/float(n)
+		_sigil_line(m,Vector2(cos(a),sin(a))*r,Vector2(cos(b),sin(b))*r,.025)
+
+func _sigil_mesh(kind:String) -> ImmediateMesh:
+	if _sigil_meshes.has(kind): return _sigil_meshes[kind]
+	var m := ImmediateMesh.new()
+	m.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	match kind:
-		"light","nature","water":
-			_spiral(target,tint,1.4,.60,1.4,.16,0.)
+		"blood":
+			_sigil_ring(m,.81,-2.6,4.4,.045)
+			_sigil_ring(m,.49,-2.1,3.85,.035)
+			_sigil_line(m,Vector2(-.65,-.58),Vector2(.61,.52),.035)
+		"bloodstorm":
+			for i in 3:
+				var a := float(i)*TAU/3.
+				_sigil_ring(m,.80,a,1.42,.048)
+				_sigil_line(m,Vector2(cos(a),sin(a))*.38,Vector2(cos(a+.70),sin(a+.70))*.82,.04)
+			_sigil_polygon(m,3,.38,PI/2.)
+		"light":
+			_sigil_ring(m,.72,0.,TAU,.025)
+			for i in 8:
+				var a := TAU*float(i)/8.
+				_sigil_line(m,Vector2(cos(a),sin(a))*.40,Vector2(cos(a),sin(a))*.96,.024)
+			_sigil_polygon(m,4,.38,PI/4.)
+		"nature":
+			for i in 5:
+				var a := TAU*float(i)/5.
+				var axis := Vector2(cos(a),sin(a))
+				var side := axis.orthogonal()
+				_sigil_path(m,PackedVector2Array([axis*.12,axis*.52,axis*.82]),.028)
+				_sigil_path(m,PackedVector2Array([axis*.42,axis*.58+side*.18,axis*.72+side*.26]),.018)
+				_sigil_path(m,PackedVector2Array([axis*.42,axis*.58-side*.18,axis*.72-side*.26]),.018)
+		"water":
+			for i in 3:
+				var points := PackedVector2Array()
+				for j in 17:
+					var x := lerpf(-.86,.86,float(j)/16.)
+					points.append(Vector2(x,(float(i)-1.)*.31+.13*sin((x+.85)*6.2)))
+				_sigil_path(m,points,.035)
+			_sigil_ring(m,.94,0.,TAU,.017)
+		"time":
+			_sigil_ring(m,.89,0.,TAU,.033)
+			_sigil_ring(m,.68,0.,TAU,.016)
+			for i in 12:
+				var a := TAU*float(i)/12.
+				_sigil_line(m,Vector2(cos(a),sin(a))*.69,Vector2(cos(a),sin(a))*.82,.021)
+			_sigil_path(m,PackedVector2Array([Vector2(.08,-.55),Vector2.ZERO,Vector2(.48,.27)]),.029)
+		"ice":
+			for i in 6:
+				var a := TAU*float(i)/6.
+				var d := Vector2(cos(a),sin(a))
+				var side := d.orthogonal()
+				_sigil_line(m,Vector2.ZERO,d*.92,.027)
+				_sigil_path(m,PackedVector2Array([d*.72+side*.20,d*.50,d*.72-side*.20]),.022)
+			_sigil_polygon(m,6,.53)
+		"dragon":
+			_sigil_path(m,PackedVector2Array([Vector2(-.91,-.20),Vector2(-.51,.31),Vector2(.13,.10),Vector2(.43,-.39),Vector2(.88,-.65)]),.055)
+			_sigil_path(m,PackedVector2Array([Vector2(-.47,.28),Vector2(-.67,.72),Vector2(-.04,.42),Vector2(.46,.60),Vector2(.22,.14)]),.037)
+			_sigil_path(m,PackedVector2Array([Vector2(.32,-.15),Vector2(.77,-.18),Vector2(.46,-.46)]),.03)
+		"fire":
+			for i in 5:
+				var a := TAU*float(i)/5.
+				var d := Vector2(cos(a),sin(a))
+				var side := d.orthogonal()
+				_sigil_path(m,PackedVector2Array([d*.24,d*.52+side*.11,d*.86,d*.50-side*.22,d*.27]),.041)
+		"tech":
+			_sigil_polygon(m,4,.69,PI/4.)
+			_sigil_polygon(m,4,.38,PI/4.)
+			for i in 4:
+				var a := float(i)*PI/2.
+				var d := Vector2(cos(a),sin(a))
+				var side := d.orthogonal()
+				_sigil_path(m,PackedVector2Array([d*.28,d*.64,d*.64+side*.28,d*.90+side*.28]),.026)
+		"wind":
+			for i in 3:
+				var a := TAU*float(i)/3.
+				_sigil_ring(m,.80,a,1.7,.038)
+				_sigil_ring(m,.49,a+.40,1.35,.032)
+		"star":
+			_sigil_polygon(m,5,.88,-PI/2.)
+			for i in 5:
+				var a := TAU*float(i)/5.-PI/2.
+				var b := a+TAU*2./5.
+				_sigil_line(m,Vector2(cos(a),sin(a))*.78,Vector2(cos(b),sin(b))*.78,.021)
+		"void":
+			_sigil_ring(m,.88,.2,5.8,.042)
+			_sigil_ring(m,.58,-1.4,5.45,.029)
+			_sigil_ring(m,.28,1.3,4.1,.033)
+		"shadow":
+			_sigil_ring(m,.82,-2.55,4.3,.039)
+			_sigil_ring(m,.62,-2.05,3.4,.022)
+			_sigil_path(m,PackedVector2Array([Vector2(-.65,.65),Vector2(.57,-.57),Vector2(.33,-.25)]),.037)
+		_:
+			_sigil_polygon(m,6,.87,PI/6.)
+			_sigil_polygon(m,3,.61,-PI/2.)
+			_sigil_polygon(m,3,.61,PI/2.)
+	m.surface_end()
+	_sigil_meshes[kind] = m
+	return m
+
+func _sigil(pos:Vector3,tint:Color,kind:String,radius:float,life:float,spin:float = .3) -> void:
+	if get_child_count() >= 84: return
+	var node := MeshInstance3D.new()
+	node.mesh = _sigil_mesh(kind)
+	node.material_override = _effect_material(tint.lightened(.23),1.35)
+	node.position = pos+Vector3.UP*.06
+	node.scale = Vector3.ONE*radius*.70
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	var tween := create_tween().set_speed_scale(visual_speed)
+	tween.tween_property(node,"scale",Vector3.ONE*radius,life*.24)
+	tween.parallel().tween_property(node,"rotation:y",spin,life)
+	tween.parallel().tween_property(node,"transparency",1.,life).set_ease(Tween.EASE_IN)
+	tween.tween_callback(node.queue_free)
+
+# Secondary spells are faction-specific choreography, with additional
+# class-shaped finish on EX. The gameplay event has already resolved.
+func kit_skill(origin: Vector3,target: Vector3,tint: Color,kind: String,ex: bool,hero: String = "") -> void:
+	var o := origin + Vector3.UP*.66
+	var t := target + Vector3.UP*.66
+	var bright := tint.lightened(.48)
+	var radius := 1.05 if ex else .76
+	_sigil(target,tint,kind,radius,.82 if ex else .60,PI*.35 if kind in ["time","wind","void"] else .08)
+	match kind:
+		"blood":
+			_sweep(t,tint,.88,.66,0.)
+			_energy_stream(t,o,bright,.065,.32,.20,.54)
+		"bloodstorm":
+			for i in 3:
+				_sweep(t,tint,.82,-.50,float(i)*TAU/3.,float(i)*.07)
+		"light":
+			_energy_stream(o+Vector3.UP*.48,t,bright,.08,.42,0.,.48)
+			_sweep(t,bright,.52,-.12,PI/2.)
 			heal_effect(target)
-		"time": _spiral(target,tint,-1.6,.65,1.4,.15,0.)
-		"dragon","fire","blood","bloodstorm","star":
-			_sweep(t,tint,.86,.6,0.)
-			_spiral(target,tint,1.2,.66,1.4,.15,0.)
-		"ice": _crystal_burst(target,tint,true)
-		"tech","wind","arcane": _fork(o,t,tint)
-		"void","shadow": _energy_stream(o,t,tint,.13,.32,.16,.65)
-	_spawn_burst(t,tint,12,2.8,.07,.55)
-	if ex:
-		awaken_effect(target,tint)
-		_sweep(t,tint.lightened(.4),1.1,-.75,PI,.12)
+		"nature":
+			for sign in [-1.,1.]:
+				_spiral(target,tint,sign*.84,.48,1.02,.13,sign*PI*.4)
+			heal_effect(target)
+		"water":
+			for i in 3:
+				_sweep(target+Vector3.UP*(.20+float(i)*.15),tint,.55+float(i)*.12,.07,float(i)*.65,float(i)*.05)
+			heal_effect(target)
+		"time":
+			_spiral(target,tint,-1.55,.63,1.16,.12,0.)
+			_sigil(target,bright,"time",.49,.66,-PI*.38)
+		"dragon":
+			_energy_stream(o,t,tint,.18,.22,.16,.52)
+			_energy_stream(o+Vector3.UP*.2,t,bright,.075,.35,-.19,.43)
+			_spiral(target,tint,.8,.5,.95,.14,0.)
+		"fire":
+			for i in 3:
+				var a := float(i)*TAU/3.
+				_energy_stream(t+Vector3(cos(a)*.61,1.0,sin(a)*.61),t-Vector3.UP*.25,tint,.13,.21,.08,.52)
+			_spawn_burst(t,bright,10,2.5,.06,.40)
+		"star":
+			for i in 3:
+				var a := float(i)*TAU/3.
+				_energy_stream(t+Vector3(cos(a)*.65,1.5,sin(a)*.65),t,bright,.078,.0,.0,.48)
+			_sweep(t,tint,.84,.14,PI/2.)
+		"ice":
+			for i in 5:
+				var a := float(i)*TAU/5.
+				var axis := Vector3(cos(a),0,sin(a))
+				_woven(PackedVector3Array([target+axis*.63,target+axis*.45+Vector3.UP*.75,target+axis*.30+Vector3.UP*1.2]),bright,.12,.60,float(i)*.03)
+		"tech":
+			_fork(o,t,tint)
+			_sigil(origin,tint,"tech",.42,.45,.0)
+		"wind":
+			_spiral(target,tint,1.8,.72,1.31,.15,0.)
+			_sweep(t,bright,.75,.35,PI)
+		"arcane":
+			_energy_stream(o,t,tint,.11,.42,.28,.58)
+			_energy_stream(o,t,bright,.045,.33,-.25,.46)
+			_sigil(origin,bright,"arcane",.43,.42,.0)
+		"void":
+			_spiral(target,tint,-1.55,.46,1.18,.16,0.)
+			_energy_stream(o,t,bright,.075,.32,.12,.50)
+		"shadow":
+			_sweep(t,tint,.80,-.66,PI)
+			_energy_stream(o,t,tint,.10,.10,-.14,.48)
+	_spawn_burst(t,tint,10,2.6,.055,.48)
+	if ex and get_child_count() < 76:
+		# Three-star EX has a separate readable finishing form by hero class;
+		# no additional damage nodes or lights are spawned.
+		var role := AoDHeroData.class_of(hero) if not hero.is_empty() else "mistico"
+		match role:
+			"guardian":
+				_sigil(origin,bright,"tech",.88,.72,.05)
+				_sweep(o,bright,.95,.10,0.,.12)
+			"duelista":
+				_sweep(t,bright,1.03,-.70,PI,.10)
+				_sweep(t,tint,.91,.55,0.,.13)
+			"tirador":
+				for i in 3:
+					_energy_stream(o+Vector3(float(i-1)*.24,.22,0),t,bright,.06,.24,float(i-1)*.10,.50)
+			_:
+				_spiral(target,bright,-1.55,.74,1.56,.11,PI*.4,.12)
+		_sigil(target,bright,kind,1.16,.78,-.6)
+
+func passive_effect(hero:String,origin:Vector3,target:Vector3,stars:int = 1) -> void:
+	var data := AoDHeroData.hero(hero)
+	var tint := Color(str(data.get("visual",{}).get("acento","#d8bc95")))
+	var kit := AoDSkillKit.kit(hero)
+	var kind := str(kit["passive"][1]["kind"])
+	_sigil(origin,tint,kind,.31 if stars == 1 else .42,.30,.12)
+	if stars >= 3 and origin.distance_to(target) > .08:
+		_spawn_burst(target+Vector3.UP*.52,tint,4,1.5,.035,.24)

@@ -39,9 +39,11 @@ var seal_marker: Node3D = null
 
 const SPRITE_PIXEL_SIZE := 0.0034125
 const SPRITE_HEIGHT := 0.54
-const BAR_HEIGHT := 1.03
-const BOARD_MODEL_SCALE := 0.75
-const CAMERA_UP := Vector3(0.0, 0.773043, -0.634354)
+const BAR_HEIGHT := 1.26
+const BOARD_MODEL_SCALE := 0.99
+const WIDE_MODEL_SCALE := 0.91
+const WIDE_MODEL_IDS := ["iori", "sair", "kael", "ruen"]
+const CAMERA_UP := Vector3(0.0, 0.772766, -0.634691)
 
 var anim_state := "idle"
 var state_time := 0.0
@@ -95,10 +97,13 @@ func _rebuild_model() -> void:
 
 func _scale_for_star() -> float:
 	# Escala constante entre poses; ligero crecimiento por estrellas.
+	# Long lances / bows / shields remain slightly smaller so their idle
+	# silhouettes fit adjacent columns, including when a piece is three-star.
+	var fit := WIDE_MODEL_SCALE if AoDHeroData.model_id(hero_id) in WIDE_MODEL_IDS else BOARD_MODEL_SCALE
 	match star:
-		2: return 1.5 * BOARD_MODEL_SCALE
-		3: return 1.56 * BOARD_MODEL_SCALE
-		_: return 1.44 * BOARD_MODEL_SCALE
+		2: return 1.5 * fit
+		3: return 1.56 * fit
+		_: return 1.44 * fit
 
 
 func set_star(p_star: int) -> void:
@@ -134,7 +139,7 @@ func _build_bars() -> void:
 	mana_bg.hide()
 	mana_fill.hide()
 	star_label = Node3D.new()
-	star_label.rotation.x = -0.687172
+	star_label.rotation.x = -0.687608
 	add_child(star_label)
 	_draw_stars()
 	team_tag = Label3D.new()
@@ -190,7 +195,7 @@ func _bar(color: Color, width: float, height: float) -> MeshInstance3D:
 	mi.mesh = mesh
 	mi.material_override = AoDMaterials.unshaded(color)
 	mi.position = CAMERA_UP * BAR_HEIGHT
-	mi.rotation.x = -0.687172
+	mi.rotation.x = -0.687608
 	add_child(mi)
 	return mi
 
@@ -215,7 +220,7 @@ func _apply_bars() -> void:
 func _build_base() -> void:
 	contact_shadow = MeshInstance3D.new()
 	var shadow_quad := QuadMesh.new()
-	shadow_quad.size = Vector2(0.78, 0.55)
+	shadow_quad.size = Vector2(0.92, 0.63)
 	contact_shadow.mesh = shadow_quad
 	var shadow_mat := ShaderMaterial.new()
 	shadow_mat.shader = preload("res://shaders/contact_shadow.gdshader")
@@ -226,8 +231,8 @@ func _build_base() -> void:
 	add_child(contact_shadow)
 	base_ring = MeshInstance3D.new()
 	var mesh := TorusMesh.new()
-	mesh.inner_radius = 0.16
-	mesh.outer_radius = 0.25
+	mesh.inner_radius = 0.20
+	mesh.outer_radius = 0.30
 	mesh.rings = 20 if side == 0 else 4
 	mesh.ring_segments = 8
 	base_ring.mesh = mesh
@@ -238,8 +243,8 @@ func _build_base() -> void:
 	add_child(base_ring)
 	selected_ring = MeshInstance3D.new()
 	var sr := TorusMesh.new()
-	sr.inner_radius = .29
-	sr.outer_radius = .32
+	sr.inner_radius = .32
+	sr.outer_radius = .35
 	sr.rings = 20
 	selected_ring.mesh = sr
 	selected_ring.position.y = .028
@@ -249,8 +254,8 @@ func _build_base() -> void:
 	selected_ring.hide()
 	evolution_ring = MeshInstance3D.new()
 	var rim := TorusMesh.new()
-	rim.inner_radius = 0.21
-	rim.outer_radius = 0.23
+	rim.inner_radius = 0.25
+	rim.outer_radius = 0.27
 	rim.rings = 16
 	rim.ring_segments = 8
 	evolution_ring.mesh = rim

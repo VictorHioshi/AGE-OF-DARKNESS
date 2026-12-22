@@ -115,6 +115,7 @@ func _build_world() -> void:
 	add_child(menu)
 	menu.new_game_requested.connect(func(): start_game(_random_seed(), AoDDefs.Mode.NORMAL))
 	menu.expansion_requested.connect(func(): start_game(_random_seed(), AoDDefs.Mode.EXPANSION))
+	menu.practice_hero_requested.connect(func(id,star): start_game(808,AoDDefs.Mode.EXPANSION_PRACTICE,id,star))
 	menu.training_requested.connect(func(): start_game(808, AoDDefs.Mode.TRAINING))
 	menu.quit_requested.connect(func(): get_tree().quit())
 	menu.settings_changed.connect(_apply_graphics_profile)
@@ -139,7 +140,11 @@ func _connect_hud() -> void:
 	hud.unit_selected.connect(func(uid): _select_unit(uid))
 	hud.unit_inspect_requested.connect(_inspect_unit)
 	hud.continue_requested.connect(func(): _continue_after_result())
-	hud.restart_requested.connect(func(): start_game(_random_seed(), game_match.mode if game_match != null else AoDDefs.Mode.NORMAL))
+	hud.restart_requested.connect(func():
+		if game_match != null and game_match.mode == AoDDefs.Mode.EXPANSION_PRACTICE:
+			_start_training_scenario(false)
+		else:
+			start_game(_random_seed(), game_match.mode if game_match != null else AoDDefs.Mode.NORMAL))
 	hud.menu_requested.connect(func(): _go_to_menu())
 	hud.settings_requested.connect(func(): menu.open_settings())
 	hud.equip_requested.connect(func(uid, part): _command({"type": "equip", "uid": uid, "part": part}))
@@ -182,18 +187,20 @@ func _go_to_menu() -> void:
 
 # ---------------------------------------------------------------- partida
 
-func start_game(seed_value: int, mode: int) -> void:
+func start_game(seed_value: int, mode: int, practice_id: String = "yura", practice_star: int = 3) -> void:
 	selected_uid = -1
 	drag_uid = -1
 	drag_started = false
 	menu.hide_menu()
 	_clear_views()
 	_clear_menu_views()
-	training = mode == AoDDefs.Mode.TRAINING
+	training = mode in [AoDDefs.Mode.TRAINING,AoDDefs.Mode.EXPANSION_PRACTICE]
 	game_match = AoDMatch.create_new(seed_value, mode)
 	AoDPhases.start_match(game_match)
 	bot = AoDBot.new(seed_value * 31 + 7, AoDDefs.Side.ENEMY)
-	if training:
+	if mode == AoDDefs.Mode.EXPANSION_PRACTICE:
+		AoDPhases.setup_expansion_practice(game_match,practice_id,practice_star)
+	elif training:
 		AoDPhases.setup_training_scenario(game_match, false)
 	hints = [
 		{"text": "· Compra a Yura e Iori: juntos activan el vínculo abisal.", "done": false},
@@ -201,10 +208,16 @@ func start_game(seed_value: int, mode: int) -> void:
 		{"text": "· Marca a Yura con el sello del eclipse.", "done": false},
 	]
 	if mode == AoDDefs.Mode.EXPANSION:
+		hints = [
+			{"text":"Compra dos héroes y toca sus posiciones en la reserva.","done":false},
+			{"text":"Toca una casilla de tu lado para desplegar. Empieza con dos del mismo grupo.","done":false},
+			{"text":"Toca un héroe y abre sus habilidades. Marca un sello junto a su compañero de facción.","done":false}
+		]
+	elif mode == AoDDefs.Mode.EXPANSION_PRACTICE:
 		hints.clear()
 	hud.show_game(game_match, training)
 	if mode == AoDDefs.Mode.EXPANSION:
-		hud.toast("Expansión beta: recursos visuales provisionales.")
+		hud.toast("6 facciones · Compra y despliega dos héroes.")
 	phase_state = "prep"
 	camera_rig.set_combat_zoom(false)
 	prep_time = 0.0 if training else AoDDefs.PREP_TIME
@@ -212,7 +225,9 @@ func start_game(seed_value: int, mode: int) -> void:
 	_refresh_prep_views()
 	_refresh_link_preview()
 	_show_hints()
-	if training:
+	if mode == AoDDefs.Mode.EXPANSION_PRACTICE:
+		_log_training("Práctica libre: %s %d★. Pulsa Listo." % [AoDHeroData.hero(practice_id)["nombre"],practice_star])
+	elif training:
 		_log_training("Escenario «Dos hojas bajo la luna» listo. Pulsa Listo para pelear.")
 	audio.play("round_start")
 
@@ -220,7 +235,10 @@ func start_game(seed_value: int, mode: int) -> void:
 func _start_training_scenario(diagonal: bool) -> void:
 	if game_match == null or not training:
 		return
-	AoDPhases.setup_training_scenario(game_match, diagonal)
+	if game_match.mode == AoDDefs.Mode.EXPANSION_PRACTICE:
+		AoDPhases.setup_expansion_practice(game_match,str(game_match.training.get("hero_id","yura")),int(game_match.training.get("star",3)),diagonal)
+	else:
+		AoDPhases.setup_training_scenario(game_match, diagonal)
 	selected_uid = -1
 	drag_uid = -1
 	drag_started = false
@@ -444,13 +462,19 @@ func _handle_battle_event(ev: Dictionary) -> void:
 		"action_start":
 			var view: AoDHeroView = hero_views.get(int(ev.get("source", -1)))
 			if view != null:
-				view.play_state("attack" if str(ev.get("kind", "")) == "basic" else "cast")
+				var basic := str(ev.get("kind", "")) == "basic"
+				var actor := battle.find_unit(int(ev.get("source",-1))) if battle != null else null
+				var slot := actor.active_slot() if not basic and actor != null else 0
+				view.play_state("attack" if basic else "cast")
+				view.hero_rig.set_action_variant(slot,view.attack_side)
 				var target_view: AoDHeroView = hero_views.get(int(ev.get("target", -1)))
 				if target_view != null:
 					view.face_point(target_view.global_position)
-				if str(ev.get("kind", "")) != "basic":
+					if basic:
+						vfx.hero_windup(view.hero_id,view.global_position,target_view.global_position,view.awakened)
+				if not basic:
 					var tint := Color(str(AoDHeroData.hero(view.hero_id).get("visual",{}).get("acento","#bda2ff")))
-					vfx.skill_charge(view.hero_id,view.global_position,tint)
+					vfx.skill_charge(view.hero_id,view.global_position,tint,slot)
 		"damage":
 			var target_view: AoDHeroView = hero_views.get(int(ev.get("target", -1)))
 			var source_view: AoDHeroView = hero_views.get(int(ev.get("source", -1)))
@@ -466,7 +490,7 @@ func _handle_battle_event(ev: Dictionary) -> void:
 			if target_view != null:
 				vfx.damage_number(target_view.global_position, int(ev.get("hp_removed", 0)), int(ev.get("absorbed", 0)), bool(ev.get("critical", false)),target_view.side)
 			if source_view != null and target_view != null and str(ev.get("kind", "")) == "basic":
-				vfx.hero_attack(source_view.hero_id, source_view.global_position, target_view.global_position, source_view.awakened)
+				vfx.hero_attack(source_view.hero_id, source_view.global_position, target_view.global_position, source_view.awakened,source_view.star)
 			audio.play("hit")
 		"heal":
 			var heal_view: AoDHeroView = hero_views.get(int(ev.get("target", -1)))
@@ -514,7 +538,7 @@ func _handle_battle_event(ev: Dictionary) -> void:
 				if slot > 0:
 					var kit := AoDSkillKit.kit(cast_view.hero_id)
 					var kind := str(kit["ex"]["kind"]) if slot == 2 else str(kit["active"][1]["kind"])
-					vfx.kit_skill(cast_view.global_position,impact_pos,tint,kind,slot == 2)
+					vfx.kit_skill(cast_view.global_position,impact_pos,tint,kind,slot == 2,cast_view.hero_id)
 					if slot == 2:
 						camera_rig.shake(.08)
 						hud.toast("EX · "+str(ev.get("name","")))
@@ -528,6 +552,8 @@ func _handle_battle_event(ev: Dictionary) -> void:
 			if a != null and b != null:
 				a.play_state("cast")
 				b.play_state("cast")
+				a.hero_rig.set_action_variant(1)
+				b.hero_rig.set_action_variant(1)
 				vfx.resonance(a.global_position,b.global_position,tint)
 				for uid in ev["targets"]:
 					var target: AoDHeroView = hero_views.get(int(uid))
@@ -539,8 +565,10 @@ func _handle_battle_event(ev: Dictionary) -> void:
 			audio.play("awaken")
 		"passive":
 			var passive_view: AoDHeroView = hero_views.get(int(ev.get("source",-1)))
-			if passive_view != null and passive_view.star >= 2:
-				vfx.link_pulse(passive_view.global_position)
+			if passive_view != null:
+				var passive_target: AoDHeroView = hero_views.get(int(ev.get("target",-1)))
+				var location := passive_target.global_position if passive_target != null else passive_view.global_position
+				vfx.passive_effect(passive_view.hero_id,passive_view.global_position,location,passive_view.star)
 		"zone_open":
 			var pos := board_view.tile_world(Vector2i(int(ev.get("x", 0)), int(ev.get("y", 0))))
 			vfx.zone_effect(pos)
@@ -594,7 +622,7 @@ func _on_battle_finished() -> void:
 		"events": battle.events,
 		"bursts": battle.burst_count.duplicate(),
 	}
-	var summary := AoDPhases.resolve_round(game_match, battle_result)
+	var summary := AoDPhases.resolve_round(game_match, battle_result) if game_match.mode != AoDDefs.Mode.EXPANSION_PRACTICE else {"summary":{"round":1,"match_over":false}}
 	board_view.set_combat(false)
 	board_view.hide_link()
 	hud.set_combat(true)
@@ -622,7 +650,10 @@ func _on_battle_finished() -> void:
 			lines.append("%s · %d daño · %d curación" % [AoDHeroData.hero(second["hero"])["nombre"],second["damage"],second["healing"]])
 	lines.append("Supervivientes: %d tuyos · %d rivales" % [int(battle_result["survivors"][0]), int(battle_result["survivors"][1])])
 	lines.append("Despertares: %d tuyo · %d rival" % [int(battle_result["bursts"][0]), int(battle_result["bursts"][1])])
-	if int(s.get("match_over", false)):
+	if game_match.mode == AoDDefs.Mode.EXPANSION_PRACTICE:
+		hud.show_result(title,lines,[{"text":"Repetir práctica","callback":func(): _start_training_scenario(false)},{"text":"Colección","callback":func(): _go_to_menu(); menu.collection.open()}],mvp)
+		awaiting_continue = false
+	elif int(s.get("match_over", false)):
 		var match_title := "EMPATE"
 		if int(s.get("match_winner", 2)) == 0:
 			match_title = "HAS GANADO EL DUELO"
@@ -970,7 +1001,7 @@ func _inspect_unit(uid: int) -> void:
 func _screen_to_world(screen: Vector2):
 	var camera := camera_rig.camera
 	var origin := camera.project_ray_origin(screen)
-	var direction := camera.project_ray_normal(screen)
+	var direction := camera_rig.pick_ray(screen)
 	if absf(direction.y) < 0.0001:
 		return null
 	var t := -origin.y / direction.y

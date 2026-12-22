@@ -1017,9 +1017,10 @@ func update_synergies(match: AoDMatch) -> void:
 		child.queue_free()
 	var player: AoDPlayerState = match.players[0]
 	var syn := AoDSynergy.compute(player.deployed_units())
-	for fac in syn["factions"]:
+	var pool: Array = match.expansion_factions if match.mode == AoDDefs.Mode.EXPANSION else syn["factions"].keys()
+	for fac in pool:
 		var data: Dictionary = AoDHeroData.faction_data(fac)
-		_add_synergy_row(fac, data["nombre"], syn["factions"][fac], AoDHeroData.FACTION_THRESHOLDS, data["color"], data["bono"])
+		_add_synergy_row(fac, data["nombre"], syn["factions"].get(fac,{"count":0,"tier":0}), AoDHeroData.FACTION_THRESHOLDS, data["color"], data["bono"])
 	for cls in AoDHeroData.CLASSES:
 		var data: Dictionary = AoDHeroData.CLASS_SYNERGY[cls]
 		var colors := {"guardian": Color("#a9b5ca"), "duelista": Color("#ef9ea6"), "tirador": Color("#b4d98e"), "mistico": Color("#c6a0f3")}
@@ -1183,17 +1184,21 @@ func show_unit_panel(unit: AoDUnit, match: AoDMatch) -> void:
 	unit_title.text = "%s %d★" % [data["nombre"], unit.star]
 	var gear := AoDEquipment.bonuses(unit.equipment)
 	var location := "Tablero (%d,%d)" % [unit.board_pos.x, unit.board_pos.y] if unit.is_deployed() else "Reserva"
+	var ability_summary := str(data["habilidad"]["desc"])
+	if match.mode in [AoDDefs.Mode.EXPANSION,AoDDefs.Mode.EXPANSION_PRACTICE]:
+		var kit := AoDSkillKit.kit(unit.hero_id)
+		ability_summary = "A1 · %s\nA2 · %s" % [str(kit["active"][0].get("nombre","")),str(kit["active"][1]["name"])]
 	unit_info.text = "%s · %s\n%s\nVida %d · ATQ %d\nArmadura %d · Alcance %d\n%s" % [
 		str(data["titulo"]), fac["nombre"], location,
 		AoDDefs.round_half_up(float(cls["vida"]) * AoDDefs.STAR_MULT[unit.star - 1]) + int(gear["hp"]),
 		AoDDefs.round_half_up(float(cls["atq"]) * AoDDefs.STAR_MULT[unit.star - 1]) + int(gear["atk"]),
 		int(cls["armadura"]) + int(gear["armor"]), int(cls["alcance"]),
-		str(data["habilidad"]["desc"]),
+		ability_summary,
 	]
 	unit_info.text += "
 Elemento: " + AoDResonance.element(unit.hero_id).capitalize()
 	if AoDHeroData.is_new_hero(unit.hero_id):
-		unit_info.text += "\nAspecto provisional · " + str(data["habilidad"]["nombre"])
+		unit_info.text += "\nModelo provisional"
 	for pair in AoDResonance.pairs_for(match.players[0].deployed_units()):
 		if unit.uid in [pair["a"],pair["b"]]:
 			unit_info.text += "
@@ -1204,7 +1209,7 @@ Link: " + AoDResonance.RECIPES[pair["key"]]["name"]
 		unit_actions.remove_child(child)
 		child.queue_free()
 	var player: AoDPlayerState = match.players[0]
-	if match.mode == AoDDefs.Mode.EXPANSION:
+	if match.mode in [AoDDefs.Mode.EXPANSION,AoDDefs.Mode.EXPANSION_PRACTICE]:
 		var skill_button := Button.new()
 		skill_button.text = "Habilidades · 2A / 2P / EX"
 		skill_button.pressed.connect(func(): _open_skill_kit(unit))

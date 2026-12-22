@@ -6,7 +6,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var count := 0
 	var errors := 0
-	for dimensions in [Vector2i(1920, 1080), Vector2i(2400, 1080), Vector2i(2520, 1080)]:
+	for dimensions in [Vector2i(1280, 720), Vector2i(1688, 780), Vector2i(1920, 1080), Vector2i(2400, 1080), Vector2i(2520, 1080)]:
 		var viewport := SubViewport.new()
 		viewport.size = dimensions
 		viewport.own_world_3d = true
@@ -48,19 +48,41 @@ func _run() -> void:
 				print("FAIL plate coverage ", dimensions, " ", plate.get_rect())
 			else:
 				count += 1
+			# Source width/height remains exactly proportional for every viewport.
+			if is_equal_approx(plate.size.x / plate.size.y, AoDBoardView.PLATE_PIXELS.x / AoDBoardView.PLATE_PIXELS.y):
+				count += 1
+			else:
+				errors += 1
+				print("FAIL art ratio ", dimensions)
 			var camera := camera_rig.camera
 			for y in 8:
 				for x in 8:
 					var world := board.tile_world(Vector2i(x,y))
 					var pixel := camera.unproject_position(world)
 					var ray_from := camera.project_ray_origin(pixel)
-					var ray := camera.project_ray_normal(pixel)
+					var ray := camera_rig.pick_ray(pixel)
 					var hit := ray_from + ray * ((0.04 - ray_from.y) / ray.y)
 					if not Rect2(Vector2.ZERO, screen_size).has_point(pixel) or hit.distance_to(world) > 0.015:
 						errors += 1
 						print("FAIL projected cell ", dimensions, " ", combat, " ", world, " ", pixel)
 					else:
 						count += 1
+					# Actual mouse/touch interaction intersects the floor at Y=0.
+					var floor_hit := ray_from + ray * (-ray_from.y / ray.y)
+					if board.world_to_tile(floor_hit) == Vector2i(x,y):
+						count += 1
+					else:
+						errors += 1
+						print("FAIL pick cell ", dimensions, " ", combat, " ", Vector2i(x,y), " ", floor_hit)
+			# The frontmost pieces remain above the prep reserve and far-row
+			# three-star markers fit entirely on screen in both camera modes.
+			var far_head := camera.unproject_position(board.tile_world(Vector2i(3,0)) + AoDHeroView.CAMERA_UP * (AoDHeroView.BAR_HEIGHT + .26))
+			var near_feet := camera.unproject_position(board.tile_world(Vector2i(3,7)))
+			if far_head.y >= screen_size.y * .03 and near_feet.y <= screen_size.y * .82:
+				count += 1
+			else:
+				errors += 1
+				print("FAIL vertical framing ", dimensions, " ", combat, " ", far_head, " ", near_feet)
 			# Compare independent calibrated reference corners with projected
 			# geometry: the painted trapezoid is not stretched on ultrawide.
 			var corners := [Vector3(AoDBoardView.world_x(-0.5), 0, AoDBoardView.world_z(-0.5)), Vector3(AoDBoardView.world_x(7.5), 0, AoDBoardView.world_z(-0.5)), Vector3(AoDBoardView.world_x(-0.5), 0, AoDBoardView.world_z(7.5)), Vector3(AoDBoardView.world_x(7.5), 0, AoDBoardView.world_z(7.5))]

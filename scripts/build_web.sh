@@ -48,6 +48,8 @@ if grep -E "SCRIPT ERROR:|Parse Error:|Shader compilation failed" "$STAGE/import
 "$GODOT" --headless --path "$STAGE" --script res://tests/test_viewport.gd
 "$GODOT" --headless --path "$STAGE" --script res://tests/test_hud.gd
 "$GODOT" --headless --path "$STAGE" --script res://tests/test_expansion_flow.gd
+"$GODOT" --headless --path "$STAGE" --script res://tests/test_attack_motion.gd
+"$GODOT" --headless --path "$STAGE" --script res://tests/test_faction_vfx.gd
 mkdir -p "$STAGE/build/web"
 "$GODOT" --headless --path "$STAGE" --export-release Web "$STAGE/build/web/index.html" 2>&1 | tee "$STAGE/export.log"
 if grep -E "SCRIPT ERROR:|Parse Error:|Shader compilation failed" "$STAGE/export.log"; then exit 1; fi

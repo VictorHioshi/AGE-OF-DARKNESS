@@ -38,11 +38,11 @@ func set_zoom(factor: float) -> void:
 func _fit_plate() -> void:
 	if art == null:
 		return
-	# Camera KEEP_HEIGHT means a wider viewport adds horizontal room,
-	# uses the same horizontal expansion as the 3D arena.
-	var plate_size := Vector2(1920.0 * AoDBoardView.X_SPACING, 1080.0 * AoDBoardView.ART_Y_SCALE) * (size.y / 1080.0) * zoom_factor
+	# Exactly the same uniform crop as Camera3D (KEEP_HEIGHT).
+	# Never stretch the illustration to enlarge the arena.
+	var plate_size := AoDBoardView.PLATE_PIXELS * (size.y / AoDBoardView.PLATE_PIXELS.y) * zoom_factor
 	art.size = plate_size
-	art.position = (size - plate_size) * 0.5
+	art.position = (size - plate_size) * 0.5 + Vector2(0.0, AoDCameraRig.framing_drop(zoom_factor) * size.y / 1080.0)
 
 func _process(delta: float) -> void:
 	elapsed += delta

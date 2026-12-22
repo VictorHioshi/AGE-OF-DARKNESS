@@ -3,10 +3,10 @@ class_name AoDBoardView extends Node3D
 ## La lógica de casillas, reserva y vínculo conserva sus coordenadas.
 
 const TILE := 1.0
-const X_SPACING := 1.42
+const X_SPACING := 1.20
 const Z_SPACING := 1.20
 const Z_CENTER := 3.5
-const ART_Y_SCALE := 1.10
+const PLATE_PIXELS := Vector2(1672.0, 941.0)
 const X_CENTER := 3.46
 
 var tiles: Dictionary = {}

@@ -75,7 +75,7 @@ const SURVIVOR_DAMAGE := 2
 
 enum Phase { PREP, LOCK, COMBAT, RESOLUTION, ENDED }
 enum Side { PLAYER = 0, ENEMY = 1 }
-enum Mode { NORMAL, TRAINING, EXPANSION }
+enum Mode { NORMAL, TRAINING, EXPANSION, EXPANSION_PRACTICE }
 enum UnitLocation { BENCH, BOARD }
 
 

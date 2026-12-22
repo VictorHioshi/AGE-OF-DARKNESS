@@ -21,18 +21,36 @@ var match_over: bool = false
 var winner: int = -1
 var last_round_winner: int = -1
 var training: Dictionary = {}
+var expansion_factions: Array = []
 
 
 static func create_new(p_seed: int, p_mode: int = AoDDefs.Mode.NORMAL) -> AoDMatch:
 	var m := AoDMatch.new()
 	m.base_seed = p_seed
 	m.mode = p_mode
+	if p_mode == AoDDefs.Mode.EXPANSION:
+		m.expansion_factions = pick_factions(p_seed)
 	for side in 2:
 		var p := AoDPlayerState.new()
 		p.index = side
 		p.shop_seed_state = _derive_shop_seed(p_seed, side)
 		m.players.append(p)
 	return m
+
+
+static func pick_factions(seed: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("age-of-darkness:facciones:%d" % seed)
+	var factions := []
+	for data in AoDHeroData.EXPANSION_FACTIONS.values():
+		factions.append(str(data[0]))
+	# A seeded, separate pool that never consumes the shop RNG.
+	for i in range(factions.size()-1,0,-1):
+		var j := rng.randi_range(0,i)
+		var tmp: Variant = factions[i]
+		factions[i] = factions[j]
+		factions[j] = tmp
+	return factions.slice(0,6)
 
 
 static func _derive_shop_seed(seed: int, side: int) -> int:
@@ -73,7 +91,7 @@ func deployed_units(side: int) -> Array:
 
 
 func is_training() -> bool:
-	return mode == AoDDefs.Mode.TRAINING
+	return mode in [AoDDefs.Mode.TRAINING,AoDDefs.Mode.EXPANSION_PRACTICE]
 
 
 func to_dict() -> Dictionary:
@@ -98,6 +116,7 @@ func to_dict() -> Dictionary:
 		"winner": winner,
 		"last_round_winner": last_round_winner,
 		"training": training.duplicate(true),
+		"expansion_factions": expansion_factions.duplicate(),
 	}
 
 
@@ -127,6 +146,9 @@ static func from_dict(d: Dictionary) -> AoDMatch:
 	m.winner = int(d.get("winner", -1))
 	m.last_round_winner = int(d.get("last_round_winner", -1))
 	m.training = d.get("training", {}).duplicate(true)
+	m.expansion_factions = d.get("expansion_factions", []).duplicate()
+	if m.mode == AoDDefs.Mode.EXPANSION and m.expansion_factions.is_empty():
+		m.expansion_factions = pick_factions(m.base_seed)
 	return m
 
 
@@ -134,6 +156,8 @@ static func from_dict(d: Dictionary) -> AoDMatch:
 func state_hash() -> String:
 	var parts: Array = []
 	parts.append("r%d_p%d_o%d_w%d" % [round_number, phase, 1 if match_over else 0, winner])
+	if mode == AoDDefs.Mode.EXPANSION:
+		parts.append(",".join(expansion_factions))
 	for p in players:
 		parts.append("P%d_hp%d_g%d_l%d_x%d_s%d" % [p.index, p.hp, p.gold, p.level, p.xp, p.seal_uid])
 		var units: Array = []

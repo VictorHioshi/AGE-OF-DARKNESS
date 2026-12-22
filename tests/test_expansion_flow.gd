@@ -23,6 +23,24 @@ func _run() -> void:
 	var main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
+	main.menu.collection.open()
+	await process_frame
+	if main.menu.collection.faction_keys.size()!=15 or main.menu.collection.hero_ids.size()!=8:
+		print("FAIL colección")
+		quit(1)
+		return
+	main.menu.collection.practice_requested.emit("nyx",3)
+	await process_frame
+	if main.game_match.mode != AoDDefs.Mode.EXPANSION_PRACTICE or main.game_match.players[0].board.size() != 2 or main.game_match.training.get("hero_id") != "nyx":
+		print("FAIL práctica de nuevo héroe")
+		quit(1)
+		return
+	main.hud.ready_requested.emit()
+	if main.battle == null or not main.battle.units[0].kit_enabled:
+		print("FAIL práctica kit activo")
+		quit(1)
+		return
+	main._go_to_menu()
 	main.start_game(808,AoDDefs.Mode.EXPANSION)
 	await process_frame
 	var p: AoDPlayerState = main.game_match.players[0]

@@ -4,6 +4,7 @@ class_name AoDMainMenu extends CanvasLayer
 
 signal new_game_requested
 signal expansion_requested
+signal practice_hero_requested(hero_id: String, star: int)
 signal training_requested
 signal quit_requested
 signal settings_changed
@@ -13,6 +14,7 @@ const SETTINGS_PATH := "user://settings.cfg"
 var root: Control
 var settings_layer: CanvasLayer
 var title_box: VBoxContainer
+var collection: AoDCollection
 var buttons_box: VBoxContainer
 var settings_panel: PanelContainer
 var _panels: Array = []
@@ -45,6 +47,9 @@ func _ready() -> void:
 	_build_background()
 	_build_title()
 	_build_buttons()
+	collection = AoDCollection.new()
+	root.add_child(collection)
+	collection.practice_requested.connect(func(id,star): practice_hero_requested.emit(id,star))
 	_build_settings()
 	load_settings()
 	_apply_settings()
@@ -95,7 +100,7 @@ func _build_title() -> void:
 	title_box.add_child(subtitle)
 
 	var tagline := Label.new()
-	tagline.text = "Fortaleza de la Luna Roja · Versión 0.9.0 · Expansión beta"
+	tagline.text = "Fortaleza de la Luna Roja · Versión 0.9.1 · Expansión beta"
 	tagline.add_theme_font_size_override("font_size", 18)
 	tagline.add_theme_color_override("font_color", AoDTheme.TEXT_DIM)
 	title_box.add_child(tagline)
@@ -115,13 +120,20 @@ func _build_buttons() -> void:
 		new_game_requested.emit())
 	buttons_box.add_child(new_game)
 
-	var expansion := _menu_button("Nueva partida · 120 héroes")
-	expansion.tooltip_text = "120 héroes y 15 facciones; los 108 modelos nuevos son provisionales."
+	var expansion := _menu_button("Nueva partida · 48 héroes")
+	expansion.tooltip_text = "6 facciones rotatorias · 48 héroes por partida · 120 en colección."
 	expansion.pressed.connect(func():
 		_click()
 		expansion_requested.emit())
 	buttons_box.add_child(expansion)
 	buttons_box.move_child(expansion,0)
+
+	var catalog := _menu_button("Colección · 120 héroes")
+	catalog.pressed.connect(func():
+		_click()
+		collection.open())
+	buttons_box.add_child(catalog)
+	buttons_box.move_child(catalog,1)
 
 	var training := _menu_button("Entrenamiento")
 	training.pressed.connect(func():
@@ -314,6 +326,8 @@ func show_menu() -> void:
 
 
 func hide_menu() -> void:
+	if collection != null:
+		collection.dismiss()
 	root.visible = false
 
 

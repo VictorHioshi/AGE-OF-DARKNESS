@@ -20,7 +20,8 @@ static func _draw_cost(rng: RandomNumberGenerator, level: int, expanded: bool = 
 
 
 static func roll(m: AoDMatch, player: AoDPlayerState, guaranteed: Array = []) -> void:
-	var expanded := m.mode == AoDDefs.Mode.EXPANSION
+	var expanded := m.mode in [AoDDefs.Mode.EXPANSION,AoDDefs.Mode.EXPANSION_PRACTICE]
+	var faction_pool: Array = m.expansion_factions if m.mode == AoDDefs.Mode.EXPANSION else []
 	var rng := RandomNumberGenerator.new()
 	rng.state = player.shop_seed_state
 	player.shop.clear()
@@ -35,7 +36,10 @@ static func roll(m: AoDMatch, player: AoDPlayerState, guaranteed: Array = []) ->
 		player.shop.append(offer)
 	while player.shop.size() < AoDDefs.SHOP_SIZE:
 		var cost := _draw_cost(rng, player.level, expanded)
-		var pool: Array = AoDHeroData.heroes_of_cost(cost, expanded)
+		var pool: Array = AoDHeroData.heroes_of_cost(cost, expanded, faction_pool)
+		if pool.is_empty():
+			push_error("La rotación no tiene héroes para el coste %d" % cost)
+			break
 		var hero_id := str(pool[rng.randi_range(0, pool.size() - 1)])
 		var offer := AoDShopOffer.new()
 		offer.offer_id = m.next_offer_id

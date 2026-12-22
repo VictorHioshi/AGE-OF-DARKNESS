@@ -4,10 +4,13 @@ class_name AoDPhases
 
 static func start_match(m: AoDMatch) -> void:
 	m.phase = AoDDefs.Phase.PREP
-	if m.mode == AoDDefs.Mode.TRAINING:
+	if m.is_training():
 		AoDShop.roll(m, m.players[0])
 	elif m.mode == AoDDefs.Mode.EXPANSION:
-		AoDShop.roll(m, m.players[0], ["draven", "gaia", "yura"])
+		var commons := AoDHeroData.heroes_of_cost(1,true,m.expansion_factions)
+		var rares := AoDHeroData.heroes_of_cost(2,true,m.expansion_factions)
+		var starter := "yura" if rares.has("yura") else str(rares[0])
+		AoDShop.roll(m, m.players[0], [str(commons[0]),str(commons[1]),starter])
 	else:
 		# La primera tienda ofrece a Yura e Iori junto a tres ofertas aleatorias.
 		AoDShop.roll(m, m.players[0], ["yura", "iori"])
@@ -20,7 +23,7 @@ static func start_match(m: AoDMatch) -> void:
 static func lock_formation(m: AoDMatch) -> void:
 	m.phase = AoDDefs.Phase.LOCK
 	var snapshot := {"round": m.round_number, "sides": []}
-	if m.mode == AoDDefs.Mode.EXPANSION:
+	if m.mode in [AoDDefs.Mode.EXPANSION,AoDDefs.Mode.EXPANSION_PRACTICE]:
 		snapshot["expanded_kits"] = true
 	for side in 2:
 		var player: AoDPlayerState = m.players[side]
@@ -192,3 +195,37 @@ static func _add_unit(m: AoDMatch, player: AoDPlayerState, hero_id: String, pos:
 	u.board_pos = pos
 	player.board[pos] = u
 	return u
+
+static func setup_expansion_practice(m: AoDMatch, id: String, star: int, diagonal: bool = false) -> void:
+	var p: AoDPlayerState = m.players[0]
+	var e: AoDPlayerState = m.players[1]
+	for player in [p,e]:
+		player.board.clear()
+		player.bench = []
+		player.bench.resize(AoDDefs.BENCH_SIZE)
+		player.shop.clear()
+		player.gold = 0
+		player.hp = 100
+		player.level = 4
+		player.seal_uid = -1
+		player.seal_partner_uid = -1
+		player.ready = false
+	var hero := _add_unit(m,p,id,Vector2i(3,4))
+	hero.star = clampi(star,1,3)
+	hero.copies = AoDDefs.STAR_COPIES[hero.star-1]
+	var partner_id := ""
+	for candidate in AoDHeroData.expansion_ids_for_faction(AoDHeroData.faction_of(id)):
+		if candidate != id:
+			partner_id = candidate
+			break
+	var partner := _add_unit(m,p,partner_id,Vector2i(4,5) if diagonal else Vector2i(4,4))
+	p.seal_uid = hero.uid
+	p.seal_partner_uid = -1 if diagonal else partner.uid
+	for i in 2:
+		var foe := _add_unit(m,e,"iori" if i==0 else "orien",Vector2i(3+i,3))
+		foe.star = hero.star
+		foe.copies = AoDDefs.STAR_COPIES[foe.star-1]
+	m.training = {"scenario":"coleccion","hero_id":id,"star":hero.star,"diagonal":diagonal}
+	m.phase = AoDDefs.Phase.PREP
+	m.resolution_applied = false
+	m.match_over = false

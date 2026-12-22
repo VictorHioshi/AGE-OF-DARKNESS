@@ -216,12 +216,12 @@ static func cost_of(hero_id: String, expanded: bool = false) -> int:
 	return int(hero(hero_id)["coste"])
 
 
-static func heroes_of_cost(cost: int, expanded: bool = false) -> Array:
+static func heroes_of_cost(cost: int, expanded: bool = false, faction_pool: Array = []) -> Array:
 	var out: Array = []
 	if expanded:
 		_build_expansion()
 		for id in _expansion_costs:
-			if _expansion_costs[id] == cost:
+			if _expansion_costs[id] == cost and (faction_pool.is_empty() or faction_pool.has(faction_of(id))):
 				out.append(id)
 		out.sort()
 		return out
@@ -379,3 +379,12 @@ static func _build_expansion() -> void:
 			7: skill_desc = "Inflige %d%% ATQ en radio 2 y recupera 20%% de la vida quitada." % (strength - 20)
 		_expansion[id] = {"nombre":entry["nombre"],"titulo":"%s · %s" % [raw_faction,str(entry["rango"]).capitalize()], "faccion":fac,"clase":role,"coste":cost,"rango":entry["rango"],"elemento":f[2],"modelo_base":base,"arte_provisional":true,"visual":visual,"stats":unit_stats,"habilidad":{"id":"expansion_%s" % id,"nombre":"%s de %s" % [SKILL_NAMES[kind],entry["nombre"]],"desc":skill_desc,"tipo":kind,"potencia":strength}}
 		index += 1
+
+static func expansion_ids_for_faction(faction: String) -> Array:
+	_build_expansion()
+	var ids := []
+	for id in _expansion_costs:
+		if faction_of(id) == faction:
+			ids.append(id)
+	ids.sort_custom(func(a,b): return cost_of(a,true) < cost_of(b,true) or (cost_of(a,true) == cost_of(b,true) and str(a) < str(b)))
+	return ids
