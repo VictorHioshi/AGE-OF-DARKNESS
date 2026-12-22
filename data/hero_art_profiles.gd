@@ -22,6 +22,23 @@ const PROFILES := {
 	"pyraxis": ["Corazón de la supernova",Vector3(-.42,-.11,-.26),Vector3(-.10,-.25,.29),"supernova"]
 }
 
+# Hand-directed eye hues and skin undertones. Preserve the authored face
+# texture, mouth, lashes and skin weights instead of replacing it with decals.
+const PORTRAIT_TONES := {
+	"selkara":["#a9d8ef","#f7e6dc"], "neir":["#8ae5cf","#dbc2b1"],
+	"luneth":["#9df0f1","#f6e0d0"], "aelune":["#c1a3ef","#f8dbdb"],
+	"vespara":["#e0a1f1","#e9cfda"], "lyrion":["#75bfd8","#e7c9b2"],
+	"silvara":["#b1e8df","#f1dfc7"], "noctil":["#9685df","#e2d0cf"],
+	"solkar":["#e2ac61","#d9b395"], "rahel":["#a7d4b5","#eacdb1"],
+	"ignara":["#fa7753","#f6d3c1"], "helior":["#e7cb80","#f7e0c9"],
+	"valkyr":["#c8dce7","#e8cab6"], "aurek":["#b58250","#d3ab90"],
+	"suryan":["#e5ca75","#e2b89b"], "pyraxis":["#ed9b6d","#f5d0c0"]
+}
+
+static func portrait_tone(id:String,part:String)->Color:
+	if not PORTRAIT_TONES.has(id):return Color.WHITE
+	return Color(PORTRAIT_TONES[id][0 if part=="iris" else 1])
+
 static func has_profile(id:String) -> bool:
 	return PROFILES.has(id)
 

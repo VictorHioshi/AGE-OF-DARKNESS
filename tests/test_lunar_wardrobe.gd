@@ -55,6 +55,12 @@ func run() -> void:
 		AoDLunarWardrobe.apply(b)
 		var c2:=counts(b)
 		_check(c[0]>3 and c[1]>3 and c[2]>400,id+" no distinct wardrobe geometry")
+		_check(c[2]<9500,id+" wardrobe exceeds geometry budget")
+		for side in ["foot_l","foot_r"]:
+			_check(a.skeleton.has_node("LunarWardrobe_"+side),id+" replacement foot is not articulated")
+		for mi in a.model.find_children("*","MeshInstance3D",true,false):
+			if mi.name in ["Ranger_Feet","Warden_Feet","Traveller_Feet","Armor_EngravedCuirass"]:
+				_check(not mi.visible,id+" borrowed armor overlaps new tailoring")
 		_check(c[3]!=null and c[3]==c2[3],id+" uncached mesh instances")
 		var e:=AoDHeroRig.new()
 		root.add_child(e)
@@ -62,6 +68,7 @@ func run() -> void:
 		AoDLunarWardrobe.apply(e)
 		var c3:=counts(e)
 		_check(c3[2]>c[2],id+" no 3-star geometry evolution")
+		_check(c3[2]<10000,id+" evolved wardrobe exceeds geometry budget")
 		for clip in ["idle","walk","attack","cast","hurt","awaken","death"]:
 			e.pose(clip,.2,.65,true,0)
 			e.skeleton.force_update_all_bone_transforms()

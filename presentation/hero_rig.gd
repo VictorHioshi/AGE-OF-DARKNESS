@@ -63,6 +63,8 @@ func setup(id: String, stars: int, awakened: bool) -> void:
 	_tune_meshes(model)
 	AoDSolarWardrobe.apply(self)
 	AoDLunarWardrobe.apply(self)
+	if AoDHeroArtProfiles.has_profile(identity):
+		_finish_costume(model)
 	pose("idle", 0.0, 0.0, false, 0.0)
 
 func _find(node: Node, type: String) -> Node:
@@ -113,6 +115,12 @@ func _tune_meshes(node: Node) -> void:
 						m.emission_enabled=true
 						m.emission=accent
 						m.emission_energy_multiplier=.14
+				if AoDHeroArtProfiles.has_profile(identity):
+					var material_name:=str(original.resource_name).to_lower()
+					if "eyeiris" in material_name:
+						m.albedo_color=Color.WHITE.lerp(AoDHeroArtProfiles.portrait_tone(identity,"iris"),.50)
+					elif "face_00_skin" in material_name:
+						m.albedo_color=Color.WHITE.lerp(AoDHeroArtProfiles.portrait_tone(identity,"skin"),.26)
 				m.cull_mode = BaseMaterial3D.CULL_DISABLED if "Cape" in mi.name or "Hair" in mi.name or "Coat" in mi.name else original.cull_mode
 				if rank >= 2 or eclipse:
 					var strength := .12 if rank == 2 else .24
@@ -126,6 +134,34 @@ func _tune_meshes(node: Node) -> void:
 				colors.append(m.albedo_color)
 	for child in node.get_children():
 		_tune_meshes(child)
+
+# Apply the same authored anime light response to inherited costume fabric and
+# new tailoring. Preserve skinned face/hair and transparent eye materials.
+func _finish_costume(node:Node) -> void:
+	if node is MeshInstance3D:
+		var mi:=node as MeshInstance3D
+		var part:=str(mi.name).to_lower()
+		if mi.visible and mi.mesh!=null and not ("face" in part or "hair" in part or "fittedheraldry" in part or "tailored_" in part):
+			for i in range(mi.mesh.get_surface_count()):
+				var original:=mi.get_active_material(i) as StandardMaterial3D
+				if original==null or original.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED:continue
+				var label:=str(original.resource_name).to_lower()
+				if "skin" in label or "eye" in label or "face" in label:continue
+				var tint:=original.albedo_color
+				var is_solar:=AoDHeroData.faction_of(identity)=="solar"
+				if is_solar and ("arms" in part or "legs" in part or "feet" in part):
+					var pal:Array=AoDSolarWardrobe.PALETTES[identity]
+					var is_metal:=("armor" in label or "steel" in label or "forged" in label or "metal" in label)
+					tint=tint.lerp(Color(pal[1] if is_metal else pal[4]),.65)
+				var shader_mat:=ShaderMaterial.new()
+				shader_mat.shader=preload("res://shaders/wardrobe_cloth.gdshader")
+				shader_mat.set_shader_parameter("dye",tint)
+				shader_mat.set_shader_parameter("metallicity",.65 if "armor" in label or "steel" in label or "gold" in label or "metal" in label else .1)
+				if original.albedo_texture!=null:
+					shader_mat.set_shader_parameter("painted",original.albedo_texture)
+				mi.set_surface_override_material(i,shader_mat)
+	for child in node.get_children():
+		_finish_costume(child)
 
 func pose(state: String, elapsed: float, clock: float, moving: bool, facing: float) -> void:
 	if player == null:

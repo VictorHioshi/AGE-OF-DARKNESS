@@ -50,7 +50,7 @@ func _ready() -> void:
 	body.add_theme_constant_override("separation",25)
 	column.add_child(body)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 465
+	left.custom_minimum_size.x = 420
 	body.add_child(left)
 	factions = OptionButton.new()
 	factions.custom_minimum_size.y = 55
@@ -66,12 +66,12 @@ func _ready() -> void:
 	heroes.fixed_icon_size = Vector2i(45,45)
 	left.add_child(heroes)
 	var center := VBoxContainer.new()
-	center.custom_minimum_size.x = 465
+	center.custom_minimum_size.x = 535
 	body.add_child(center)
 	portrait = TextureRect.new()
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.custom_minimum_size = Vector2(465,490)
+	portrait.custom_minimum_size = Vector2(535,490)
 	portrait.size_flags_vertical = SIZE_EXPAND_FILL
 	center.add_child(portrait)
 	stars = OptionButton.new()
@@ -99,7 +99,7 @@ func _ready() -> void:
 	details.scroll_following = false
 	body.add_child(details)
 	preview_bank = AoDYuraPreviews.new()
-	preview_bank.preview_size = 448
+	preview_bank.preview_size = 640
 	add_child(preview_bank)
 	factions.item_selected.connect(_select_faction)
 	heroes.item_selected.connect(_select_hero)

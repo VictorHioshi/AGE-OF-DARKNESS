@@ -13,7 +13,7 @@ const PALETTES := {
 	"pyraxis":["#872c42","#cf7130","#ffe0a0","#ffb24f","#482a43"]
 }
 static var _cache: Dictionary={}
-static var _mat: StandardMaterial3D
+static var _mat: ShaderMaterial
 static var _aurek_shield: ArrayMesh
 var _parts: Dictionary={}
 var _pal: Array[Color]=[]
@@ -67,6 +67,7 @@ static func apply(rig:AoDHeroRig) -> void:
 			elif "hair" in label and not ("bow" in label):
 				var hair_color:=Color("#f0c7a3" if rig.identity in ["rahel","helior","valkyr"] else "#7e482e" if rig.identity in ["solkar","suryan","aurek"] else "#c35a43")
 				m.albedo_color=m.albedo_color.lerp(hair_color,.48)
+	AoDLunarWardrobe.fit_solar_boots(rig,PALETTES[rig.identity])
 	# Wardrobe meshes have independent material and do not alter flash/HP logic.
 
 static func _fit_aurek_shield(mi:MeshInstance3D,rig:AoDHeroRig)->void:
@@ -181,13 +182,8 @@ func _assemble(rig:AoDHeroRig,rank:int)->Dictionary:
 		_sun("Head",_head+Vector3(0,.24,.07),.06,5,.018)
 	var out:Dictionary={}
 	if _mat==null:
-		_mat=StandardMaterial3D.new()
-		_mat.vertex_color_use_as_albedo=true
-		_mat.diffuse_mode=BaseMaterial3D.DIFFUSE_TOON
-		_mat.specular_mode=BaseMaterial3D.SPECULAR_TOON
-		_mat.metallic=.15
-		_mat.roughness=.56
-		_mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+		_mat=ShaderMaterial.new()
+		_mat.shader=preload("res://shaders/wardrobe_anime.gdshader")
 	for name in _parts:
 		var st:SurfaceTool=_parts[name]
 		st.generate_normals()
@@ -283,7 +279,17 @@ func _horns(w:float,h:float)->void:
 func _breast(w:float,h:float)->void:
 	var c:=_chest+Vector3(0,-.018,.125)
 	_plate("spine_03",c,[Vector2(-w,.045),Vector2(-w*.60,h*.62),Vector2(0,h*.52),Vector2(w*.60,h*.62),Vector2(w,.045),Vector2(w*.70,-h*.45),Vector2(0,-h*.62),Vector2(-w*.70,-h*.45)],.075,0)
-	_sun("spine_03",c+Vector3(0,.035,.060),w*.36,5,.018)
+	_sun("spine_03",c+Vector3(0,.035,.060),w*.30,5,.018)
+	# Raised curled gold engravings converge on the sun-heart, following each
+	# chest's curvature: decorative relief, not extra glowing particles.
+	for side in [-1,1]:
+		var f:=float(side)
+		var previous:=c+Vector3(f*w*.80,.028,.037)
+		for k in range(1,10):
+			var u:=float(k)/9.
+			var p:=c+Vector3(f*w*(.80-.54*u),.028-.080*sin(PI*u)+.010*u,.038+.019*sin(PI*u))
+			_rod("spine_03",previous,p,.0045,2,5)
+			previous=p
 
 func _shoulder(name:String,w:float,h:float,spike:float)->void:
 	var side:=1. if name.ends_with("_l") else -1.

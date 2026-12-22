@@ -26,18 +26,18 @@ func texture(id: String, star: int) -> Texture2D:
 		var light := DirectionalLight3D.new()
 		viewport.add_child(light)
 		light.rotation_degrees = Vector3(-35,-25,0)
-		light.light_energy = 1.35
+		light.light_energy = .92 if AoDHeroArtProfiles.has_profile(id) else 1.35
 		var env := WorldEnvironment.new()
 		env.environment = Environment.new()
 		env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.environment.ambient_light_color = Color("#e7e0f6")
-		env.environment.ambient_light_energy = .6
+		env.environment.ambient_light_energy = .42 if AoDHeroArtProfiles.has_profile(id) else .6
 		viewport.add_child(env)
 		var camera := Camera3D.new()
 		viewport.add_child(camera)
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 		var wardrobe := AoDHeroArtProfiles.has_profile(id)
-		camera.size = 2.55 if wardrobe else 2.05
+		camera.size = 2.35 if wardrobe else 2.05
 		camera.position = Vector3(.12,1.52 if wardrobe else 1.33,3.9)
 		camera.look_at(Vector3(0,1.12 if wardrobe else .93,0),Vector3.UP)
 		camera.current = true

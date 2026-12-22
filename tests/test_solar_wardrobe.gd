@@ -21,6 +21,10 @@ func _run()->void:
 			AoDSolarWardrobe.apply(rig)
 			await process_frame
 			var parts:=rig.skeleton.find_children("FittedHeraldry","MeshInstance3D",true,false)
+			for side in ["foot_l","foot_r","calf_l","calf_r"]:
+				check(rig.skeleton.has_node("SolarBoot_"+side),id+" missing articulated footwear")
+			for mi in rig.model.find_children("*","MeshInstance3D",true,false):
+				if mi.name in ["Ranger_Feet","Warden_Feet","Traveller_Feet"]:check(not mi.visible,id+" original feet overlap")
 			var count:=0
 			var signature:=""
 			var before:={}
