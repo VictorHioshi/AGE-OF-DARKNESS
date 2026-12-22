@@ -291,6 +291,22 @@ func hero_skill(hero: String, origin: Vector3, target: Vector3, tint: Color) -> 
 	tint = tint.lightened(.3)
 	var o := origin + Vector3.UP * .60
 	var t := target + Vector3.UP * .60
+	if AoDHeroData.is_new_hero(hero):
+		var kind := int(AoDHeroData.hero(hero)["habilidad"]["tipo"])
+		match kind:
+			0,5:
+				barrier_effect(origin)
+				_crystal_burst(origin,tint)
+			1,6:
+				_fork(o,t,tint)
+			2,4:
+				_sweep(t,tint,.78,.65,0.)
+			3:
+				_spiral(target,tint,1.3,.48,1.2,.13,0.)
+			7:
+				_spiral(target,tint,1.65,.78,1.4,.18,0.)
+		_spawn_burst(t,tint,10,2.2,.055,.48)
+		return
 	match hero:
 		"yura":
 			_energy_stream(t + Vector3(-.65,-.2,0),t + Vector3(.65,.4,0),tint,.16,.5,.10,.46)
@@ -539,3 +555,24 @@ func hero_awaken(hero: String,p: Vector3) -> void:
 				_spiral(p,tint,1.5,.67,1.6,.17,float(i)*2.1,float(i)*.08)
 	skill_charge(hero,p,tint)
 	_spawn_burst(p+Vector3.UP*.88,tint,12,2.1,.06,.8)
+
+# Secondary skills and EX use coherent faction-colored ribbons and effects,
+# with bounded node counts. Gameplay is already resolved before the VFX.
+func kit_skill(origin: Vector3,target: Vector3,tint: Color,kind: String,ex: bool) -> void:
+	var o := origin + Vector3.UP*.7
+	var t := target + Vector3.UP*.7
+	match kind:
+		"light","nature","water":
+			_spiral(target,tint,1.4,.60,1.4,.16,0.)
+			heal_effect(target)
+		"time": _spiral(target,tint,-1.6,.65,1.4,.15,0.)
+		"dragon","fire","blood","bloodstorm","star":
+			_sweep(t,tint,.86,.6,0.)
+			_spiral(target,tint,1.2,.66,1.4,.15,0.)
+		"ice": _crystal_burst(target,tint,true)
+		"tech","wind","arcane": _fork(o,t,tint)
+		"void","shadow": _energy_stream(o,t,tint,.13,.32,.16,.65)
+	_spawn_burst(t,tint,12,2.8,.07,.55)
+	if ex:
+		awaken_effect(target,tint)
+		_sweep(t,tint.lightened(.4),1.1,-.75,PI,.12)

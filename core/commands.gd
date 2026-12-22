@@ -65,6 +65,8 @@ static func _buy(m: AoDMatch, actor: int, cmd: Dictionary) -> Dictionary:
 	player.gold -= offer.cost
 	offer.sold = true
 	var unit := AoDUnit.new(m.next_uid, offer.hero_id)
+	if m.mode == AoDDefs.Mode.EXPANSION:
+		unit.purchase_cost = offer.cost
 	m.next_uid += 1
 	unit.location = AoDDefs.UnitLocation.BENCH
 	var slot := AoDBoard.first_free_bench(player.bench)
@@ -133,6 +135,7 @@ static func _clone_player(player: AoDPlayerState) -> AoDPlayerState:
 
 static func _clone_unit(unit: AoDUnit) -> AoDUnit:
 	var c := AoDUnit.new(unit.uid, unit.hero_id)
+	c.purchase_cost = unit.purchase_cost
 	c.star = unit.star
 	c.copies = unit.copies
 	c.equipment = unit.equipment.duplicate()

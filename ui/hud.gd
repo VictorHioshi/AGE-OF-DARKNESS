@@ -246,26 +246,64 @@ func _progress(tint: Color, height: float) -> ProgressBar:
 	return bar
 
 
+# Compact, translucent counters keep the arena visible on wide mobile screens.
 func _top_section(parent: HBoxContainer, width: float) -> VBoxContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.x = width
-	panel.add_theme_stylebox_override("panel", AoDTheme.panel_style(Color("#171321f5"), AoDTheme.BRASS, 12))
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color("#14121ee8")
+	frame.border_color = Color("#b78e525a")
+	frame.set_border_width_all(1)
+	frame.border_width_bottom = 3
+	frame.set_corner_radius_all(14)
+	frame.content_margin_left = 13
+	frame.content_margin_right = 13
+	frame.content_margin_top = 7
+	frame.content_margin_bottom = 7
+	panel.add_theme_stylebox_override("panel", frame)
 	panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(panel)
 	var content := VBoxContainer.new()
 	content.add_theme_constant_override("separation", 3)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(content)
 	return content
+
+
+func _coin_icon() -> TextureRect:
+	var icon := TextureRect.new()
+	var image := Image.new()
+	# Simple original coin: inset rim and an eclipse diamond.
+	image.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="27" fill="#c78e32" stroke="#fff0a1" stroke-width="3"/><circle cx="32" cy="32" r="20" fill="#f1b94b" stroke="#7e461b" stroke-width="2"/><path d="M32 14L43 32L32 50L21 32Z" fill="#80501c" stroke="#fff2a9" stroke-width="2"/><path d="M32 20L38 32L32 44L26 32Z" fill="#fff2a9"/></svg>')
+	icon.texture = ImageTexture.create_from_image(image)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(49, 49)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.tooltip_text = "Oro disponible"
+	return icon
+
+
+func _top_health_row(parent: VBoxContainer, caption: Label, bar: ProgressBar) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 9)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(row)
+	row.add_child(caption)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(bar)
 
 
 func _build_top_bar() -> void:
 	top_bar = PanelContainer.new()
 	top_bar.name = "FranjaSuperior"
 	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_bar.offset_left = 8
-	top_bar.offset_right = -8
-	top_bar.offset_top = 6
+	top_bar.offset_left = 12
+	top_bar.offset_right = -12
+	top_bar.offset_top = 8
 	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_bar.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	root.add_child(top_bar)
@@ -274,92 +312,143 @@ func _build_top_bar() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_bar.add_child(row)
 
-	# Commander progression and health are separate from the opponent.
-	var left := _top_section(row, 600)
-	var line := HBoxContainer.new()
-	left.add_child(line)
+	# One glance: avatar, level, EXP fraction and a clear horizontal gauge.
+	var left := _top_section(row, 475)
+	var progression := HBoxContainer.new()
+	progression.add_theme_constant_override("separation", 12)
+	progression.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(progression)
 	var crest := TextureRect.new()
 	crest.texture = preload("res://assets/portraits/yura.webp")
 	crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	crest.custom_minimum_size = Vector2(54, 54)
-	crest.tooltip_text = "Emblema del jugador"
-	line.add_child(crest)
-	level_label = _label("Comandante · Nv. 2", 34, AoDTheme.GOLD)
+	crest.custom_minimum_size = Vector2(66, 66)
+	crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progression.add_child(crest)
+	var track := VBoxContainer.new()
+	track.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	track.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	track.add_theme_constant_override("separation", 4)
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progression.add_child(track)
+	var level_line := HBoxContainer.new()
+	level_line.add_theme_constant_override("separation", 12)
+	level_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(level_line)
+	level_label = _label("Nv. 2", 35, AoDTheme.GOLD)
 	level_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(level_label)
-	hp_label_player = _label("Vida 100", 32, AoDTheme.ALLY)
-	line.add_child(hp_label_player)
-	hp_bar_player = _progress(AoDTheme.ALLY, 12)
-	left.add_child(hp_bar_player)
-	xp_label = _label("0/4 XP · Faltan 4", 32)
-	left.add_child(xp_label)
+	level_line.add_child(level_label)
+	xp_label = _label("0/4 EXP", 26, Color("#d8c8ff"))
+	xp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	level_line.add_child(xp_label)
 	xp_bar = _progress(Color("#a58af2"), 15)
-	left.add_child(xp_bar)
+	var xp_bg := StyleBoxFlat.new()
+	xp_bg.bg_color = Color("#39334e")
+	xp_bg.set_corner_radius_all(7)
+	xp_bar.add_theme_stylebox_override("background", xp_bg)
+	var xp_fill := StyleBoxFlat.new()
+	xp_fill.bg_color = Color("#aa84f5")
+	xp_fill.set_corner_radius_all(7)
+	xp_bar.add_theme_stylebox_override("fill", xp_fill)
+	xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(xp_bar)
+	hp_label_player = _label("Vida 100", 24, AoDTheme.ALLY)
+	hp_bar_player = _progress(AoDTheme.ALLY, 10)
+	_top_health_row(left, hp_label_player, hp_bar_player)
 
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(gap)
-	var middle := _top_section(row, 430)
+	var middle := _top_section(row, 330)
 	phase_panel = middle.get_parent() as PanelContainer
-	phase_panel.add_theme_stylebox_override("panel", AoDTheme.panel_style(Color("#171321ed"), AoDTheme.BRASS, 10))
 	var phase_line := HBoxContainer.new()
 	phase_line.alignment = BoxContainer.ALIGNMENT_CENTER
 	phase_line.add_theme_constant_override("separation", 8)
+	phase_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	middle.add_child(phase_line)
 	round_label = _label("R1", 27, AoDTheme.GOLD)
 	phase_line.add_child(round_label)
 	phase_label = _label("PREP.", 25)
 	phase_line.add_child(phase_label)
-	timer_label = _label("0:35", 30)
+	timer_label = _label("0:35", 32)
 	phase_line.add_child(timer_label)
 	var gap2 := Control.new()
 	gap2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(gap2)
 
-	var right := _top_section(row, 470)
+	# Separate gold and army counters, without a long explanatory caption.
+	var right := _top_section(row, 448)
 	var economy := HBoxContainer.new()
+	economy.add_theme_constant_override("separation", 9)
+	economy.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	right.add_child(economy)
-	gold_label = _label("Oro 6", 40, AoDTheme.GOLD)
-	gold_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	economy.add_child(gold_label)
-	capacity_label = _label("Ejército 0/2", 32)
-	economy.add_child(capacity_label)
-	hp_label_enemy = _label("Rival · Vida 100", 29, AoDTheme.ENEMY)
-	right.add_child(hp_label_enemy)
-	hp_bar_enemy = _progress(AoDTheme.ENEMY, 12)
-	right.add_child(hp_bar_enemy)
-	var actions := HBoxContainer.new()
-	right.add_child(actions)
+	economy.add_child(_coin_icon())
+	var gold_stack := VBoxContainer.new()
+	gold_stack.add_theme_constant_override("separation", -3)
+	gold_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gold_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	economy.add_child(gold_stack)
+	gold_stack.add_child(_label("ORO", 18, Color("#b5aa98")))
+	gold_label = _label("6", 42, AoDTheme.GOLD)
+	gold_stack.add_child(gold_label)
+	var divider := VSeparator.new()
+	divider.custom_minimum_size.x = 2
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	economy.add_child(divider)
+	var army_stack := VBoxContainer.new()
+	army_stack.add_theme_constant_override("separation", -3)
+	army_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	army_stack.custom_minimum_size.x = 132
+	economy.add_child(army_stack)
+	army_stack.add_child(_label("EJÉRCITO", 18, Color("#b5aa98")))
+	capacity_label = _label("0/2", 37)
+	army_stack.add_child(capacity_label)
+	hp_label_enemy = _label("Rival 100", 23, AoDTheme.ENEMY)
+	hp_bar_enemy = _progress(AoDTheme.ENEMY, 10)
+	_top_health_row(right, hp_label_enemy, hp_bar_enemy)
+
+	# Controls remain separate and large enough to tap.
+	var actions := VBoxContainer.new()
+	actions.add_theme_constant_override("separation", 5)
+	actions.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(actions)
+	var upper_buttons := HBoxContainer.new()
+	upper_buttons.add_theme_constant_override("separation", 6)
+	upper_buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	actions.add_child(upper_buttons)
 	for item in [["Rival", "rival"], ["Forja", "equipment"]]:
 		var btn := Button.new()
 		btn.text = item[0]
-		btn.custom_minimum_size.y = 44
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(112, 52)
+		btn.add_theme_font_size_override("font_size", 26)
 		btn.pressed.connect(_toggle_side.bind(item[1]))
-		actions.add_child(btn)
+		upper_buttons.add_child(btn)
+	var lower_buttons := HBoxContainer.new()
+	lower_buttons.add_theme_constant_override("separation", 6)
+	lower_buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	actions.add_child(lower_buttons)
+	for item in ["Menú", "Ajustes"]:
+		var btn := Button.new()
+		btn.text = item
+		btn.custom_minimum_size = Vector2(112, 52)
+		btn.add_theme_font_size_override("font_size", 25)
+		if item == "Menú":
+			btn.pressed.connect(func(): menu_requested.emit())
+		else:
+			btn.pressed.connect(func(): settings_requested.emit())
+		lower_buttons.add_child(btn)
 	practice_button = Button.new()
 	practice_button.text = "Práctica"
-	practice_button.custom_minimum_size.y = 44
+	practice_button.custom_minimum_size.y = 52
 	practice_button.pressed.connect(func():
 		var open := not training_panel.visible
 		close_for_board()
 		training_panel.visible = open)
 	practice_button.hide()
-	right.add_child(practice_button)
-	var buttons := VBoxContainer.new()
-	row.add_child(buttons)
-	for item in ["Menú", "Ajustes"]:
-		var btn := Button.new()
-		btn.text = item
-		btn.custom_minimum_size = Vector2(120, 51)
-		if item == "Menú":
-			btn.pressed.connect(func(): menu_requested.emit())
-		else:
-			btn.pressed.connect(func(): settings_requested.emit())
-		buttons.add_child(btn)
+	actions.add_child(practice_button)
 
 
 func _build_side_panel() -> void:
@@ -894,15 +983,16 @@ func update_top(match: AoDMatch) -> void:
 	hp_bar_player.value = p0.hp
 	hp_bar_enemy.value = p1.hp
 	hp_label_player.text = "Vida %d" % p0.hp
-	hp_label_enemy.text = "Rival · Vida %d" % p1.hp
+	hp_label_enemy.text = "Rival %d" % p1.hp
 	round_label.text = "R%d" % match.round_number
 	phase_label.text = _phase_name(match.phase)
-	gold_label.text = "Oro %d" % p0.gold
-	level_label.text = "Comandante · Nv. %d" % p0.level
-	capacity_label.text = "Ejército %d/%d" % [p0.board.size(), p0.level]
+	gold_label.text = str(p0.gold)
+	level_label.text = "Nv. %d" % p0.level
+	capacity_label.text = "%d/%d" % [p0.board.size(), p0.level]
 	var required := 2 * p0.level
 	var at_max := p0.level >= AoDDefs.MAX_LEVEL
-	xp_label.text = "Nivel máximo" if at_max else "%d/%d XP · Faltan %d" % [p0.xp, required, maxi(0, required - p0.xp)]
+	xp_label.text = "EXP MAX" if at_max else "%d/%d EXP" % [p0.xp, required]
+	xp_label.tooltip_text = "Nivel máximo" if at_max else "Faltan %d EXP" % maxi(0, required - p0.xp)
 	xp_bar.max_value = required
 	xp_bar.value = required if at_max else p0.xp
 	button_xp.disabled = at_max or p0.gold < AoDDefs.XP_COST_GOLD
@@ -927,8 +1017,8 @@ func update_synergies(match: AoDMatch) -> void:
 		child.queue_free()
 	var player: AoDPlayerState = match.players[0]
 	var syn := AoDSynergy.compute(player.deployed_units())
-	for fac in AoDHeroData.FACTIONS:
-		var data: Dictionary = AoDHeroData.FACTIONS[fac]
+	for fac in syn["factions"]:
+		var data: Dictionary = AoDHeroData.faction_data(fac)
 		_add_synergy_row(fac, data["nombre"], syn["factions"][fac], AoDHeroData.FACTION_THRESHOLDS, data["color"], data["bono"])
 	for cls in AoDHeroData.CLASSES:
 		var data: Dictionary = AoDHeroData.CLASS_SYNERGY[cls]
@@ -939,6 +1029,8 @@ func update_synergies(match: AoDMatch) -> void:
 		var recipe: Dictionary = AoDResonance.RECIPES[pair["key"]]
 		var link := Button.new()
 		link.text = recipe["name"]
+		link.icon = AoDTheme.emblem(str(pair["key"]))
+		link.add_theme_constant_override("icon_max_width",42)
 		link.add_theme_font_size_override("font_size",20)
 		link.add_theme_color_override("font_color",Color(recipe["color"]))
 		link.pressed.connect(func(): toast(recipe["desc"]))
@@ -996,7 +1088,7 @@ func update_shop(match: AoDMatch) -> void:
 			continue
 		var offer: AoDShopOffer = player.shop[i]
 		card.disabled = false
-		_fill_card(card, offer.hero_id, player)
+		_fill_card(card, offer.hero_id, player, offer.cost)
 
 
 func _ignore_mouse(node: Control) -> void:
@@ -1007,6 +1099,8 @@ func _ignore_mouse(node: Control) -> void:
 
 
 func _hero_art(hero_id: String) -> Texture2D:
+	if AoDHeroData.is_new_hero(hero_id):
+		return AoDTheme.emblem(AoDHeroData.faction_of(hero_id))
 	if hero_id == "yura":
 		var atlas := AtlasTexture.new()
 		atlas.atlas = preload("res://assets/sprites/yura_atlas.webp")
@@ -1016,18 +1110,18 @@ func _hero_art(hero_id: String) -> Texture2D:
 	return load("res://assets/sprites/%s.webp" % hero_id) as Texture2D
 
 
-func _fill_card(card: AoDPedestal, hero_id: String, player: AoDPlayerState) -> void:
+func _fill_card(card: AoDPedestal, hero_id: String, player: AoDPlayerState, offer_cost: int) -> void:
 	var data: Dictionary = AoDHeroData.hero(hero_id)
-	var fac: Dictionary = AoDHeroData.FACTIONS[data["faccion"]]
+	var fac: Dictionary = AoDHeroData.faction_data(data["faccion"])
 	var cls: Dictionary = AoDHeroData.CLASSES[data["clase"]]
 	var copies := 0
 	for u in player.all_units():
 		if u.hero_id == hero_id and u.star == 1:
 			copies += 1
 	var extra := AoDResonance.element(hero_id).capitalize() + (" · Fusión" if copies == 2 else (" · %d" % copies if copies > 0 else ""))
-	var price := "%d oro" % int(data["coste"])
-	card.affordable = player.gold >= int(data["coste"])
-	card.present(hero_id, str(data["nombre"]), "%s · %s" % [cls["nombre"], fac["nombre"]], extra, price, AoDPedestal.rarity(int(data["coste"])))
+	var price := "%d oro" % offer_cost
+	card.affordable = player.gold >= offer_cost
+	card.present(hero_id, str(data["nombre"]), "%s · %s" % [cls["nombre"], fac["nombre"]], extra, price, AoDPedestal.rarity(offer_cost))
 
 
 func update_bench(match: AoDMatch) -> void:
@@ -1042,7 +1136,7 @@ func update_bench(match: AoDMatch) -> void:
 		slot.disabled = false
 		var data := AoDHeroData.hero(unit.hero_id)
 		slot.display_star = unit.star
-		slot.present(unit.hero_id, "%s %d★" % [data["nombre"], unit.star], "", "", "", AoDPedestal.rarity(int(data["coste"])), false, unit.uid == _selected_uid)
+		slot.present(unit.hero_id, "%s %d★" % [data["nombre"], unit.star], "", "", "", AoDPedestal.rarity(unit.base_cost()), false, unit.uid == _selected_uid)
 
 	_update_yura_previews()
 
@@ -1083,9 +1177,9 @@ func show_unit_panel(unit: AoDUnit, match: AoDMatch) -> void:
 	if _selected_uid != unit.uid:
 		set_selected(unit.uid)
 	var data: Dictionary = AoDHeroData.hero(unit.hero_id)
-	var cls: Dictionary = AoDHeroData.CLASSES[data["clase"]]
-	var fac: Dictionary = AoDHeroData.FACTIONS[data["faccion"]]
-	unit_portrait.texture = load("res://assets/portraits/%s.webp" % unit.hero_id)
+	var cls: Dictionary = AoDHeroData.stats(unit.hero_id)
+	var fac: Dictionary = AoDHeroData.faction_data(data["faccion"])
+	unit_portrait.texture = _portrait_for(unit.hero_id)
 	unit_title.text = "%s %d★" % [data["nombre"], unit.star]
 	var gear := AoDEquipment.bonuses(unit.equipment)
 	var location := "Tablero (%d,%d)" % [unit.board_pos.x, unit.board_pos.y] if unit.is_deployed() else "Reserva"
@@ -1098,6 +1192,8 @@ func show_unit_panel(unit: AoDUnit, match: AoDMatch) -> void:
 	]
 	unit_info.text += "
 Elemento: " + AoDResonance.element(unit.hero_id).capitalize()
+	if AoDHeroData.is_new_hero(unit.hero_id):
+		unit_info.text += "\nAspecto provisional · " + str(data["habilidad"]["nombre"])
 	for pair in AoDResonance.pairs_for(match.players[0].deployed_units()):
 		if unit.uid in [pair["a"],pair["b"]]:
 			unit_info.text += "
@@ -1108,6 +1204,11 @@ Link: " + AoDResonance.RECIPES[pair["key"]]["name"]
 		unit_actions.remove_child(child)
 		child.queue_free()
 	var player: AoDPlayerState = match.players[0]
+	if match.mode == AoDDefs.Mode.EXPANSION:
+		var skill_button := Button.new()
+		skill_button.text = "Habilidades · 2A / 2P / EX"
+		skill_button.pressed.connect(func(): _open_skill_kit(unit))
+		unit_actions.add_child(skill_button)
 	var seal_button := Button.new()
 	seal_button.text = "Quitar sello" if player.seal_uid == unit.uid else "Marcar sello"
 	seal_button.disabled = not unit.is_deployed()
@@ -1160,7 +1261,7 @@ func set_selected(uid: int) -> void:
 
 
 func show_result(title: String, lines: Array, buttons: Array, mvp: String = "") -> void:
-	result_portrait.texture = load("res://assets/portraits/%s.webp" % mvp) if not mvp.is_empty() else null
+	result_portrait.texture = _portrait_for(mvp) if not mvp.is_empty() else null
 	result_portrait.visible = result_portrait.texture != null
 	result_title.text = title
 	result_title.add_theme_color_override("font_color", AoDTheme.GOLD if title == "VICTORIA" else (AoDTheme.ENEMY if title == "DERROTA" else AoDTheme.PORCELAIN))
@@ -1221,3 +1322,40 @@ func pulse_bench(index: int) -> void:
 	tween.tween_property(slot,"scale",Vector2(1.10,1.10),.16)
 	tween.parallel().tween_property(slot,"modulate",Color.WHITE,.4)
 	tween.tween_property(slot,"scale",Vector2.ONE,.22)
+
+func _portrait_for(id: String) -> Texture2D:
+	if AoDHeroData.is_new_hero(id):
+		return AoDTheme.emblem(AoDHeroData.faction_of(id))
+	return load("res://assets/portraits/%s.webp" % id) as Texture2D
+
+func _open_skill_kit(unit: AoDUnit) -> void:
+	var kit := AoDSkillKit.kit(unit.hero_id)
+	var lines := []
+	for i in 2:
+		var a: Dictionary = kit["active"][i]
+		lines.append("A%d · %s" % [i+1,str(a.get("name",a.get("nombre","")))])
+		lines.append(str(a["desc"]))
+	for i in 2:
+		var p: Dictionary = kit["passive"][i]
+		lines.append("P%d · %s" % [i+1,p["name"]])
+		lines.append(str(p["desc"]))
+	lines.append("EX · %s · %s" % [str(kit["ex"]["name"]),"Disponible" if unit.star >= 3 else "Requiere 3★"])
+	lines.append(str(kit["ex"]["desc"]))
+	var dialog := AcceptDialog.new()
+	dialog.title = unit.display_name()+" · Habilidades"
+	dialog.min_size = Vector2i(550,500)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(540,440)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var contents := Label.new()
+	contents.text = "\n".join(lines)
+	contents.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	contents.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	contents.add_theme_font_size_override("font_size",24)
+	scroll.add_child(contents)
+	dialog.add_child(scroll)
+	root.add_child(dialog)
+	dialog.confirmed.connect(dialog.queue_free)
+	dialog.canceled.connect(dialog.queue_free)
+	_inspect_remaining = 0.0
+	dialog.popup_centered_ratio(.78)

@@ -26,7 +26,7 @@ static func create_from_snapshot(snapshot: Dictionary) -> AoDBattle:
 		var side_data: Dictionary = snapshot["sides"][side]
 		var syn: Dictionary = side_data["synergies"]
 		for u in side_data["units"]:
-			b.units.append(_make_unit(u, side, syn))
+			b.units.append(_make_unit(u, side, syn, bool(snapshot.get("expanded_kits",false))))
 		var link: Dictionary = side_data["link"]
 		b.pacts.append({
 			"bearer_uid": int(link.get("bearer_uid", -1)),
@@ -50,7 +50,7 @@ static func create_from_snapshot(snapshot: Dictionary) -> AoDBattle:
 	return b
 
 
-static func _make_unit(data: Dictionary, side: int, syn: Dictionary) -> AoDBattleUnit:
+static func _make_unit(data: Dictionary, side: int, syn: Dictionary, expanded: bool = false) -> AoDBattleUnit:
 	var u := AoDBattleUnit.new()
 	u.uid = int(data["uid"])
 	u.side = side
@@ -60,7 +60,7 @@ static func _make_unit(data: Dictionary, side: int, syn: Dictionary) -> AoDBattl
 	u.class_id = AoDHeroData.class_of(u.hero_id)
 	u.faction_id = AoDHeroData.faction_of(u.hero_id)
 	u.ability_id = str(AoDHeroData.hero(u.hero_id)["habilidad"]["id"])
-	var cls: Dictionary = AoDHeroData.CLASSES[u.class_id]
+	var cls: Dictionary = AoDHeroData.stats(u.hero_id)
 	var mult: float = AoDDefs.STAR_MULT[clampi(u.star - 1, 0, 2)]
 	# Etapa 1: estrellas.
 	u.max_hp = AoDDefs.round_half_up(float(cls["vida"]) * mult)
@@ -93,6 +93,18 @@ static func _make_unit(data: Dictionary, side: int, syn: Dictionary) -> AoDBattl
 		u.mana = int(AoDHeroData.FACTIONS["espectral"]["niveles"][ftier - 1])
 	elif u.faction_id == "abisal" and ftier > 0:
 		u.lifesteal = int(AoDHeroData.FACTIONS["abisal"]["niveles"][ftier - 1])
+	elif ftier > 0:
+		var fac := AoDHeroData.faction_data(u.faction_id)
+		var value := int(fac.get("niveles",[0,0])[ftier-1])
+		match str(fac.get("tipo","")):
+			"attack": u.atk = AoDDefs.round_half_up(u.atk * (100 + value) / 100.0)
+			"health": u.max_hp = AoDDefs.round_half_up(u.max_hp * (100 + value) / 100.0)
+			"armor": u.armor += value
+			"haste": u.interval = maxi(1,AoDDefs.round_half_up(u.interval * (100 - value) / 100.0))
+			"mana": u.mana = value
+			"mana_hit": u.mana_on_hit += value
+			"lifesteal": u.lifesteal = value
+			"barrier": u.barriers.append({"amount":AoDDefs.round_half_up(u.max_hp * value / 100.0),"expires":-1,"source":u.uid,"kind":"faccion"})
 	# Equipment applies to the independent combat copy after synergies.
 	var gear := AoDEquipment.bonuses(data.get("equipment", []))
 	u.max_hp += int(gear["hp"])
@@ -103,6 +115,10 @@ static func _make_unit(data: Dictionary, side: int, syn: Dictionary) -> AoDBattl
 	u.critical_every = int(gear["crit"])
 	u.lifesteal += int(gear["lifesteal"])
 	u.pact_bonus = int(gear["pact"])
+	u.kit_enabled = expanded
+	if expanded:
+		u.skill_kit = AoDSkillKit.kit(u.hero_id)
+		AoDSkillKit.begin(u)
 	# Etapa 3: efectos temporales (barreras iniciales ya aplicadas).
 	u.hp = u.max_hp
 	return u
@@ -284,6 +300,8 @@ func _resolve_basic(u: AoDBattleUnit, target: AoDBattleUnit, pending: Dictionary
 	# Despertar: los básicos cambian hasta el final del combate.
 	if u.awakened:
 		_apply_awakened_basic(u, target, action_key)
+	if u.kit_enabled:
+		AoDSkillKit.on_basic(self,u,target,action_key)
 
 
 func _apply_awakened_basic(u: AoDBattleUnit, target: AoDBattleUnit, action_key: String) -> void:
@@ -310,8 +328,22 @@ func _resolve_ability(u: AoDBattleUnit, target: AoDBattleUnit, pending: Dictiona
 		return
 	u.mana = 0
 	var action_key := str(pending["action_key"])
-	_emit("ability", {"source": u.uid, "target": target.uid, "ability": u.ability_id})
-	AoDAbilities.execute(self, u, target, action_key)
+	var slot := u.active_slot()
+	var skill_data: Dictionary = {}
+	if u.kit_enabled:
+		skill_data = u.skill_kit["ex"] if slot == 2 else u.skill_kit["active"][slot]
+	if u.kit_enabled:
+		_emit("ability", {"source": u.uid, "target": target.uid, "ability": str(skill_data.get("id",u.ability_id)), "slot":slot,"name":str(skill_data.get("name",skill_data.get("nombre","")))})
+	else:
+		_emit("ability", {"source":u.uid,"target":target.uid,"ability":u.ability_id})
+	if u.kit_enabled:
+		AoDSkillKit.execute(self,u,target,action_key,slot)
+		if slot == 2:
+			u.ex_used = true
+		else:
+			u.active_casts += 1
+	else:
+		AoDAbilities.execute(self, u, target, action_key)
 	_charge_link(u)
 
 
@@ -538,7 +570,9 @@ func _apply_zone_damage(z: Dictionary, action_key: String) -> void:
 # ---------------------------------------------------------------- selección
 
 func _ability_target(u: AoDBattleUnit) -> AoDBattleUnit:
-	if u.ability_id == "aurora":
+	if AoDSkillKit.active_target_is_ally(u):
+		if u.kit_enabled and u.active_slot() != 0:
+			return _lowest_hp_ally(u)
 		# Solo cura si hay alguien herido; si no, conserva el maná y ataca.
 		return _heal_target(u)
 	var enemies := living_enemies(u.side)

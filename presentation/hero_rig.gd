@@ -25,9 +25,10 @@ func setup(id: String, stars: int, awakened: bool) -> void:
 	rank = stars
 	eclipse = awakened
 	accent = Color(str(AoDHeroData.hero(id).get("visual", {}).get("acento", "#ddddff")))
-	if not cache.has(id):
-		cache[id] = load("res://assets/models/%s.glb" % id)
-	var scene: PackedScene = cache[id]
+	var model_id := AoDHeroData.model_id(id)
+	if not cache.has(model_id):
+		cache[model_id] = load("res://assets/models/%s.glb" % model_id)
+	var scene: PackedScene = cache[model_id]
 	assert(scene != null, "Missing rig: " + id)
 	model = scene.instantiate() as Node3D
 	add_child(model)
@@ -72,6 +73,14 @@ func _tune_meshes(node: Node) -> void:
 				m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 				m.albedo_color = m.albedo_color.darkened(.17)
 				m.roughness = .85
+				if AoDHeroData.is_new_hero(identity):
+					var part := str(mi.name).to_lower()
+					# Preserve skin and ornamental materials; tint fabric and broad armor only.
+					if "cape" in part or "coat" in part or "corset" in part or "pauldron" in part or "weapon" in part:
+						if not ("embroidered" in part or "filigree" in part or "gilded" in part):
+							m.albedo_color = m.albedo_color.lerp(accent.darkened(.33), .26)
+					elif "hair" in part and not "bow" in part:
+						m.albedo_color = m.albedo_color.lerp(accent.darkened(.5), .18)
 				m.cull_mode = BaseMaterial3D.CULL_DISABLED if "Cape" in mi.name or "Hair" in mi.name or "Coat" in mi.name else original.cull_mode
 				if rank >= 2 or eclipse:
 					var strength := .12 if rank == 2 else .24

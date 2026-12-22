@@ -79,10 +79,11 @@ func _rebuild_model() -> void:
 	var config: Dictionary = AoDHeroData.hero(hero_id).get("visual", {})
 	var accent := Color(str(config.get("acento", "#b3283c")))
 	accent_color = accent
-	aura = AoDHeroFactory._build_aura(accent) if awakened else null
+	aura = AoDHeroFactory._build_aura(accent) if awakened or star >= 3 else null
 	orbit = AoDHeroFactory._build_orbit(accent.lightened(0.40)) if star >= 3 else null
 	if aura != null:
 		model_root.add_child(aura)
+		aura.scale = Vector3.ONE * (1.25 if star >= 3 else 1.0)
 	if orbit != null:
 		model_root.add_child(orbit)
 	hero_rig = AoDHeroRig.new()
@@ -259,7 +260,7 @@ func _build_base() -> void:
 	_update_evolution_ring()
 
 	var faction := AoDHeroData.faction_of(hero_id)
-	var faction_color: Color = AoDHeroData.FACTIONS[faction]["color"]
+	var faction_color: Color = AoDHeroData.faction_data(faction)["color"]
 	var gem := MeshInstance3D.new()
 	var gem_mesh := PrismMesh.new()
 	gem_mesh.size = Vector3(0.05, 0.05, 0.05)
@@ -419,7 +420,10 @@ func _animate_common(delta: float) -> void:
 			shard.rotation = Vector3(angle, angle * 0.7, angle * 0.4)
 	if aura != null:
 		aura.rotation.y += delta * 1.5
-		aura.scale = Vector3.ONE * (1.0 + sin(time_alive * 3.0) * 0.05)
+		aura.scale = Vector3.ONE * ((1.25 if star >= 3 else 1.0) + sin(time_alive * 3.0) * 0.05)
+	if evolution_ring != null and evolution_ring.visible:
+		var pulse := 1.0 + sin(time_alive * 2.8) * (.08 if star >= 3 else .04)
+		evolution_ring.scale = Vector3(pulse, .35, pulse)
 	if seal_marker != null:
 		seal_marker.rotation.y += delta * 2.0
 	if hit_flash > 0.0:

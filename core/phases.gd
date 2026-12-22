@@ -6,6 +6,8 @@ static func start_match(m: AoDMatch) -> void:
 	m.phase = AoDDefs.Phase.PREP
 	if m.mode == AoDDefs.Mode.TRAINING:
 		AoDShop.roll(m, m.players[0])
+	elif m.mode == AoDDefs.Mode.EXPANSION:
+		AoDShop.roll(m, m.players[0], ["draven", "gaia", "yura"])
 	else:
 		# La primera tienda ofrece a Yura e Iori junto a tres ofertas aleatorias.
 		AoDShop.roll(m, m.players[0], ["yura", "iori"])
@@ -18,6 +20,8 @@ static func start_match(m: AoDMatch) -> void:
 static func lock_formation(m: AoDMatch) -> void:
 	m.phase = AoDDefs.Phase.LOCK
 	var snapshot := {"round": m.round_number, "sides": []}
+	if m.mode == AoDDefs.Mode.EXPANSION:
+		snapshot["expanded_kits"] = true
 	for side in 2:
 		var player: AoDPlayerState = m.players[side]
 		var units: Array = []

@@ -9,6 +9,11 @@ var star: int = 1
 var class_id: String = ""
 var faction_id: String = ""
 var ability_id: String = ""
+var kit_enabled := false
+var skill_kit: Dictionary = {}
+var active_casts := 0
+var ex_used := false
+
 var pos := Vector2i.ZERO
 
 var max_hp: int = 1
@@ -85,3 +90,11 @@ func barrier_total() -> int:
 	for b in barriers:
 		total += int(b["amount"])
 	return total
+
+
+func active_slot() -> int:
+	if not kit_enabled:
+		return 0
+	if star >= 3 and active_casts >= 2 and not ex_used:
+		return 2
+	return active_casts % 2

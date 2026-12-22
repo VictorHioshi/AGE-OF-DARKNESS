@@ -1,0 +1,60 @@
+extends SceneTree
+func _initialize() -> void:
+	call_deferred("_run")
+func _run() -> void:
+	var keys := []
+	for f in AoDHeroData.EXPANSION_FACTIONS.values():
+		keys.append(str(f[0]))
+	keys.append_array(AoDResonance.RECIPES.keys())
+	var hashes := {}
+	for key in keys:
+		var texture := AoDTheme.emblem(key)
+		if texture == null or texture.get_size() != Vector2(64,64) or texture != AoDTheme.emblem(key):
+			print("FAIL emblema ",key)
+			quit(1)
+			return
+		var fingerprint := texture.get_image().get_data().hex_encode().sha256_text()
+		if hashes.has(fingerprint):
+			print("FAIL emblema duplicado ",key)
+			quit(1)
+			return
+		hashes[fingerprint] = true
+	print("Emblemas: ", hashes.size()," texturas únicas.")
+	var main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main.start_game(808,AoDDefs.Mode.EXPANSION)
+	await process_frame
+	var p: AoDPlayerState = main.game_match.players[0]
+	main.hud.buy_requested.emit(p.shop[0].offer_id)
+	main.hud.buy_requested.emit(p.shop[1].offer_id)
+	var u: Array = p.bench_units()
+	if u.size()!=2:
+		print("FAIL compra")
+		quit(1)
+		return
+	main.hud.place_requested.emit(u[0].uid,"board",3,4,-1)
+	main.hud.place_requested.emit(u[1].uid,"board",4,4,-1)
+	if p.board.size()!=2:
+		print("FAIL despliegue")
+		quit(1)
+		return
+	main.hud.show_unit_panel(u[0],main.game_match)
+	main.hud._open_skill_kit(u[0])
+	await process_frame
+	for child in main.hud.root.get_children():
+		if child is AcceptDialog: child.queue_free()
+	main.hud.ready_requested.emit()
+	if main.phase_state!="combat" or main.battle.units.size()<2:
+		print("FAIL combate")
+		quit(1)
+		return
+	for unit in main.battle.units:
+		if not unit.kit_enabled:
+			print("FAIL kit")
+			quit(1)
+			return
+	print("UI expansion: compra, despliegue, ficha 5 poderes y combate correctos.")
+	main.queue_free()
+	await process_frame
+	quit()

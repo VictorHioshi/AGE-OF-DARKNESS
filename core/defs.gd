@@ -62,6 +62,12 @@ const SHOP_ODDS := {
         8: [25, 45, 30],
 }
 
+# Five-rarity test rotation; the classic table remains untouched.
+const EXPANSION_SHOP_ODDS := {
+	2:[75,25,0,0,0],3:[60,35,5,0,0],4:[45,40,15,0,0],
+	5:[35,35,22,8,0],6:[25,30,27,15,3],7:[18,25,28,22,7],8:[12,21,28,26,13]
+}
+
 # --- Daño de resolución ---
 const BASE_ROUND_DAMAGE := 4
 const DRAW_ROUND_DAMAGE := 3
@@ -69,7 +75,7 @@ const SURVIVOR_DAMAGE := 2
 
 enum Phase { PREP, LOCK, COMBAT, RESOLUTION, ENDED }
 enum Side { PLAYER = 0, ENEMY = 1 }
-enum Mode { NORMAL, TRAINING }
+enum Mode { NORMAL, TRAINING, EXPANSION }
 enum UnitLocation { BENCH, BOARD }
 
 

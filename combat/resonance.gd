@@ -15,7 +15,7 @@ const RECIPES := {
 	"hielo+trueno": {"name":"Ruptura Cristalina","desc":"Daño y -18 de armadura","color":"#ace7ff"},
 }
 static func element(hero: String) -> String:
-	return ELEMENTS.get(hero,"")
+	return ELEMENTS.get(hero,AoDHeroData.hero(hero).get("elemento",""))
 static func key_for(a: String,b: String) -> String:
 	var keys := [element(a),element(b)]
 	keys.sort()

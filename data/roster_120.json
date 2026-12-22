@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "estado": "catalogo de expansion; no altera la tienda activa",
+  "estado": "expansion jugable experimental; tienda clasica intacta; modelos de 108 heroes provisionales",
   "heroes": [
     {
       "id": "iori",
@@ -40,7 +40,7 @@
       "faccion": "Abisales",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "morgath",
@@ -48,7 +48,7 @@
       "faccion": "Abisales",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "lilith",
@@ -56,7 +56,7 @@
       "faccion": "Abisales",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "azrhael",
@@ -64,7 +64,7 @@
       "faccion": "Abisales",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "sena",
@@ -104,7 +104,7 @@
       "faccion": "Celestiales",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "seraphiel",
@@ -112,7 +112,7 @@
       "faccion": "Celestiales",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "astraya",
@@ -120,7 +120,7 @@
       "faccion": "Celestiales",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "aetherion",
@@ -128,7 +128,7 @@
       "faccion": "Celestiales",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "nami",
@@ -168,7 +168,7 @@
       "faccion": "Espectrales",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "vespera",
@@ -176,7 +176,7 @@
       "faccion": "Espectrales",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "mortheus",
@@ -184,7 +184,7 @@
       "faccion": "Espectrales",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "thanarion",
@@ -192,7 +192,7 @@
       "faccion": "Espectrales",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "draven",
@@ -200,7 +200,7 @@
       "faccion": "Dracónicos",
       "rango": "comun",
       "coste_propuesto": 1,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "ryuka",
@@ -208,7 +208,7 @@
       "faccion": "Dracónicos",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "ignar",
@@ -216,7 +216,7 @@
       "faccion": "Dracónicos",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "valther",
@@ -224,7 +224,7 @@
       "faccion": "Dracónicos",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "shyra",
@@ -232,7 +232,7 @@
       "faccion": "Dracónicos",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "baharon",
@@ -240,7 +240,7 @@
       "faccion": "Dracónicos",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "zerynth",
@@ -248,7 +248,7 @@
       "faccion": "Dracónicos",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "azhard",
@@ -256,7 +256,7 @@
       "faccion": "Dracónicos",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "nex",
@@ -264,7 +264,7 @@
       "faccion": "Tecnomantes",
       "rango": "comun",
       "coste_propuesto": 1,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "kira",
@@ -272,7 +272,7 @@
       "faccion": "Tecnomantes",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "volt",
@@ -280,7 +280,7 @@
       "faccion": "Tecnomantes",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "axion",
@@ -288,7 +288,7 @@
       "faccion": "Tecnomantes",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "cyra",
@@ -296,7 +296,7 @@
       "faccion": "Tecnomantes",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "omega",
@@ -304,7 +304,7 @@
       "faccion": "Tecnomantes",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "xelion",
@@ -312,7 +312,7 @@
       "faccion": "Tecnomantes",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "deus_prime",
@@ -320,7 +320,7 @@
       "faccion": "Tecnomantes",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "gaia",
@@ -328,7 +328,7 @@
       "faccion": "Primordiales",
       "rango": "comun",
       "coste_propuesto": 1,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "teron",
@@ -336,7 +336,7 @@
       "faccion": "Primordiales",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "flora",
@@ -344,7 +344,7 @@
       "faccion": "Primordiales",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "sylvara",
@@ -352,7 +352,7 @@
       "faccion": "Primordiales",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "grom",
@@ -360,7 +360,7 @@
       "faccion": "Primordiales",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "titania",
@@ -368,7 +368,7 @@
       "faccion": "Primordiales",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "eldrak",
@@ -376,7 +376,7 @@
       "faccion": "Primordiales",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "origin",
@@ -384,7 +384,7 @@
       "faccion": "Primordiales",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "yuki",
@@ -392,7 +392,7 @@
       "faccion": "Glaciales",
       "rango": "comun",
       "coste_propuesto": 1,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "frey",
@@ -400,7 +400,7 @@
       "faccion": "Glaciales",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "neva",
@@ -408,7 +408,7 @@
       "faccion": "Glaciales",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "glacius",
@@ -416,7 +416,7 @@
       "faccion": "Glaciales",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "eira",
@@ -424,7 +424,7 @@
       "faccion": "Glaciales",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "skadia",
@@ -432,7 +432,7 @@
       "faccion": "Glaciales",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "boreas",
@@ -440,7 +440,7 @@
       "faccion": "Glaciales",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "nivareth",
@@ -448,7 +448,7 @@
       "faccion": "Glaciales",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "pyra",
@@ -456,7 +456,7 @@
       "faccion": "Infernal",
       "rango": "comun",
       "coste_propuesto": 1,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "dantek",
@@ -464,7 +464,7 @@
       "faccion": "Infernal",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "ember",
@@ -472,7 +472,7 @@
       "faccion": "Infernal",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "ignatia",
@@ -480,7 +480,7 @@
       "faccion": "Infernal",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "vulkar",
@@ -488,7 +488,7 @@
       "faccion": "Infernal",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "ifryon",
@@ -496,7 +496,7 @@
       "faccion": "Infernal",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "malzara",
@@ -504,7 +504,7 @@
       "faccion": "Infernal",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "ragnarok",
@@ -512,7 +512,7 @@
       "faccion": "Infernal",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "raiko",
@@ -520,7 +520,7 @@
       "faccion": "Tempestarios",
       "rango": "comun",
       "coste_propuesto": 1,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "zephyr",
@@ -528,7 +528,7 @@
       "faccion": "Tempestarios",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "raina",
@@ -536,7 +536,7 @@
       "faccion": "Tempestarios",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "raiden",
@@ -544,7 +544,7 @@
       "faccion": "Tempestarios",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "storma",
@@ -552,7 +552,7 @@
       "faccion": "Tempestarios",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "aeralis",
@@ -560,7 +560,7 @@
       "faccion": "Tempestarios",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "thundar",
@@ -568,7 +568,7 @@
       "faccion": "Tempestarios",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "tempestrion",
@@ -576,7 +576,7 @@
       "faccion": "Tempestarios",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "mizu",
@@ -584,7 +584,7 @@
       "faccion": "Oceánicos",
       "rango": "comun",
       "coste_propuesto": 1,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "nerea",
@@ -592,7 +592,7 @@
       "faccion": "Oceánicos",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "kairos",
@@ -600,7 +600,7 @@
       "faccion": "Oceánicos",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "thalassa",
@@ -608,7 +608,7 @@
       "faccion": "Oceánicos",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "nerion",
@@ -616,7 +616,7 @@
       "faccion": "Oceánicos",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "maridia",
@@ -624,7 +624,7 @@
       "faccion": "Oceánicos",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "tritaros",
@@ -632,7 +632,7 @@
       "faccion": "Oceánicos",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "leviathor",
@@ -640,7 +640,7 @@
       "faccion": "Oceánicos",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "luna",
@@ -648,7 +648,7 @@
       "faccion": "Astrales",
       "rango": "comun",
       "coste_propuesto": 1,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "astra",
@@ -656,7 +656,7 @@
       "faccion": "Astrales",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "solen",
@@ -664,7 +664,7 @@
       "faccion": "Astrales",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "cosmia",
@@ -672,7 +672,7 @@
       "faccion": "Astrales",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "orionis",
@@ -680,7 +680,7 @@
       "faccion": "Astrales",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "nebula",
@@ -688,7 +688,7 @@
       "faccion": "Astrales",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "solaris",
@@ -696,7 +696,7 @@
       "faccion": "Astrales",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "cosmion",
@@ -704,7 +704,7 @@
       "faccion": "Astrales",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "vladek",
@@ -712,7 +712,7 @@
       "faccion": "Sanguinarios",
       "rango": "comun",
       "coste_propuesto": 1,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "carmilla",
@@ -720,7 +720,7 @@
       "faccion": "Sanguinarios",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "vayne",
@@ -728,7 +728,7 @@
       "faccion": "Sanguinarios",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "scarlet",
@@ -736,7 +736,7 @@
       "faccion": "Sanguinarios",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "drakos",
@@ -744,7 +744,7 @@
       "faccion": "Sanguinarios",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "bloodria",
@@ -752,7 +752,7 @@
       "faccion": "Sanguinarios",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "alucen",
@@ -760,7 +760,7 @@
       "faccion": "Sanguinarios",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "crimson_rex",
@@ -768,7 +768,7 @@
       "faccion": "Sanguinarios",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "tiko",
@@ -776,7 +776,7 @@
       "faccion": "Cronomantes",
       "rango": "comun",
       "coste_propuesto": 1,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "chrona",
@@ -784,7 +784,7 @@
       "faccion": "Cronomantes",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "aion",
@@ -792,7 +792,7 @@
       "faccion": "Cronomantes",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "tempora",
@@ -800,7 +800,7 @@
       "faccion": "Cronomantes",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "zerion",
@@ -808,7 +808,7 @@
       "faccion": "Cronomantes",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "kairosa",
@@ -816,7 +816,7 @@
       "faccion": "Cronomantes",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "aeonis",
@@ -824,7 +824,7 @@
       "faccion": "Cronomantes",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "eternum",
@@ -832,7 +832,7 @@
       "faccion": "Cronomantes",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "kage",
@@ -840,7 +840,7 @@
       "faccion": "Umbríos",
       "rango": "comun",
       "coste_propuesto": 1,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "shade",
@@ -848,7 +848,7 @@
       "faccion": "Umbríos",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "akira",
@@ -856,7 +856,7 @@
       "faccion": "Umbríos",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "umbra",
@@ -864,7 +864,7 @@
       "faccion": "Umbríos",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "reiven",
@@ -872,7 +872,7 @@
       "faccion": "Umbríos",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "erebus",
@@ -880,7 +880,7 @@
       "faccion": "Umbríos",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "nythera",
@@ -888,7 +888,7 @@
       "faccion": "Umbríos",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "nullaris",
@@ -896,7 +896,7 @@
       "faccion": "Umbríos",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "rune",
@@ -904,7 +904,7 @@
       "faccion": "Arcanos",
       "rango": "comun",
       "coste_propuesto": 1,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "elara",
@@ -912,7 +912,7 @@
       "faccion": "Arcanos",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "merlin",
@@ -920,7 +920,7 @@
       "faccion": "Arcanos",
       "rango": "raro",
       "coste_propuesto": 2,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "arkania",
@@ -928,7 +928,7 @@
       "faccion": "Arcanos",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "zafiel",
@@ -936,7 +936,7 @@
       "faccion": "Arcanos",
       "rango": "epico",
       "coste_propuesto": 3,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "magnus",
@@ -944,7 +944,7 @@
       "faccion": "Arcanos",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "mystara",
@@ -952,7 +952,7 @@
       "faccion": "Arcanos",
       "rango": "legendario",
       "coste_propuesto": 4,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     },
     {
       "id": "arcanion",
@@ -960,7 +960,7 @@
       "faccion": "Arcanos",
       "rango": "inmortal",
       "coste_propuesto": 5,
-      "estado": "pendiente_integracion"
+      "estado": "jugable_arte_provisional"
     }
   ]
 }

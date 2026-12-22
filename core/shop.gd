@@ -2,12 +2,14 @@ class_name AoDShop
 ## Tienda de cinco ofertas: probabilidades por nivel, bloqueo y reposición.
 ## Cada bando tiene su propio generador con semilla derivada de la partida.
 
-static func _odds_for_level(level: int) -> Array:
+static func _odds_for_level(level: int, expanded: bool = false) -> Array:
+	if expanded:
+		return AoDDefs.EXPANSION_SHOP_ODDS[clampi(level, 2, 8)]
 	return AoDDefs.SHOP_ODDS[clampi(level, 2, 8)]
 
 
-static func _draw_cost(rng: RandomNumberGenerator, level: int) -> int:
-	var odds: Array = _odds_for_level(level)
+static func _draw_cost(rng: RandomNumberGenerator, level: int, expanded: bool = false) -> int:
+	var odds: Array = _odds_for_level(level, expanded)
 	var roll := rng.randi_range(1, 100)
 	var cumulative := 0
 	for i in odds.size():
@@ -18,6 +20,7 @@ static func _draw_cost(rng: RandomNumberGenerator, level: int) -> int:
 
 
 static func roll(m: AoDMatch, player: AoDPlayerState, guaranteed: Array = []) -> void:
+	var expanded := m.mode == AoDDefs.Mode.EXPANSION
 	var rng := RandomNumberGenerator.new()
 	rng.state = player.shop_seed_state
 	player.shop.clear()
@@ -28,11 +31,11 @@ static func roll(m: AoDMatch, player: AoDPlayerState, guaranteed: Array = []) ->
 		offer.offer_id = m.next_offer_id
 		m.next_offer_id += 1
 		offer.hero_id = hero_id
-		offer.cost = AoDHeroData.cost_of(hero_id)
+		offer.cost = AoDHeroData.cost_of(hero_id, expanded)
 		player.shop.append(offer)
 	while player.shop.size() < AoDDefs.SHOP_SIZE:
-		var cost := _draw_cost(rng, player.level)
-		var pool: Array = AoDHeroData.heroes_of_cost(cost)
+		var cost := _draw_cost(rng, player.level, expanded)
+		var pool: Array = AoDHeroData.heroes_of_cost(cost, expanded)
 		var hero_id := str(pool[rng.randi_range(0, pool.size() - 1)])
 		var offer := AoDShopOffer.new()
 		offer.offer_id = m.next_offer_id

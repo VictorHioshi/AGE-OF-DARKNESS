@@ -17,7 +17,7 @@ static func compute(deployed: Array) -> Dictionary:
 		class_ids[cls][u.hero_id] = true
 
 	var factions: Dictionary = {}
-	for fac in AoDHeroData.FACTIONS:
+	for fac in AoDHeroData.faction_ids(faction_ids):
 		var count: int = 0
 		if faction_ids.has(fac):
 			count = faction_ids[fac].size()

@@ -5,6 +5,7 @@ class_name AoDUnit
 var uid: int = 0
 var hero_id: String = ""
 var star: int = 1
+var purchase_cost: int = 0
 var copies: int = 1
 var equipment: Array = []
 var location: int = AoDDefs.UnitLocation.BENCH
@@ -22,7 +23,7 @@ func is_deployed() -> bool:
 
 
 func base_cost() -> int:
-	return AoDHeroData.cost_of(hero_id)
+	return purchase_cost if purchase_cost > 0 else AoDHeroData.cost_of(hero_id)
 
 
 func sell_value() -> int:
@@ -39,6 +40,7 @@ func to_dict() -> Dictionary:
 		"uid": uid,
 		"hero_id": hero_id,
 		"star": star,
+		"purchase_cost": purchase_cost,
 		"copies": copies,
 		"equipment": equipment.duplicate(),
 		"location": location,
@@ -52,6 +54,7 @@ static func from_dict(d: Dictionary) -> AoDUnit:
 	u.uid = int(d.get("uid", 0))
 	u.hero_id = str(d.get("hero_id", ""))
 	u.star = int(d.get("star", 1))
+	u.purchase_cost = int(d.get("purchase_cost", 0))
 	u.copies = int(d.get("copies", AoDDefs.STAR_COPIES[clampi(u.star - 1, 0, 2)]))
 	u.equipment = AoDEquipment.clean(d.get("equipment", []))
 	u.location = int(d.get("location", AoDDefs.UnitLocation.BENCH))

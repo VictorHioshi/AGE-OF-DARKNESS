@@ -114,6 +114,7 @@ func _build_world() -> void:
 	menu.name = "Menu"
 	add_child(menu)
 	menu.new_game_requested.connect(func(): start_game(_random_seed(), AoDDefs.Mode.NORMAL))
+	menu.expansion_requested.connect(func(): start_game(_random_seed(), AoDDefs.Mode.EXPANSION))
 	menu.training_requested.connect(func(): start_game(808, AoDDefs.Mode.TRAINING))
 	menu.quit_requested.connect(func(): get_tree().quit())
 	menu.settings_changed.connect(_apply_graphics_profile)
@@ -138,7 +139,7 @@ func _connect_hud() -> void:
 	hud.unit_selected.connect(func(uid): _select_unit(uid))
 	hud.unit_inspect_requested.connect(_inspect_unit)
 	hud.continue_requested.connect(func(): _continue_after_result())
-	hud.restart_requested.connect(func(): start_game(_random_seed(), AoDDefs.Mode.NORMAL if not training else AoDDefs.Mode.TRAINING))
+	hud.restart_requested.connect(func(): start_game(_random_seed(), game_match.mode if game_match != null else AoDDefs.Mode.NORMAL))
 	hud.menu_requested.connect(func(): _go_to_menu())
 	hud.settings_requested.connect(func(): menu.open_settings())
 	hud.equip_requested.connect(func(uid, part): _command({"type": "equip", "uid": uid, "part": part}))
@@ -199,7 +200,11 @@ func start_game(seed_value: int, mode: int) -> void:
 		{"text": "· Despliégalos en casillas adyacentes para que el pacto se vincule.", "done": false},
 		{"text": "· Marca a Yura con el sello del eclipse.", "done": false},
 	]
+	if mode == AoDDefs.Mode.EXPANSION:
+		hints.clear()
 	hud.show_game(game_match, training)
+	if mode == AoDDefs.Mode.EXPANSION:
+		hud.toast("Expansión beta: recursos visuales provisionales.")
 	phase_state = "prep"
 	camera_rig.set_combat_zoom(false)
 	prep_time = 0.0 if training else AoDDefs.PREP_TIME
@@ -504,7 +509,17 @@ func _handle_battle_event(ev: Dictionary) -> void:
 				var target_view: AoDHeroView = hero_views.get(int(ev.get("target", -1)))
 				var visual: Dictionary = AoDHeroData.hero(cast_view.hero_id).get("visual", {})
 				var tint := Color(str(visual.get("acento", "#bda2ff")))
-				vfx.hero_skill(cast_view.hero_id, cast_view.global_position, target_view.global_position if target_view != null else cast_view.global_position, tint)
+				var impact_pos := target_view.global_position if target_view != null else cast_view.global_position
+				var slot := int(ev.get("slot",0))
+				if slot > 0:
+					var kit := AoDSkillKit.kit(cast_view.hero_id)
+					var kind := str(kit["ex"]["kind"]) if slot == 2 else str(kit["active"][1]["kind"])
+					vfx.kit_skill(cast_view.global_position,impact_pos,tint,kind,slot == 2)
+					if slot == 2:
+						camera_rig.shake(.08)
+						hud.toast("EX · "+str(ev.get("name","")))
+				else:
+					vfx.hero_skill(cast_view.hero_id, cast_view.global_position, impact_pos, tint)
 			audio.play("cast")
 		"link_skill":
 			var a: AoDHeroView = hero_views.get(int(ev["source"]))
@@ -522,6 +537,10 @@ func _handle_battle_event(ev: Dictionary) -> void:
 						vfx.link_impact(str(ev["key"]),(a.global_position+b.global_position)*.5,target.global_position,tint)
 			hud.toast("%s · %s" % ["TU LINK" if int(ev["side"])==0 else "LINK RIVAL",ev["name"]])
 			audio.play("awaken")
+		"passive":
+			var passive_view: AoDHeroView = hero_views.get(int(ev.get("source",-1)))
+			if passive_view != null and passive_view.star >= 2:
+				vfx.link_pulse(passive_view.global_position)
 		"zone_open":
 			var pos := board_view.tile_world(Vector2i(int(ev.get("x", 0)), int(ev.get("y", 0))))
 			vfx.zone_effect(pos)
@@ -612,7 +631,7 @@ func _on_battle_finished() -> void:
 		lines.append("")
 		lines.append(match_title)
 		hud.show_result(title, lines, [
-			{"text": "Revancha", "callback": func(): start_game(_random_seed(), AoDDefs.Mode.NORMAL)},
+			{"text": "Revancha", "callback": func(): start_game(_random_seed(), game_match.mode)},
 			{"text": "Menú", "callback": func(): _go_to_menu()},
 		], mvp)
 		awaiting_continue = false

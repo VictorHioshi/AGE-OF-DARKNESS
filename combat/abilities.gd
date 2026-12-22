@@ -16,7 +16,11 @@ static func execute(battle: AoDBattle, unit: AoDBattleUnit, target: AoDBattleUni
 		"ancla_umbral": ancla_umbral(battle, unit, target, action_key)
 		"sombra_gemela": sombra_gemela(battle, unit, target, action_key)
 		"teatro_tinta": teatro_tinta(battle, unit, target, action_key)
-		_: push_warning("Habilidad desconocida: %s" % unit.ability_id)
+		_:
+			if AoDHeroData.is_new_hero(unit.hero_id):
+				expansion_skill(battle,unit,target,action_key)
+			else:
+				push_warning("Habilidad desconocida: %s" % unit.ability_id)
 
 
 ## Yura: 180% al objetivo y 80% a los demás enemigos a una casilla de este.
@@ -128,3 +132,44 @@ static func sombra_gemela(battle: AoDBattle, unit: AoDBattleUnit, target: AoDBat
 ## Eiden: zona de radio 1 que golpea al abrirse y tras 1 y 2 segundos.
 static func teatro_tinta(battle: AoDBattle, unit: AoDBattleUnit, target: AoDBattleUnit, action_key: String) -> void:
 	battle.create_zone(unit, target.pos, 1, unit.effective_atk(), action_key)
+
+static func expansion_skill(battle: AoDBattle, unit: AoDBattleUnit, target: AoDBattleUnit, action: String) -> void:
+	var skill: Dictionary = AoDHeroData.hero(unit.hero_id)["habilidad"]
+	var power := int(skill["potencia"])
+	var atk := unit.effective_atk()
+	match int(skill["tipo"]):
+		0:
+			battle.apply_damage(unit,target,AoDDefs.pct(atk,power),action,"ability")
+			battle.add_barrier(unit,AoDDefs.pct(atk,120),60,unit.uid,"bastion")
+		1:
+			battle.apply_damage(unit,target,AoDDefs.pct(atk,power),action,"ability")
+			battle.debuff_armor(target,10,60,unit.uid)
+		2:
+			battle.apply_damage(unit,target,AoDDefs.pct(atk,power),action,"ability")
+			for enemy in battle.living_enemies(unit.side):
+				if enemy.uid != target.uid and AoDDefs.manhattan(enemy.pos,target.pos) <= 1:
+					battle.apply_damage(unit,enemy,AoDDefs.pct(atk,65),action,"ability")
+		3:
+			battle.heal(target,AoDDefs.pct(atk,power+35),unit)
+		4:
+			battle.apply_damage(unit,target,AoDDefs.pct(atk,power),action,"ability")
+			if target.alive:
+				battle.stun(target,AoDDefs.STUN_1S,unit.uid)
+		5:
+			for ally in battle.living_allies(unit.side):
+				if AoDDefs.manhattan(ally.pos,unit.pos) <= 1:
+					battle.add_barrier(ally,AoDDefs.pct(atk,power+15),80,unit.uid,"barrera")
+		6:
+			var enemies := battle.living_enemies(unit.side)
+			enemies.sort_custom(func(a,b):
+				var da := AoDDefs.manhattan(a.pos,unit.pos)
+				var db := AoDDefs.manhattan(b.pos,unit.pos)
+				return da < db or (da == db and a.uid < b.uid))
+			for enemy in enemies.slice(0,3):
+				battle.apply_damage(unit,enemy,AoDDefs.pct(atk,power-35),action,"ability")
+		7:
+			var removed := 0
+			for enemy in battle.living_enemies(unit.side):
+				if AoDDefs.manhattan(enemy.pos,target.pos) <= 2:
+					removed += battle.apply_damage(unit,enemy,AoDDefs.pct(atk,power-20),action,"ability")
+			battle.heal(unit,AoDDefs.pct(removed,20),unit)

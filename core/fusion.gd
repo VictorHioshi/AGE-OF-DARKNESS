@@ -55,6 +55,7 @@ static func _merge(player: AoDPlayerState, trio: Array, uid_counter: Array) -> D
 	result.uid = uid_counter[0]
 	uid_counter[0] = int(uid_counter[0]) + 1
 	result.hero_id = hero_id
+	result.purchase_cost = trio[0].purchase_cost
 	result.star = star + 1
 	result.copies = copies
 	result.equipment = collected.slice(0, AoDEquipment.MAX_COMPONENTS)

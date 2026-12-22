@@ -23,11 +23,11 @@ func _run() -> void:
 		await process_frame
 		var checks := [
 			hud.level_label.text.ends_with("4"),
-			hud.xp_label.text == "3/8 XP · Faltan 5",
+			hud.xp_label.text == "3/8 EXP" and hud.xp_label.tooltip_text == "Faltan 5 EXP",
 			is_equal_approx(hud.xp_bar.value, 3.0),
 			is_equal_approx(hud.xp_bar.max_value, 8.0),
-			hud.capacity_label.text == "Ejército 0/4",
-			hud.gold_label.text == "Oro 6",
+			hud.capacity_label.text == "0/4",
+			hud.gold_label.text == "6",
 			not hud.button_xp.disabled,
 			hud.shop_cards.size() == 5,
 			hud.bench_slots.size() == 8,
@@ -79,12 +79,16 @@ func _run() -> void:
 		checks.append(hud.button_xp.disabled)
 		p.level = AoDDefs.MAX_LEVEL
 		hud.update_top(m)
-		checks.append(hud.xp_label.text == "Nivel máximo" and hud.button_xp.disabled)
+		checks.append(hud.xp_label.text == "EXP MAX" and hud.button_xp.disabled and is_equal_approx(hud.xp_bar.value, hud.xp_bar.max_value))
 		hud._toggle_side("rival")
 		checks.append(hud.side_panel.visible and hud.rival_detail.text.contains("Vida: 100/100"))
 		hud._toggle_side("equipment")
 		checks.append(hud.rival_detail.text.contains("Selecciona un héroe") or hud.rival_detail.text.contains("3 objetos"))
 		checks.append(hud.phase_panel.size.y < 90)
+		checks.append(hud.top_bar.size.y <= 180)
+		checks.append(not hud.xp_label.get_global_rect().intersects(hud.level_label.get_global_rect()))
+		checks.append(not hud.capacity_label.get_global_rect().intersects(hud.gold_label.get_global_rect()))
+		checks.append(hud.hp_label_player.text == "Vida 100" and hud.hp_bar_player.value == 100 and hud.hp_label_enemy.text == "Rival 100" and hud.hp_bar_enemy.value == 100)
 		checks.append(hud.speed_button.text == "×1")
 		for i in checks.size():
 			if checks[i]:
