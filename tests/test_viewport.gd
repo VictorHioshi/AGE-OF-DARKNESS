@@ -63,7 +63,7 @@ func _run() -> void:
 						count += 1
 			# Compare independent calibrated reference corners with projected
 			# geometry: the painted trapezoid is not stretched on ultrawide.
-			var corners := [Vector3(AoDBoardView.world_x(-0.5), 0, -0.5), Vector3(AoDBoardView.world_x(7.5), 0, -0.5), Vector3(AoDBoardView.world_x(-0.5), 0, 7.5), Vector3(AoDBoardView.world_x(7.5), 0, 7.5)]
+			var corners := [Vector3(AoDBoardView.world_x(-0.5), 0, AoDBoardView.world_z(-0.5)), Vector3(AoDBoardView.world_x(7.5), 0, AoDBoardView.world_z(-0.5)), Vector3(AoDBoardView.world_x(-0.5), 0, AoDBoardView.world_z(7.5)), Vector3(AoDBoardView.world_x(7.5), 0, AoDBoardView.world_z(7.5))]
 			var pixels := [Vector2(584,259), Vector2(1096,259), Vector2(435,650), Vector2(1245,650)]
 			for i in 4:
 				var expected: Vector2 = plate.position + pixels[i] / Vector2(1672,941) * plate.size

@@ -15,11 +15,13 @@ var cape := -1
 var hem := -1
 var secondary_rest: Dictionary = {}
 var accent := Color.WHITE
+var identity := ""
 var rank := 1
 var eclipse := false
 static var cache: Dictionary = {}
 
 func setup(id: String, stars: int, awakened: bool) -> void:
+	identity = id
 	rank = stars
 	eclipse = awakened
 	accent = Color(str(AoDHeroData.hero(id).get("visual", {}).get("acento", "#ddddff")))
@@ -67,9 +69,10 @@ func _tune_meshes(node: Node) -> void:
 					continue
 				var m := original.duplicate() as StandardMaterial3D
 				m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-				m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+				m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+				m.albedo_color = m.albedo_color.darkened(.17)
 				m.roughness = .85
-				m.cull_mode = BaseMaterial3D.CULL_DISABLED if "Cape" in mi.name or "Hair" in mi.name else original.cull_mode
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED if "Cape" in mi.name or "Hair" in mi.name or "Coat" in mi.name else original.cull_mode
 				if rank >= 2 or eclipse:
 					var strength := .12 if rank == 2 else .24
 					m.albedo_color = m.albedo_color.lerp(accent.lightened(.45), strength if not eclipse else .45)
@@ -111,3 +114,31 @@ func pose(state: String, elapsed: float, clock: float, moving: bool, facing: flo
 		skeleton.set_bone_pose_rotation(cape, secondary_rest[cape] * Quaternion.from_euler(Vector3(sway * 1.4 + impulse + (.13 if moving else 0.), 0., sway)))
 	if hem >= 0:
 		skeleton.set_bone_pose_rotation(hem, secondary_rest[hem] * Quaternion.from_euler(Vector3(sway + impulse * .6, 0., -sway)))
+
+	# Individual emphasis layered on the preserved, full-body skeletal clip.
+	if clip in ["cast","awaken"]:
+		_signature_pose(clip, clampf(elapsed / float(DURATIONS[clip]),0.,1.))
+
+const SIGNATURES := {
+	"yura": Vector3(-.22,.30,.10), "iori": Vector3(.19,-.12,-.14),
+	"veyra": Vector3(-.09,.16,-.14), "kael": Vector3(.12,.25,.11),
+	"sena": Vector3(-.13,-.20,.08), "ruen": Vector3(-.16,.24,-.08),
+	"airi": Vector3(-.23,-.30,.15), "orien": Vector3(.25,.09,.05),
+	"nami": Vector3(.28,.30,-.14), "sair": Vector3(.23,-.23,.07),
+	"rika": Vector3(-.12,.34,-.21), "eiden": Vector3(.08,-.26,.12)
+}
+
+func _signature_pose(clip: String, u: float) -> void:
+	var shape: Vector3 = SIGNATURES.get(identity,Vector3.ZERO)
+	# anticipation -> release -> recovery; the source animation still controls the limbs.
+	var accent_weight := sin(u*PI) * cos(u*PI*1.15)
+	if clip == "awaken":
+		accent_weight = sin(u*PI) * 1.25
+	for bone_name in ["spine_02","clavicle_l","clavicle_r"]:
+		var bone := skeleton.find_bone(bone_name)
+		if bone < 0:
+			continue
+		var factor := 1.0 if bone_name == "spine_02" else .33
+		var side := -1.0 if bone_name == "clavicle_l" else 1.0
+		var e := Vector3(shape.x,shape.y*side,shape.z) * accent_weight * factor
+		skeleton.set_bone_pose_rotation(bone,skeleton.get_bone_pose_rotation(bone) * Quaternion.from_euler(e))

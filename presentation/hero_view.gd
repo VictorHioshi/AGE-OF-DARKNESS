@@ -39,7 +39,7 @@ var seal_marker: Node3D = null
 
 const SPRITE_PIXEL_SIZE := 0.0034125
 const SPRITE_HEIGHT := 0.54
-const BAR_HEIGHT := 1.22
+const BAR_HEIGHT := 1.03
 const BOARD_MODEL_SCALE := 0.75
 const CAMERA_UP := Vector3(0.0, 0.773043, -0.634354)
 
@@ -88,7 +88,7 @@ func _rebuild_model() -> void:
 	hero_rig = AoDHeroRig.new()
 	model_root.add_child(hero_rig)
 	hero_rig.setup(hero_id, star, awakened)
-	hero_rig.scale = Vector3.ONE * .55
+	hero_rig.scale = Vector3.ONE * .4125
 	hero_rig.pose("idle", 0.0, time_alive, false, facing_angle)
 
 

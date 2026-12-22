@@ -22,7 +22,7 @@ func run() -> Dictionary:
 		else:
 			failed += 1
 			messages.append("Reserva inválida: %d" % i)
-	for world in [Vector3(AoDBoardView.world_x(-1), 0, 0), Vector3(AoDBoardView.world_x(8), 0, 4), Vector3(4, 0, -1), Vector3(4, 0, 9)]:
+	for world in [Vector3(AoDBoardView.world_x(-1), 0, 0), Vector3(AoDBoardView.world_x(8), 0, 4), Vector3(4, 0, AoDBoardView.world_z(-1)), Vector3(4, 0, AoDBoardView.world_z(9))]:
 		if view.world_to_tile(world) == Vector2i(-1, -1):
 			passed += 1
 		else:

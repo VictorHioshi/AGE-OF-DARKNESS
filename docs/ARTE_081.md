@@ -1,0 +1,5 @@
+# Revisión 0.8.1
+- Se conservan los 12 esqueletos glTF y los clips completos de 0.8.0. Se reinterpretan los diseños de 0.7.4 con mallas de cabello, capas, armadura y faldones ajustados y ponderados. Los modelos comparten bases anatómicas y algunos clips; no son reconstrucciones exactas de los retratos.
+- Arena: separación X 1.42, Z 1.20, área lógica representada +35.24% vs 1.26 × 1.00; se conservan 64 centros de casilla. Escala del modelo de combate 0.55 → 0.4125. Tienda conserva escala propia.
+- Las doce habilidades, nueve reacciones elementales y despertares incorporan superficies de energía con curvas muestreadas, bifurcaciones, ondas y anticipación visual. No se altera cálculo de daño, alcance ni economía. Los vínculos siguen disparándose en el evento de resolución del simulador; animación conjunta visual posterior a la resolución.
+- La prueba web utiliza renderer Compatibility y el perfil Android sigue siendo Mobile. No implica certificación de rendimiento en hardware físico Android.

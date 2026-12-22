@@ -19,33 +19,35 @@ func _effect_material(tint: Color, intensity: float) -> StandardMaterial3D:
 
 
 func _spawn_burst(pos: Vector3, color: Color, amount: int = 12, speed: float = 2.2, size: float = 0.05, life: float = 0.5) -> void:
-	# Small bounded instanced sparks avoid Compatibility particle streaks.
+	# One bounded mesh of tapered ember trails instead of MultiMesh matrices.
 	if get_child_count() > 90:
 		return
-	var instance := MultiMeshInstance3D.new()
-	var multi := MultiMesh.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = size * 0.5
-	mesh.height = size
-	mesh.radial_segments = 6
-	mesh.rings = 3
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.mesh = mesh
-	multi.instance_count = mini(amount, 12)
-	instance.multimesh = multi
-	instance.material_override = _effect_material(color, 0.85)
+	var instance := MeshInstance3D.new()
+	var mesh := ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in mini(amount,12):
+		var d := Vector3(randf_range(-1.,1.),randf_range(.2,1.),randf_range(-1.,1.)).normalized()
+		var edge := d.cross(Vector3(.2,.8,.5)).normalized() * size
+		var start := d * .06
+		var mid := d * minf(.42,speed*life*.55)
+		var finish := d * minf(.75,speed*life) - Vector3.UP*.07
+		var verts := [start,mid-edge,mid+edge,mid-edge,finish,mid+edge]
+		var uvs := [Vector2(0,.5),Vector2(.55,0),Vector2(.55,1),Vector2(.55,0),Vector2(1,.5),Vector2(.55,1)]
+		for j in 6:
+			mesh.surface_set_uv(uvs[j])
+			mesh.surface_add_vertex(verts[j])
+	mesh.surface_end()
+	instance.mesh = mesh
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/energy_ribbon.gdshader")
+	mat.set_shader_parameter("tint",color)
+	instance.material_override = mat
 	add_child(instance)
 	instance.global_position = pos
-	var directions: Array[Vector3] = []
-	for i in multi.instance_count:
-		directions.append(Vector3(randf_range(-1.0, 1.0), randf_range(0.1, 1.0), randf_range(-1.0, 1.0)).normalized())
-		multi.set_instance_transform(i, Transform3D.IDENTITY)
 	var tween := create_tween().set_speed_scale(visual_speed)
 	tween.tween_method(func(t: float):
-		for i in multi.instance_count:
-			var direction := directions[i]
-			var offset := direction * speed * t * life + Vector3(0, -0.35 * t * t, 0)
-			multi.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * maxf(0.01, 1.0 - t)), offset)), 0.0, 1.0, life)
+		mat.set_shader_parameter("phase",t)
+		instance.scale = Vector3.ONE * lerpf(.35,1.2,t),0.,1.,life)
 	tween.tween_callback(instance.queue_free)
 
 
@@ -320,6 +322,23 @@ func hero_skill(hero: String, origin: Vector3, target: Vector3, tint: Color) -> 
 		"eiden":
 			for i in 3:
 				_energy_stream(o,t,Color("#8cbdff"),.085,.42+float(i)*.1,float(i-1)*.22,.68)
+	match hero:
+		"yura": _sweep(t,tint,.85,.7,.4)
+		"iori": _crystal_burst(origin,tint)
+		"veyra": _fork(o,t,tint)
+		"kael": _spiral(target,tint,-1.5,.67,1.55,.18,0.)
+		"sena": _spiral(target,Color("#c0ffd9"),1.15,.48,1.2,.11,1.)
+		"ruen": _fork(o+Vector3.UP*.35,t,Color("#fff0a0"))
+		"airi": 
+			_sweep(t,tint,.79,.72,0.)
+			_sweep(t,Color("#fff6c4"),.79,-.72,PI,.08)
+		"orien": _crystal_burst(origin,Color("#ffe797"),true)
+		"nami": _sweep(t,Color("#c18cff"),.48,.85,-.6)
+		"sair": _crystal_burst(origin,Color("#b2dcff"),true)
+		"rika":
+			_sweep(t,tint,.63,-.4,0.)
+			_sweep(t,Color("#d7afff"),.73,.5,PI,.12)
+		"eiden": _spiral(target,Color("#8cbdff"),-1.7,.73,1.3,.17,1.)
 	_spawn_burst(t,tint,12,2.4,.04,.37)
 
 
@@ -382,3 +401,134 @@ func _energy_stream(start: Vector3, finish: Vector3, tint: Color, width: float, 
 	var tween := create_tween().set_speed_scale(visual_speed)
 	tween.tween_method(func(t: float): mat.set_shader_parameter("phase",t),0.,1.,life)
 	tween.tween_callback(instance.queue_free)
+
+# Continuous, tapered spline surfaces with moving emissive crests. No billboard art.
+func _woven(points: PackedVector3Array, tint: Color, width: float, life: float, delay: float = 0.0) -> void:
+	if points.size() < 2 or get_child_count() > 100:
+		return
+	var node := MeshInstance3D.new()
+	var m := ImmediateMesh.new()
+	m.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in points.size():
+		var u := float(i) / float(points.size() - 1)
+		var tangent := points[mini(i+1,points.size()-1)] - points[maxi(i-1,0)]
+		var edge := tangent.cross(Vector3(0.3,0.8,0.5)).normalized()
+		if edge.length_squared() < .01:
+			edge = Vector3.RIGHT
+		edge *= width * (.15 + .85 * sin(u * PI))
+		m.surface_set_uv(Vector2(u,0))
+		m.surface_add_vertex(points[i]-edge)
+		m.surface_set_uv(Vector2(u,1))
+		m.surface_add_vertex(points[i]+edge)
+	m.surface_end()
+	node.mesh = m
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/energy_ribbon.gdshader")
+	mat.set_shader_parameter("tint",tint)
+	node.material_override = mat
+	node.visible = false
+	add_child(node)
+	var tween := create_tween().set_speed_scale(visual_speed)
+	tween.tween_interval(delay)
+	tween.tween_callback(func(): node.visible = true)
+	tween.tween_method(func(t: float): mat.set_shader_parameter("phase",t),0.,1.,life*1.25)
+	tween.tween_callback(node.queue_free)
+
+func _spiral(p: Vector3, tint: Color, turns: float, radius: float, height: float, width: float, offset: float, delay: float = 0.) -> void:
+	var path := PackedVector3Array()
+	for i in 45:
+		var u := float(i)/44.
+		var a := offset + u * TAU * turns
+		var r := radius * (.35 + .65*sin(u*PI))
+		path.append(p + Vector3(cos(a)*r,u*height,sin(a)*r))
+	_woven(path,tint,width,.77,delay)
+
+func _fork(a: Vector3, b: Vector3, tint: Color, delay: float = 0.) -> void:
+	var path := PackedVector3Array()
+	var lateral := (b-a).cross(Vector3.UP).normalized()
+	if lateral.length_squared() < .01:
+		lateral = Vector3.RIGHT
+	for i in 17:
+		var u := float(i)/16.
+		path.append(a.lerp(b,u) + lateral * sin(u*PI) * sin(float(i)*2.41)*.24 + Vector3.UP*sin(u*PI)*sin(float(i)*1.7)*.16)
+	_woven(path,tint,.075,.43,delay)
+	for i in [5,10,13]:
+		var branch := PackedVector3Array([path[i],path[i]+lateral*.23+Vector3.UP*.16,path[i]+lateral*.44-Vector3.UP*.09])
+		_woven(branch,tint.lightened(.55),.034,.38,delay+.035)
+
+func _sweep(p: Vector3,tint: Color,radius: float,tilt: float,offset: float,delay: float = 0.) -> void:
+	var path := PackedVector3Array()
+	for i in 37:
+		var u := float(i)/36.
+		var a := offset + lerpf(-1.65,1.65,u)
+		path.append(p+Vector3(cos(a)*radius,sin(a)*radius*tilt,sin(a)*radius*(1.-absf(tilt)*.6)))
+	_woven(path,tint,.19,.52,delay)
+	_woven(path,tint.lightened(.7),.048,.36,delay)
+
+func _crystal_burst(p: Vector3,tint: Color,violent: bool = false) -> void:
+	for i in 7:
+		var angle := float(i)*TAU/7.
+		var d := Vector3(cos(angle),0,sin(angle))
+		var path := PackedVector3Array([p+d*.12,p+d*.42+Vector3.UP*.28,p+d*.63+Vector3.UP*(1.1 if violent else .73)])
+		_woven(path,tint,.17,.67,float(i)*.018)
+		_woven(path,Color("#effaff"),.035,.50,float(i)*.018)
+
+func skill_charge(hero: String,p: Vector3,tint: Color) -> void:
+	var style: int = ["yura","iori","veyra","kael","sena","ruen","airi","orien","nami","sair","rika","eiden"].find(hero)
+	_spiral(p,tint,.65+float(style%3)*.25,.30+float(style%4)*.035,.83,.075,float(style)*.81)
+	if style in [2,3,4,5,9,11]:
+		_spiral(p,tint.lightened(.5),-.65,.27,.92,.045,float(style),.09)
+
+func link_impact(key: String,origin: Vector3,target: Vector3,tint: Color) -> void:
+	var p := target+Vector3.UP*.06
+	var top := target+Vector3.UP*.6
+	match key:
+		"agua+trueno":
+			_spiral(p,Color("#65e6ff"),1.6,.77,1.3,.16,0.)
+			_fork(origin+Vector3.UP*.8,top,Color("#ccfaff"),.10)
+			_fork(top+Vector3.UP*1.8,top,tint,.20)
+		"fuego+viento":
+			for i in 3:
+				_spiral(p,tint,2.2,.75,1.75,.20,float(i)*TAU/3.,float(i)*.04)
+		"agua+hielo":
+			_crystal_burst(p,tint)
+			_spiral(p,Color("#a0edff"),1.3,.73,1.1,.13,0.)
+		"fuego+oscuridad":
+			for i in 3:
+				_spiral(p,Color("#bc4bff") if i%2==0 else Color("#ff773b"),-1.45,.62,1.5,.19,float(i)*2.1)
+		"agua+luz":
+			for i in 4:
+				_spiral(p,Color("#c5f6ff") if i%2==0 else tint,1.0,.53,1.25,.115,float(i)*1.57)
+		"trueno+viento":
+			_spiral(p,Color("#8fe9c7"),1.5,.75,1.5,.15,0.)
+			for i in 3:
+				_fork(top+Vector3(cos(float(i)*2.1)*.65,1.65,sin(float(i)*2.1)*.65),top,tint,float(i)*.08)
+		"fuego+tierra":
+			_crystal_burst(p,Color("#ff8244"),true)
+			_spiral(p,Color("#ffd070"),-.85,.73,1.4,.26,0.)
+		"luz+oscuridad":
+			_sweep(top,Color("#f7e3a0"),.92,.7,0.)
+			_sweep(top,Color("#a360ff"),.92,-.7,PI,.12)
+			_spiral(p,tint,1.4,.64,1.5,.17,0.,.18)
+		"hielo+trueno":
+			_crystal_burst(p,tint,true)
+			_fork(top+Vector3.UP*1.7,top,Color("#fff6b3"),.13)
+	_spawn_burst(top,tint,12,2.6,.045,.5)
+
+func hero_awaken(hero: String,p: Vector3) -> void:
+	var tint := Color(str(AoDHeroData.hero(hero).get("visual",{}).get("acento","#ffdb9e"))).lightened(.3)
+	match hero:
+		"yura","airi","rika":
+			_sweep(p+Vector3.UP*.66,tint,.70,.65,0.)
+			_sweep(p+Vector3.UP*.66,Color("#fff2d5"),.84,-.65,PI,.19)
+		"iori","orien","sair":
+			_crystal_burst(p,tint,true)
+			_spiral(p,tint,.8,.62,1.35,.17,0.,.21)
+		"veyra","ruen","nami":
+			for i in 3:
+				_fork(p+Vector3.UP*.7,p+Vector3(cos(float(i)*2.1)*.8,1.45,sin(float(i)*2.1)*.8),tint,float(i)*.13)
+		"kael","sena","eiden":
+			for i in 3:
+				_spiral(p,tint,1.5,.67,1.6,.17,float(i)*2.1,float(i)*.08)
+	skill_charge(hero,p,tint)
+	_spawn_burst(p+Vector3.UP*.88,tint,12,2.1,.06,.8)

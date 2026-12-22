@@ -1,7 +1,7 @@
 # ESTADO del proyecto
 
-Última actualización: 2026-12-20
-Versión de reglas: 3 · Versión del prototipo: 0.7.4 · Motor: Godot 4.3 stable
+Última actualización: 2026-12-21
+Versión de reglas: 3 · Versión del prototipo: 0.8.1 · Motor: Godot 4.3 stable
 
 ## Último hito que funciona
 

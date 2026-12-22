@@ -62,7 +62,7 @@ func _build_world() -> void:
 	environment.background_color = Color("#151829")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#a6a7d5")
-	environment.ambient_light_energy = 0.68
+	environment.ambient_light_energy = 0.46
 	environment.fog_enabled = false
 	environment.fog_light_color = Color(0.12, 0.08, 0.18)
 	environment.fog_density = 0.012
@@ -76,7 +76,7 @@ func _build_world() -> void:
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, 35, 0)
 	sun.light_color = Color("#dce6ff")
-	sun.light_energy = 1.0
+	sun.light_energy = 0.76
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 40.0
 	add_child(sun)
@@ -84,7 +84,7 @@ func _build_world() -> void:
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-30, -140, 0)
 	fill.light_color = Color("#b3a0f1")
-	fill.light_energy = 0.45
+	fill.light_energy = 0.28
 	add_child(fill)
 
 	board_view = AoDBoardView.new()
@@ -443,6 +443,9 @@ func _handle_battle_event(ev: Dictionary) -> void:
 				var target_view: AoDHeroView = hero_views.get(int(ev.get("target", -1)))
 				if target_view != null:
 					view.face_point(target_view.global_position)
+				if str(ev.get("kind", "")) != "basic":
+					var tint := Color(str(AoDHeroData.hero(view.hero_id).get("visual",{}).get("acento","#bda2ff")))
+					vfx.skill_charge(view.hero_id,view.global_position,tint)
 		"damage":
 			var target_view: AoDHeroView = hero_views.get(int(ev.get("target", -1)))
 			var source_view: AoDHeroView = hero_views.get(int(ev.get("source", -1)))
@@ -481,7 +484,7 @@ func _handle_battle_event(ev: Dictionary) -> void:
 			var awaken_view: AoDHeroView = hero_views.get(int(ev.get("source", -1)))
 			if awaken_view != null:
 				awaken_view.set_awakened(true)
-				vfx.awaken_effect(awaken_view.global_position)
+				vfx.hero_awaken(awaken_view.hero_id,awaken_view.global_position)
 				camera_rig.shake(0.10)
 				camera_rig.focus_awaken(awaken_view.global_position)
 				audio.play("awaken")
@@ -514,21 +517,9 @@ func _handle_battle_event(ev: Dictionary) -> void:
 				for uid in ev["targets"]:
 					var target: AoDHeroView = hero_views.get(int(uid))
 					if target != null:
-						vfx.skill_release((a.global_position+b.global_position)*.5,target.global_position,tint)
-						match str(ev["key"]):
-							"agua+luz":
-								vfx.heal_effect(target.global_position)
-								vfx.barrier_effect(target.global_position)
-							"agua+hielo","hielo+trueno":
-								vfx.stun_effect(target.global_position)
-								vfx.zone_effect(target.global_position,tint)
-							"fuego+viento","fuego+oscuridad","fuego+tierra":
-								vfx.zone_effect(target.global_position,tint)
-								vfx.impact(target.global_position,tint)
-							"luz+oscuridad":
-								vfx.awaken_effect(target.global_position,tint)
-							_:
-								vfx.critical_impact(target.global_position)
+						a.face_point(target.global_position)
+						b.face_point(target.global_position)
+						vfx.link_impact(str(ev["key"]),(a.global_position+b.global_position)*.5,target.global_position,tint)
 			hud.toast("%s · %s" % ["TU LINK" if int(ev["side"])==0 else "LINK RIVAL",ev["name"]])
 			audio.play("awaken")
 		"zone_open":

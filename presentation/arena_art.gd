@@ -40,7 +40,7 @@ func _fit_plate() -> void:
 		return
 	# Camera KEEP_HEIGHT means a wider viewport adds horizontal room,
 	# uses the same horizontal expansion as the 3D arena.
-	var plate_size := Vector2(1920.0 * AoDBoardView.X_SPACING, 1080.0) * (size.y / 1080.0) * zoom_factor
+	var plate_size := Vector2(1920.0 * AoDBoardView.X_SPACING, 1080.0 * AoDBoardView.ART_Y_SCALE) * (size.y / 1080.0) * zoom_factor
 	art.size = plate_size
 	art.position = (size - plate_size) * 0.5
 
