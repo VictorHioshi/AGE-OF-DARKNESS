@@ -3,6 +3,8 @@ class_name AoDVFX extends Node3D
 ## aturdimiento, vínculo y despertar. Reutiliza materiales y mallas.
 
 var _time := 0.0
+var _impact_mesh: SphereMesh
+var _projectile_meshes: Dictionary = {}
 
 
 func _process(delta: float) -> void:
@@ -96,10 +98,13 @@ func slash(pos: Vector3, color: Color = Color(1.0, 0.5, 0.6)) -> void:
 func impact(pos: Vector3, color: Color = Color(1.0, 0.85, 0.5)) -> void:
 	_spawn_burst(pos + Vector3(0, 0.55, 0), color, 10, 2.4, 0.06, 0.35)
 	var flash := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.055
-	mesh.height = 0.11
-	flash.mesh = mesh
+	if _impact_mesh == null:
+		_impact_mesh = SphereMesh.new()
+		_impact_mesh.radius = 0.055
+		_impact_mesh.height = 0.11
+		_impact_mesh.radial_segments = 12
+		_impact_mesh.rings = 6
+	flash.mesh = _impact_mesh
 	flash.material_override = _effect_material(color, 0.75)
 	flash.position = pos + Vector3(0, 0.55, 0)
 	add_child(flash)
@@ -252,12 +257,14 @@ func damage_number(pos: Vector3, damage: int, absorbed: int, critical: bool, tar
 
 func _projectile(origin: Vector3, target: Vector3, tint: Color, magical: bool = false) -> void:
 	var bolt := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.065 if magical else 0.035
-	mesh.height = mesh.radius * 2.0
-	mesh.radial_segments = 8
-	mesh.rings = 4
-	bolt.mesh = mesh
+	if not _projectile_meshes.has(magical):
+		var mesh := SphereMesh.new()
+		mesh.radius = 0.065 if magical else 0.035
+		mesh.height = mesh.radius * 2.0
+		mesh.radial_segments = 8
+		mesh.rings = 4
+		_projectile_meshes[magical] = mesh
+	bolt.mesh = _projectile_meshes[magical]
 	bolt.material_override = _effect_material(tint, 0.95)
 	add_child(bolt)
 	bolt.global_position = origin + Vector3(0, 0.65, 0)
