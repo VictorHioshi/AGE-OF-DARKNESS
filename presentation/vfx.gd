@@ -279,42 +279,48 @@ func hero_attack(hero: String, origin: Vector3, target: Vector3, awakened: bool)
 		_: slash(target, tint)
 
 func hero_skill(hero: String, origin: Vector3, target: Vector3, tint: Color) -> void:
-	tint = tint.lightened(0.3)
+	tint = tint.lightened(.3)
+	var o := origin + Vector3.UP * .60
+	var t := target + Vector3.UP * .60
 	match hero:
 		"yura":
-			slash(target, tint)
-			zone_effect(target, tint)
+			_energy_stream(t + Vector3(-.65,-.2,0),t + Vector3(.65,.4,0),tint,.16,.5,.10,.46)
+			_energy_stream(t + Vector3(-.45,.2,.3),t + Vector3(.55,-.1,-.3),Color("#fff0dd"),.045,.27,.0,.32)
 		"iori":
-			zone_effect(origin, Color("#ebbc75"))
+			for i in 3:
+				_energy_stream(o+Vector3(-.48, -.6,float(i-1)*.24),o+Vector3(.48,.6,float(i-1)*.24),tint,.09,.35,.12,.62)
 		"veyra":
-			skill_release(origin, target, tint)
+			_energy_stream(o,t,tint,.055,.15,.08,.42)
+			_energy_stream(o,t,Color("#ffb3be"),.022,.0,.025,.3)
 		"kael":
-			zone_effect(target, Color("#a36df1"))
-			_spawn_burst(target + Vector3(0,0.5,0), tint, 18, 3.2, 0.08, 0.65)
+			for i in 4:
+				var a := float(i)*TAU/4.
+				_energy_stream(t+Vector3(cos(a)*.45,1.3,sin(a)*.45),t-Vector3.UP*.3,tint,.09,.26,.22,.65)
 		"sena":
-			skill_release(origin, target, Color("#8dffb1"))
+			for i in 3:
+				_energy_stream(o,t,Color("#8dffb1"),.06,.6+float(i)*.15,float(i-1)*.3,.67)
 		"ruen":
 			for i in 3:
-				_projectile(origin + Vector3((i - 1) * 0.16, 0, 0), target, tint)
+				_energy_stream(o+Vector3(float(i-1)*.18,0,0),t,Color("#fff0a0"),.035,.08+float(i)*.12,.06,.35)
 		"airi":
-			slash(target, Color("#ffdf86"))
-			_spawn_burst(origin + Vector3(0,0.55,0), tint, 8, 2.0, 0.07, 0.4)
+			_energy_stream(t+Vector3(-.58,-.3,0),t+Vector3(.58,.35,0),tint,.125,.26,.08,.46)
+			_energy_stream(t+Vector3(.58,-.3,0),t+Vector3(-.58,.35,0),Color("#fff6c4"),.125,.26,-.08,.46)
 		"orien":
-			zone_effect(origin, Color("#ffc464"))
-			impact(origin, tint)
+			for i in 5:
+				var a := float(i)*TAU/5.
+				_energy_stream(o-Vector3.UP*.52,o+Vector3(cos(a)*.72,-.18,sin(a)*.72),tint,.1,.22,.13,.49)
 		"nami":
-			_projectile(origin, target, Color("#c18cff"))
-			_spawn_burst(target + Vector3(0,0.5,0), tint, 8, 1.8, 0.055, 0.4)
+			_energy_stream(o,t,Color("#c18cff"),.043,.2,.11,.4)
 		"sair":
-			zone_effect(origin, Color("#6295f6"))
-			_spawn_burst(origin + Vector3(0,0.75,0), tint, 10, 2.0, 0.06, 0.5)
+			for i in 3:
+				_energy_stream(o+Vector3(float(i-1)*.24,-.55,0),o+Vector3(float(i-1)*.1,.75,0),tint,.08,.26,.13,.61)
 		"rika":
-			slash(target, tint)
-			slash(target + Vector3(0.14, 0.1, 0), Color("#d7afff"))
+			_energy_stream(t+Vector3(-.55,-.1,.2),t+Vector3(.55,.2,-.2),tint,.09,.28,.08,.36)
+			_energy_stream(t+Vector3(.55,-.15,.2),t+Vector3(-.55,.25,-.2),Color("#d7afff"),.09,.3,-.12,.50)
 		"eiden":
-			skill_release(origin, target, Color("#8cbdff"))
-		_:
-			skill_release(origin, target, tint)
+			for i in 3:
+				_energy_stream(o,t,Color("#8cbdff"),.085,.42+float(i)*.1,float(i-1)*.22,.68)
+	_spawn_burst(t,tint,12,2.4,.04,.37)
 
 
 func critical_impact(pos: Vector3) -> void:
@@ -341,8 +347,38 @@ func critical_impact(pos: Vector3) -> void:
 
 func resonance(a: Vector3,b: Vector3,tint: Color) -> void:
 	# Shared cast pulse and beam before individual impact effects.
-	link_pulse(a)
-	link_pulse(b)
-	skill_release(a,b,tint)
-	skill_release(b,a,tint)
+	_energy_stream(a+Vector3.UP*.7,b+Vector3.UP*.7,tint,.09,.45,.22,.64)
+	_energy_stream(b+Vector3.UP*.7,a+Vector3.UP*.7,tint.lightened(.45),.06,.28,-.18,.64)
 	_spawn_burst((a+b)*.5,tint,22,1.8,.07,.75)
+
+## A textured flowing trail, layered by color and animated along its length.
+## Used at the existing impact events: purely presentation, never damage.
+func _energy_stream(start: Vector3, finish: Vector3, tint: Color, width: float, arch: float, curl: float, life: float) -> void:
+	if get_child_count() > 78:
+		return
+	var instance := MeshInstance3D.new()
+	var mesh := ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var axis := finish - start
+	var cross := axis.cross(Vector3.UP).normalized()
+	if cross.length_squared() < .01:
+		cross = Vector3.RIGHT
+	for i in 29:
+		var t := float(i) / 28.
+		var envelope := sin(t * PI)
+		var p := start.lerp(finish,t) + Vector3.UP * (arch * envelope) + cross * (sin(t * TAU * 1.5) * curl * envelope)
+		var edge := cross * (width * (.35 + .65 * envelope)) + Vector3.UP * width * .45
+		mesh.surface_set_uv(Vector2(t,0))
+		mesh.surface_add_vertex(p-edge)
+		mesh.surface_set_uv(Vector2(t,1))
+		mesh.surface_add_vertex(p+edge)
+	mesh.surface_end()
+	instance.mesh = mesh
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/energy_ribbon.gdshader")
+	mat.set_shader_parameter("tint",tint)
+	instance.material_override = mat
+	add_child(instance)
+	var tween := create_tween().set_speed_scale(visual_speed)
+	tween.tween_method(func(t: float): mat.set_shader_parameter("phase",t),0.,1.,life)
+	tween.tween_callback(instance.queue_free)

@@ -1,45 +1,58 @@
 class_name AoDYuraPreviews extends Node
-## One shared transparent render per visible star tier, not one scene per slot.
+## Shared real 3D preview for each visible hero/tier. Hidden previews are freed.
 var views: Dictionary = {}
 var rigs: Dictionary = {}
 var elapsed := 0.0
 var enabled := true
 var active_tiers: Dictionary = {}
 
-func texture(star: int) -> Texture2D:
-	if not enabled or DisplayServer.get_name() == "headless":
+func texture(id: String, star: int) -> Texture2D:
+	if DisplayServer.get_name() == "headless":
 		return null
-	if not views.has(star):
+	var key := "%s:%d" % [id,star]
+	if not views.has(key):
 		var viewport := SubViewport.new()
-		viewport.name = "YuraPreview%d" % star
-		viewport.size = Vector2i(256,256)
+		viewport.size = Vector2i(192,192)
 		viewport.transparent_bg = true
 		viewport.own_world_3d = true
 		viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 		viewport.msaa_3d = Viewport.MSAA_DISABLED
 		add_child(viewport)
-		var rig := AoDYuraRig.new()
+		var rig := AoDHeroRig.new()
 		viewport.add_child(rig)
-		rig.setup(star,false)
+		rig.setup(id,star,false)
+		var light := DirectionalLight3D.new()
+		viewport.add_child(light)
+		light.rotation_degrees = Vector3(-35,-25,0)
+		light.light_energy = 1.35
+		var env := WorldEnvironment.new()
+		env.environment = Environment.new()
+		env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.environment.ambient_light_color = Color("#e7e0f6")
+		env.environment.ambient_light_energy = .6
+		viewport.add_child(env)
 		var camera := Camera3D.new()
 		viewport.add_child(camera)
 		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-		camera.size = 1.91
-		camera.position = Vector3(.05,1.31,3.9)
-		camera.look_at(Vector3(-.08,.90,0),Vector3.UP)
+		camera.size = 2.05
+		camera.position = Vector3(.12,1.33,3.9)
+		camera.look_at(Vector3(0,.93,0),Vector3.UP)
 		camera.current = true
-		views[star]=viewport
-		rigs[star]=rig
-	return views[star].get_texture()
+		views[key]=viewport
+		rigs[key]=rig
+	return views[key].get_texture()
 
 func set_active(tiers: Dictionary) -> void:
 	active_tiers = tiers
-	for star in views:
-		views[star].render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE if enabled and active_tiers.has(star) else SubViewport.UPDATE_DISABLED
-	set_process(enabled and not active_tiers.is_empty())
+	for key in views.keys():
+		if not tiers.has(key):
+			views[key].queue_free()
+			views.erase(key)
+			rigs.erase(key)
+	set_process(not active_tiers.is_empty())
 
 func _process(delta: float) -> void:
 	elapsed += delta
-	for star in active_tiers:
-		if rigs.has(star):
-			rigs[star].pose("idle",0.0,elapsed,false,-.25)
+	for key in active_tiers:
+		if rigs.has(key):
+			rigs[key].pose("idle",0.0,elapsed,false,-.25)

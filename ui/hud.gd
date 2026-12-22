@@ -1195,7 +1195,7 @@ func show_training_log(text: String) -> void:
 func refresh_visual_mode() -> void:
 	if yura_previews == null:
 		return
-	yura_previews.enabled = AoDHeroView.use_yura_3d
+	yura_previews.enabled = true
 	_update_yura_previews()
 	for slot in shop_cards + bench_slots:
 		slot.queue_redraw()
@@ -1206,9 +1206,9 @@ func _update_yura_previews() -> void:
 	var tiers := {}
 	if yura_previews.enabled and root.visible:
 		for slot in shop_cards + bench_slots:
-			if slot.is_visible_in_tree() and slot.hero_id == "yura" and not slot.sold:
-				tiers[slot.display_star] = true
-				yura_previews.texture(slot.display_star)
+			if slot.is_visible_in_tree() and not slot.hero_id.is_empty() and not slot.sold:
+				tiers["%s:%d" % [slot.hero_id,slot.display_star]] = true
+				yura_previews.texture(slot.hero_id,slot.display_star)
 	yura_previews.set_active(tiers)
 
 

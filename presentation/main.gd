@@ -1017,7 +1017,7 @@ func _apply_graphics_profile() -> void:
 	if menu == null:
 		return
 	var profile := str(menu.settings.get("profile", "alto"))
-	AoDHeroView.use_yura_3d = bool(menu.settings.get("yura_3d", false)) and profile != "bajo"
+	AoDHeroView.use_yura_3d = true
 	AoDHeroView.colorblind = bool(menu.settings.get("colorblind",false))
 	for view in hero_views.values():
 		view.refresh_visual_mode()

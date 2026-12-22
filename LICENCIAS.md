@@ -66,3 +66,13 @@ PERO NO LIMITADAS A LAS GARANTÍAS DE COMERCIABILIDAD, IDONEIDAD PARA UN PROPÓS
 INFRACCIÓN. EN NINGÚN CASO LOS AUTORES O TITULARES DEL COPYRIGHT SERÁN RESPONSABLES DE NINGUNA
 RECLAMACIÓN, DAÑO U OTRA RESPONSABILIDAD, YA SEA EN UNA ACCIÓN CONTRACTUAL, AGRAVIO O DE OTRO MODO,
 QUE SURJA DE, O EN RELACIÓN CON EL SOFTWARE O EL USO U OTRO TIPO DE ACCIONES EN EL SOFTWARE.
+
+## Candidato 0.8.0 — modelos y animaciones esqueléticas
+
+- **Quaternius**, Modular Character Outfits – Fantasy (Standard) y Universal Animation Library 1/2 (Standard), CC0 1.0: https://quaternius.com/packs/modularcharacteroutfitsfantasy.html, https://quaternius.com/packs/universalanimationlibrary.html y https://quaternius.com/packs/universalanimationlibrary2.html. Mallas y clips adaptados de https://github.com/marginsystems/the-lost-storm (véase ASSETS.md de esa fuente).
+- **VRoid Project (pixiv)**, HairSample_Male (CC0), ヴィクトリア・ルービン y ヴィータ (licencia VRoid de uso comercial, modificación y redistribución permitidos). Cabezas, cabello y texturas adaptados; no se distribuyen como modelos originales. Condiciones incluidas en los metadatos VRM: https://hub.vroid.com/license?allowed_to_use_user=everyone&characterization_allowed_user=everyone&corporate_commercial_use=allow&credit=unnecessary&modification=allow&personal_commercial_use=profit&redistribution=allow&sexual_expression=allow&version=1&violent_expression=allow
+- **The Lost Storm contributors**, sword_1h, tower_shield, hand_crossbow, echo_bell_staff, flanged_mace, bone_javelin, MIT; https://github.com/marginsystems/the-lost-storm/blob/main/ASSETS.md. Adaptación de tamaño, orientación y skinning. Texto MIT: docs/LICENSE-lost-storm.txt.
+- **Peter Nox**, Silver Bladed weapons - Fantasy weapon set (silver_dagger), CC BY 4.0, https://sketchfab.com/3d-models/silver-bladed-weapons-fantasy-weapon-set-d5189211a1d348b0a9d7ddc052a22989; versión derivada de The Lost Storm, modificada para el rig.
+- **Lessien**, Gothic Bascinet asset, CC BY 4.0, https://sketchfab.com/3d-models/gothic-bascinet-asset-f6c5e9ee150342fa85c1ca36e5688625; versión derivada de The Lost Storm, modificada para Orien.
+- CC BY 4.0: https://creativecommons.org/licenses/by/4.0/. No implica respaldo de los autores.
+- Capas, abanico, arco y tomo: mallas originales de esta adaptación.

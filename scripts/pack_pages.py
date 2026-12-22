@@ -14,6 +14,16 @@ digest = hashlib.sha256(original).hexdigest()[:16]
 packed = root / f"engine-{digest}.bin"
 packed.write_bytes(gzip.compress(original, compresslevel=9, mtime=0))
 assert gzip.decompress(packed.read_bytes()) == original
+pck = root / "index.pck"
+parts = []
+if pck.stat().st_size > 24 * 1024 * 1024:
+    original_pck = pck.read_bytes()
+    for i in range(0, len(original_pck), 8 * 1024 * 1024):
+        part = root / f"pack-{hashlib.sha256(original_pck).hexdigest()[:12]}-{len(parts)}.bin"
+        part.write_bytes(original_pck[i:i+8*1024*1024])
+        parts.append(part.name)
+    assert b"".join((root / p).read_bytes() for p in parts) == original_pck
+    pck.unlink()
 loader = root / "wasm-loader.js"
 loader.write_text(f"""// Load the original Godot engine, compressed for Cloudflare Pages.
 (() => {{
@@ -21,6 +31,16 @@ loader.write_text(f"""// Load the original Godot engine, compressed for Cloudfla
   const engineUrl = new URL("index.wasm", document.baseURI).href;
   window.fetch = async (input, init) => {{
     const requested = new URL(input instanceof Request ? input.url : input, document.baseURI);
+    const parts = {parts!r};
+    if (parts.length && requested.origin === location.origin && requested.pathname === new URL("index.pck", document.baseURI).pathname) {{
+      const buffers = await Promise.all(parts.map(async (part) => {{
+        const response = await nativeFetch(new URL(part, document.baseURI), init);
+        if (!response.ok) throw new Error("Pack incompleto: " + response.status);
+        return response.arrayBuffer();
+      }}));
+      const size = buffers.reduce((n,b) => n+b.byteLength,0);
+      return new Response(new Blob(buffers), {{headers: {{"Content-Type":"application/octet-stream","Content-Length":String(size)}}}});
+    }}
     if (requested.origin + requested.pathname !== new URL(engineUrl).origin + new URL(engineUrl).pathname)
       return nativeFetch(input, init);
     const packed = await nativeFetch(new URL("{packed.name}", document.baseURI), init);

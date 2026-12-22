@@ -231,3 +231,12 @@ prueba desde una instalación limpia de Godot 4.3. Los cuatro hitos están cubie
 - Resonancia: nueve combinaciones elementales. Parejas ortogonales de la formación inicial, prioridad UID determinista, una pareja por héroe, dos acciones acertadas por miembro, ambos vivos y sin aturdimiento; una activación por pareja por ronda. No consume el Pacto y no requiere que ambos sigan juntos al moverse. Efectos reales de daño, quemadura, debilitamiento, congelación, curación y barreras. VFX procedurales sincronizados, no animaciones cinemáticas nuevas esculpidas.
 - Daño a vida, daño recibido y curación efectivos; MVP por daño+curación, desempate por UID, retrato y presentación del resultado. Conserva recursos anime, caja de tienda abierta, reserva, arena 0.7.1 y Yura 3D experimental.
 - Se prueban las nueve combinaciones, adyacencia, carga, límite, muerte, estadísticas y economía en Godot 4.3. Balance inicial, pendiente de jugadores reales y Android físico.
+
+## 0.8.0 — animación esquelética de los doce héroes
+
+- 12 escenas glTF con malla anatómica, skinning, esqueleto y siete clips: reposo, locomoción, ataque, habilidad, reacción, caída y Despertar. Sin sprites móviles como personajes del campo, tienda o reserva.
+- Huesos secundarios de pelo (cuando es visible), capa y dobladillo; armas deformadas por el hueso de la mano. Los cascos/capuchas ocultan el pelo.
+- Hombrera de evolución y capa del Eclipse, cambios de material y clips de Despertar; efectos de habilidad con trazos de energía texturizados. Los clips se reutilizan y adaptan por arma; no son doce coreografías originales capturadas.
+- Mecánicas de 0.7.4 sin cambios. Los perfiles gráficos conservan el modelo 3D. Los retratos de interfaz son ilustraciones estáticas.
+- Modelos optimizados para navegador: texturas de hasta 256 px, reducción de mallas y animaciones, previews compartidas por héroe/estrella. No se verificó FPS en un dispositivo Android físico.
+- Ver LICENCIAS.md para atribuciones y condiciones.

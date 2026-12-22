@@ -43,7 +43,7 @@ func _run() -> void:
 		checks.append(hud.shop_panel.position.x > 0 and absf(hud.shop_panel.get_rect().get_center().x - dims.x / 2.0) < 1.0)
 		# Every offer uses a full-body texture, not a small portrait.
 		for card in hud.shop_cards:
-			checks.append(card is AoDPedestal and card.art != null and card.size.y >= 474 and card.get_theme_stylebox("normal") is StyleBoxEmpty)
+			checks.append(card is AoDPedestal and ResourceLoader.exists("res://assets/models/%s.glb" % card.hero_id) and card.preview_bank != null and card.size.y >= 474 and card.get_theme_stylebox("normal") is StyleBoxEmpty)
 		checks.append(hud.shop_panel.get_theme_stylebox("panel") is StyleBoxEmpty)
 		checks.append(hud.bench_panel.get_theme_stylebox("panel") is StyleBoxEmpty)
 		hud.close_for_board()
@@ -53,7 +53,7 @@ func _run() -> void:
 		unit.bench_index = 0
 		p.bench[0] = unit
 		hud.update_bench(m)
-		checks.append(hud.bench_slots[0].art != null and hud.bench_slots[0].hero_id == "yura")
+		checks.append(hud.bench_slots[0].preview_bank != null and ResourceLoader.exists("res://assets/models/yura.glb") and hud.bench_slots[0].hero_id == "yura")
 		var bought := [-1]
 		hud.buy_requested.connect(func(id): bought[0] = id)
 		hud._on_shop_card_pressed(0)

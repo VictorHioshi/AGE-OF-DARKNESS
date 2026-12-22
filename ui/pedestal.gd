@@ -56,7 +56,7 @@ func present(id: String, caption: String, sub: String, extra: String, price: Str
 	tint = color
 	sold = is_sold
 	selected = is_selected
-	art = hero_texture(id) if not id.is_empty() and not sold else null
+	art = null
 	tooltip_text = "%s %s %s %s" % [caption, sub, extra, price]
 	_visibility()
 	queue_redraw()
@@ -111,22 +111,12 @@ func _draw() -> void:
 			var angle := TAU * float(i) / 6.0
 			var point := center + Vector2(cos(angle) * rx * 0.91, sin(angle) * ry * 0.88)
 			draw_circle(point, 3.0, Color(color, 0.9))
-	if art != null:
-		var breathe := sin(elapsed * 2.5) * (1.0 if compact else 3.0)
-		var extent := (116.0 if compact else 316.0) + breathe
-		var target := Rect2(center.x - extent * 0.5, center.y - extent + 5.0, extent, extent)
-		if not compact:
-			# Feathered rarity aura under the hero, not a solid tile.
-			for j in range(4, 0, -1):
-				_oval(center - Vector2(0, 16), Vector2(rx * (0.54 + j * 0.12), 12.0 + j * 7.0), Color(color, 0.035 + 0.02 * (4 - j)))
-		var preview: Texture2D = preview_bank.views[display_star].get_texture() if hero_id == "yura" and preview_bank != null and preview_bank.enabled and preview_bank.views.has(display_star) else null
-		if preview != null:
-			draw_texture_rect(preview,target,false)
-		elif hero_id == "yura":
-			_frame = posmod(int(elapsed * 4.0), 4)
-			draw_texture_rect_region(art, target, Rect2(_frame * 320, 0, 320, 320))
-		else:
-			draw_texture_rect(art, target, false)
+	if not hero_id.is_empty() and not sold and preview_bank != null:
+		var extent := 116.0 if compact else 316.0
+		var target := Rect2(center.x - extent * .5, center.y - extent + 5., extent, extent)
+		var key := "%s:%d" % [hero_id, display_star]
+		if preview_bank.views.has(key):
+			draw_texture_rect(preview_bank.views[key].get_texture(), target, false)
 	if compact:
 		_caption(title, size.y - 5, 23, color.lightened(0.17))
 	else:

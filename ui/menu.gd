@@ -25,7 +25,7 @@ var settings: Dictionary = {
 	"reduce_flash": false,
 	"vibration": true,
 	"profile": "alto",
-	"yura_3d": false,
+	"yura_3d": true,
 	"colorblind": false,
 	"key_reroll": KEY_R,
 	"key_xp": KEY_X,
@@ -94,7 +94,7 @@ func _build_title() -> void:
 	title_box.add_child(subtitle)
 
 	var tagline := Label.new()
-	tagline.text = "Fortaleza de la Luna Roja · Versión 0.7.4"
+	tagline.text = "Fortaleza de la Luna Roja · Versión 0.8.0"
 	tagline.add_theme_font_size_override("font_size", 18)
 	tagline.add_theme_color_override("font_color", AoDTheme.TEXT_DIM)
 	title_box.add_child(tagline)
@@ -201,7 +201,8 @@ func _build_settings() -> void:
 	_panels.append(option)
 
 	var yura_option := CheckBox.new()
-	yura_option.text = "Yura 3D experimental"
+	yura_option.text = "Modelos 3D (siempre activos)"
+	yura_option.disabled = true
 	yura_option.toggled.connect(func(on): settings["yura_3d"] = on; save_settings(); settings_changed.emit())
 	vbox.add_child(yura_option)
 	_panels.append(yura_option)
