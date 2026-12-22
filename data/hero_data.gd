@@ -233,3 +233,29 @@ static func validate() -> Array:
 
 
 const SHOP_LEVELS := [2, 3, 4, 5, 6, 7, 8]
+
+
+## Catálogo de expansión separado de la rotación hasta completar combate y arte.
+static func expansion_roster() -> Array:
+	var file := FileAccess.open("res://data/roster_120.json", FileAccess.READ)
+	if file == null:
+		return []
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary:
+		return parsed.get("heroes", [])
+	return []
+
+
+static func expansion_hero(id: String) -> Dictionary:
+	for entry in expansion_roster():
+		if entry.get("id", "") == id:
+			return entry.duplicate(true)
+	return {}
+
+
+static func expansion_faction(faction: String) -> Array:
+	var result: Array = []
+	for entry in expansion_roster():
+		if entry.get("faccion", "") == faction:
+			result.append(entry)
+	return result
